@@ -1,0 +1,99 @@
+# logistics-service: document, shipment, warehouse. Schema PostgreSQL: logistics.
+# Quy ước: mọi mật khẩu, khóa và URL nhạy cảm đi qua biến môi trường.
+# Biến KHÔNG có giá trị mặc định (ví dụ DB_PASSWORD) làm ứng dụng dừng khi khởi động (fail fast).
+# Giá trị mặc định sau dấu ":" chỉ dành cho phát triển cục bộ.
+
+server:
+  port: ${SERVER_PORT:8083}
+  shutdown: graceful
+
+spring:
+  application:
+    name: logistics-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/xnk}
+    username: ${DB_USERNAME:xnk_logistics}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+
+  flyway:
+    enabled: true
+    create-schemas: true
+    schemas: logistics
+    default-schema: logistics
+    locations: classpath:db/common,classpath:db/migration
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: logistics
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: logistics-service
+      auto-offset-reset: earliest
+      isolation-level: read_committed
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+  # R19: tệp tối đa 20 MB.
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 20MB
+
+xnk:
+  security:
+    issuers:
+      internal:
+        realm: xnk-internal
+        issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+      partner:
+        realm: xnk-partner
+        issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+  access-context:
+    master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
+    cache-ttl: 3m
+    max-stale: 10m
+
+  # R18: tệp lưu ở MinIO; tải xuống qua URL ký trước, hiệu lực 60 giây.
+  storage:
+    minio:
+      endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+      access-key: ${MINIO_ACCESS_KEY}
+      secret-key: ${MINIO_SECRET_KEY}
+      bucket-documents: ${MINIO_BUCKET_DOCUMENTS:xnk-documents}
+      presigned-url-ttl: 60s
+
+  # R19: ClamAV quét tệp trước khi cho phép nộp chứng từ (trạng thái PENDING -> CLEAN).
+  malware-scan:
+    clamav:
+      host: ${CLAMAV_HOST:localhost}
+      port: ${CLAMAV_PORT:3310}
+      timeout: 30s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

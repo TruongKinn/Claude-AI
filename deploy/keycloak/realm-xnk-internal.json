@@ -1,0 +1,225 @@
+{
+  "realm": "xnk-internal",
+  "displayName": "XNK - Nội bộ",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": false,
+  "registrationEmailAsUsername": false,
+  "rememberMe": false,
+  "verifyEmail": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "defaultSignatureAlgorithm": "RS256",
+
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 5,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+
+  "accessTokenLifespan": 300,
+  "accessTokenLifespanForImplicitFlow": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 28800,
+  "offlineSessionIdleTimeout": 2592000,
+  "accessCodeLifespan": 60,
+  "accessCodeLifespanLogin": 1800,
+  "accessCodeLifespanUserAction": 300,
+
+  "passwordPolicy": "length(12) and digits(1) and upperCase(1) and lowerCase(1) and specialChars(1) and notUsername and passwordHistory(5)",
+
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA256",
+  "otpPolicyInitialCounter": 0,
+  "otpPolicyDigits": 6,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyPeriod": 30,
+  "otpPolicyCodeReusable": false,
+  "otpSupportedApplications": ["FreeOTP", "Google Authenticator", "Microsoft Authenticator"],
+
+  "internationalizationEnabled": true,
+  "supportedLocales": ["vi", "en"],
+  "defaultLocale": "vi",
+
+  "eventsEnabled": true,
+  "eventsExpiration": 2592000,
+  "eventsListeners": ["jboss-logging"],
+  "enabledEventTypes": ["LOGIN", "LOGIN_ERROR", "LOGOUT", "LOGOUT_ERROR", "UPDATE_PASSWORD", "UPDATE_PASSWORD_ERROR", "UPDATE_TOTP", "REMOVE_TOTP", "RESET_PASSWORD", "CODE_TO_TOKEN", "REFRESH_TOKEN"],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": true,
+
+  "smtpServer": {
+    "host": "mailhog",
+    "port": "1025",
+    "from": "no-reply@xnk.localhost",
+    "fromDisplayName": "XNK Nội bộ",
+    "auth": "false",
+    "starttls": "false",
+    "ssl": "false"
+  },
+
+  "requiredActions": [
+    {
+      "alias": "CONFIGURE_TOTP",
+      "name": "Configure OTP",
+      "providerId": "CONFIGURE_TOTP",
+      "enabled": true,
+      "defaultAction": true,
+      "priority": 10
+    },
+    {
+      "alias": "UPDATE_PASSWORD",
+      "name": "Update Password",
+      "providerId": "UPDATE_PASSWORD",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 30
+    },
+    {
+      "alias": "VERIFY_EMAIL",
+      "name": "Verify Email",
+      "providerId": "VERIFY_EMAIL",
+      "enabled": true,
+      "defaultAction": false,
+      "priority": 50
+    }
+  ],
+
+  "roles": {
+    "realm": [
+      { "name": "GIAM_DOC_XNK", "description": "Giám đốc XNK: duyệt hợp đồng vượt ngưỡng" },
+      { "name": "NV_KINH_DOANH", "description": "Lập hợp đồng và đơn hàng" },
+      { "name": "NV_CHUNG_TU", "description": "Lập và nộp chứng từ" },
+      { "name": "LOGISTICS", "description": "Quản lý lô hàng" },
+      { "name": "THU_KHO", "description": "Nhập, xuất kho của chi nhánh" },
+      { "name": "KE_TOAN", "description": "Công nợ, thanh toán, tỷ giá, thuế" },
+      { "name": "HAI_QUAN_XEM", "description": "Chỉ xem chứng từ và lô hàng" },
+      { "name": "QUAN_TRI", "description": "Quản trị người dùng, danh mục, biểu thuế (vai trò đề xuất, chờ xác nhận)" },
+      { "name": "SVC_INTERNAL", "description": "Chỉ dùng cho tài khoản dịch vụ gọi /internal. Không phải vai trò nghiệp vụ" }
+    ]
+  },
+
+  "authenticationFlows": [
+    {
+      "alias": "xnk-browser",
+      "description": "Đăng nhập trình duyệt: mật khẩu kèm OTP bắt buộc (MFA)",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-cookie",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "identity-provider-redirector",
+          "authenticatorFlow": false,
+          "requirement": "ALTERNATIVE",
+          "priority": 25,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "flowAlias": "xnk-browser-forms",
+          "authenticatorFlow": true,
+          "requirement": "REQUIRED",
+          "priority": 30,
+          "userSetupAllowed": false,
+          "autheticatorFlow": true
+        }
+      ]
+    },
+    {
+      "alias": "xnk-browser-forms",
+      "description": "Mật khẩu và OTP, cả hai bắt buộc",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "auth-username-password-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false,
+          "autheticatorFlow": false
+        },
+        {
+          "authenticator": "auth-otp-form",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": true,
+          "autheticatorFlow": false
+        }
+      ]
+    }
+  ],
+  "browserFlow": "xnk-browser",
+
+  "clients": [
+    {
+      "clientId": "fe-noibo",
+      "name": "XNK - Ứng dụng nội bộ (Angular)",
+      "description": "Ứng dụng nội bộ, OIDC Authorization Code với PKCE, client công khai (không có secret)",
+      "enabled": true,
+      "publicClient": true,
+      "protocol": "openid-connect",
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": true,
+      "rootUrl": "https://noibo.localhost",
+      "redirectUris": ["https://noibo.localhost/*"],
+      "webOrigins": ["https://noibo.localhost"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "https://noibo.localhost/*",
+        "backchannel.logout.session.required": "true",
+        "backchannel.logout.revoke.offline.tokens": "false",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "oidc.ciba.grant.enabled": "false"
+      },
+      "defaultClientScopes": ["web-origins", "profile", "roles", "email"],
+      "optionalClientScopes": []
+    },
+    {
+      "clientId": "svc-internal",
+      "name": "XNK - Dịch vụ gọi /internal",
+      "description": "Client credentials cho giao tiếp giữa các service (ví dụ master-service /internal/users/{sub}/access-context). Secret do Keycloak sinh khi import, lấy từ admin console và đặt vào biến môi trường của service. Không ghi secret vào file này.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "protocol": "openid-connect",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "attributes": {
+        "access.token.lifespan": "300"
+      },
+      "defaultClientScopes": ["web-origins", "profile", "roles", "email"],
+      "optionalClientScopes": []
+    }
+  ],
+
+  "users": [
+    {
+      "username": "service-account-svc-internal",
+      "enabled": true,
+      "serviceAccountClientId": "svc-internal",
+      "realmRoles": ["SVC_INTERNAL"]
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xnk.example/schemas/events/audit.entry.v1.json",
+  "title": "audit.entry v1",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "aggregateType",
+    "aggregateId",
+    "actor",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "const": "audit.entry"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "aggregateType": {
+      "const": "AuditEntry"
+    },
+    "aggregateId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "traceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "required": [
+        "userId",
+        "branchId",
+        "partnerId",
+        "system"
+      ],
+      "properties": {
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "branchId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "partnerId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "system": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "kind",
+        "action",
+        "entityType",
+        "entityId"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "CHANGE",
+            "ACCESS"
+          ]
+        },
+        "action": {
+          "type": "string"
+        },
+        "entityType": {
+          "type": "string"
+        },
+        "entityId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "partnerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "before": {
+          "type": "object"
+        },
+        "after": {
+          "type": "object"
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "taxNo"
+            ]
+          },
+          {
+            "required": [
+              "bankAccount"
+            ]
+          },
+          {
+            "required": [
+              "taxNoEnc"
+            ]
+          },
+          {
+            "required": [
+              "bankAccountEnc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

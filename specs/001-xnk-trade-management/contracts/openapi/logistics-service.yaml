@@ -1,0 +1,633 @@
+openapi: 3.0.3
+info:
+  title: XNK logistics-service
+  version: 1.0.0
+  description: >
+    Chứng từ (quy trình lập và duyệt), lô hàng, container, kho theo chi nhánh.
+    Trạng thái và quy tắc: ../data-model.md mục 3. Quy ước: ../api-conventions.md.
+servers:
+  - url: /api/logistics/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: documents
+  - name: shipments
+  - name: warehouses
+
+paths:
+  /documents:
+    get:
+      tags: [documents]
+      operationId: listDocuments
+      summary: Với tài khoản đối tác, chỉ trả chứng từ của đối tác đó
+      x-required-permission: document:read
+      x-scope: [BRANCH, PARTNER]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { $ref: 'common.yaml#/components/parameters/Sort' }
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/DocumentType' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/DocumentStatus' } }
+        - { name: orderId, in: query, schema: { type: string, format: uuid } }
+        - { name: shipmentId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Document' }
+    post:
+      tags: [documents]
+      operationId: createDocument
+      x-required-permission: document:create
+      x-scope: [BRANCH, PARTNER]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentWrite' }
+      responses:
+        '201':
+          description: Đã tạo ở trạng thái DRAFT
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /documents/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [documents]
+      operationId: getDocument
+      summary: Ghi một audit.entry loại ACCESS (FR-031)
+      x-required-permission: document:read
+      x-scope: [BRANCH, PARTNER]
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: 'common.yaml#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+    patch:
+      tags: [documents]
+      operationId: updateDocument
+      summary: Chỉ sửa được khi DRAFT hoặc REJECTED
+      x-required-permission: document:update
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DocumentWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /documents/{id}/files:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [documents]
+      operationId: uploadDocumentFile
+      summary: Tải tệp đính kèm; tệp ở trạng thái scanStatus = PENDING cho tới khi quét xong
+      x-required-permission: document:update
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: PDF, XLSX hoặc ảnh, tối đa 20 MB, kiểm tra theo nội dung.
+      responses:
+        '201':
+          description: Đã nhận tệp
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentFile' }
+        '413': { description: Tệp quá lớn }
+        '415': { description: Loại tệp không được phép }
+        '429': { $ref: 'common.yaml#/components/responses/TooManyRequests' }
+
+  /documents/{id}/files/{fileId}/download-url:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+      - { name: fileId, in: path, required: true, schema: { type: string, format: uuid } }
+    get:
+      tags: [documents]
+      operationId: getDocumentFileDownloadUrl
+      summary: Cấp URL ký trước hiệu lực 60 giây và ghi audit.entry ACCESS
+      x-required-permission: document:download
+      x-scope: [BRANCH, PARTNER]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: 'common.yaml#/components/schemas/DownloadUrl' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /documents/{id}/submit:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [documents]
+      operationId: submitDocument
+      summary: DRAFT hoặc REJECTED sang SUBMITTED; mọi tệp phiên bản hiện tại phải CLEAN
+      x-required-permission: document:submit
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      responses:
+        '200': { $ref: '#/components/responses/DocumentOk' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /documents/{id}/approve:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [documents]
+      operationId: approveDocument
+      summary: Duyệt; người lập hoặc người nộp bị từ chối với SELF_APPROVAL_FORBIDDEN
+      x-required-permission: document:approve
+      x-rule: SELF_APPROVAL_FORBIDDEN
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      responses:
+        '200': { $ref: '#/components/responses/DocumentOk' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /documents/{id}/reject:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [documents]
+      operationId: rejectDocument
+      x-required-permission: document:approve
+      x-rule: SELF_APPROVAL_FORBIDDEN
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: 'common.yaml#/components/schemas/RejectRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/DocumentOk' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /documents/{id}/history:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [documents]
+      operationId: getDocumentHistory
+      summary: Dòng thời gian trạng thái của chứng từ (FR-013)
+      x-required-permission: document:read
+      x-scope: [BRANCH, PARTNER]
+      responses:
+        '200':
+          description: OK, sắp xếp theo thời gian tăng dần
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StatusHistoryEntry' }
+
+  /shipments:
+    get:
+      tags: [shipments]
+      operationId: listShipments
+      x-required-permission: shipment:read
+      x-scope: [BRANCH, PARTNER]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ShipmentStatus' } }
+        - { name: orderId, in: query, schema: { type: string, format: uuid } }
+        - { name: mode, in: query, schema: { type: string, enum: [SEA, AIR] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Shipment' }
+    post:
+      tags: [shipments]
+      operationId: createShipment
+      summary: Tạo lô hàng từ đơn đã duyệt
+      x-required-permission: shipment:manage
+      x-scope: [BRANCH]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShipmentWrite' }
+      responses:
+        '201':
+          description: Đã tạo ở trạng thái PLANNED
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Shipment' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /shipments/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [shipments]
+      operationId: getShipment
+      x-required-permission: shipment:read
+      x-scope: [BRANCH, PARTNER]
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: 'common.yaml#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Shipment' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+    patch:
+      tags: [shipments]
+      operationId: updateShipment
+      x-required-permission: shipment:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ShipmentWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Shipment' }
+
+  /shipments/{id}/status:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [shipments]
+      operationId: changeShipmentStatus
+      summary: Chuyển trạng thái đi tiến theo thứ tự; phát shipment.status_changed
+      x-required-permission: shipment:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [toStatus]
+              properties:
+                toStatus: { $ref: '#/components/schemas/ShipmentStatus' }
+                note: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Shipment' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /shipments/{id}/containers:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    put:
+      tags: [shipments]
+      operationId: setShipmentContainers
+      summary: Thay toàn bộ danh sách container; containerNo duy nhất trong lô hàng
+      x-required-permission: shipment:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/Container' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Container' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /shipments/{id}/history:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [shipments]
+      operationId: getShipmentHistory
+      x-required-permission: shipment:read
+      x-scope: [BRANCH, PARTNER]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StatusHistoryEntry' }
+
+  /warehouses:
+    get:
+      tags: [warehouses]
+      operationId: listWarehouses
+      x-required-permission: warehouse:read
+      x-scope: [BRANCH]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/Size' }
+      responses:
+        '200':
+          description: OK, chỉ kho của chi nhánh trong phạm vi
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/OffsetPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Warehouse' }
+    post:
+      tags: [warehouses]
+      operationId: createWarehouse
+      x-required-permission: shipment:manage
+      x-scope: [BRANCH]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Warehouse' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Warehouse' }
+
+  /stock-movements:
+    get:
+      tags: [warehouses]
+      operationId: listStockMovements
+      x-required-permission: stock:read
+      x-scope: [BRANCH]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: warehouseId, in: query, schema: { type: string, format: uuid } }
+        - { name: productId, in: query, schema: { type: string, format: uuid } }
+        - { name: type, in: query, schema: { type: string, enum: [IN, OUT, ADJUST] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/StockMovement' }
+    post:
+      tags: [warehouses]
+      operationId: createStockMovement
+      summary: Ghi nhập, xuất, điều chỉnh; xuất vượt tồn bị từ chối (422 INSUFFICIENT_STOCK)
+      x-required-permission: stock:move
+      x-scope: [BRANCH]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StockMovementWrite' }
+      responses:
+        '201':
+          description: Đã ghi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StockMovement' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /stock-balances:
+    get:
+      tags: [warehouses]
+      operationId: listStockBalances
+      x-required-permission: stock:read
+      x-scope: [BRANCH]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: warehouseId, in: query, schema: { type: string, format: uuid } }
+        - { name: productId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          required: [warehouseId, productId, quantity]
+                          properties:
+                            warehouseId: { type: string, format: uuid }
+                            productId: { type: string, format: uuid }
+                            quantity: { type: string }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    DocumentOk:
+      description: OK
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Document' }
+  schemas:
+    DocumentType:
+      type: string
+      description: CUSTOMS_DECLARATION nằm ngoài FR-011, thêm theo mục Assumptions của spec.
+      enum: [COMMERCIAL_INVOICE, PACKING_LIST, BILL_OF_LADING, AIR_WAYBILL, CERTIFICATE_OF_ORIGIN, CUSTOMS_DECLARATION]
+    DocumentStatus:
+      type: string
+      enum: [DRAFT, SUBMITTED, APPROVED, REJECTED, SUPERSEDED]
+    ShipmentStatus:
+      type: string
+      enum: [PLANNED, BOOKED, IN_TRANSIT, ARRIVED, CUSTOMS_CLEARANCE, DELIVERED, CLOSED, CANCELLED]
+    DocumentWrite:
+      type: object
+      required: [type, orderId]
+      properties:
+        type: { $ref: '#/components/schemas/DocumentType' }
+        orderId: { type: string, format: uuid }
+        shipmentId: { type: string, format: uuid, nullable: true }
+        note: { type: string }
+    Document:
+      allOf:
+        - $ref: '#/components/schemas/DocumentWrite'
+        - type: object
+          required: [id, no, status]
+          properties:
+            id: { type: string, format: uuid }
+            no: { type: string }
+            partnerId: { type: string, format: uuid }
+            branchId: { type: string, format: uuid }
+            status: { $ref: '#/components/schemas/DocumentStatus' }
+            createdBy: { type: string, format: uuid }
+            submittedBy: { type: string, format: uuid, nullable: true }
+            approvedBy: { type: string, format: uuid, nullable: true }
+            rejectReason: { type: string, nullable: true }
+            currentVersion: { type: integer }
+            files:
+              type: array
+              items: { $ref: '#/components/schemas/DocumentFile' }
+            version: { type: integer }
+    DocumentFile:
+      type: object
+      required: [id, scanStatus]
+      properties:
+        id: { type: string, format: uuid }
+        version: { type: integer }
+        fileName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer, format: int64, maximum: 20971520 }
+        sha256: { type: string }
+        scanStatus: { type: string, enum: [PENDING, CLEAN, INFECTED] }
+        uploadedBy: { type: string, format: uuid }
+    StatusHistoryEntry:
+      type: object
+      required: [toStatus, actorId, at]
+      properties:
+        fromStatus: { type: string, nullable: true }
+        toStatus: { type: string }
+        actorId: { type: string, format: uuid }
+        reason: { type: string, nullable: true }
+        at: { type: string, format: date-time }
+    ShipmentWrite:
+      type: object
+      required: [orderId, mode]
+      properties:
+        orderId: { type: string, format: uuid }
+        mode: { type: string, enum: [SEA, AIR] }
+        carrier: { type: string }
+        blNo: { type: string }
+        awbNo: { type: string }
+        etd: { type: string, format: date-time }
+        eta: { type: string, format: date-time }
+    Shipment:
+      allOf:
+        - $ref: '#/components/schemas/ShipmentWrite'
+        - type: object
+          required: [id, no, status]
+          properties:
+            id: { type: string, format: uuid }
+            no: { type: string }
+            branchId: { type: string, format: uuid }
+            partnerId: { type: string, format: uuid }
+            status: { $ref: '#/components/schemas/ShipmentStatus' }
+            atd: { type: string, format: date-time, nullable: true }
+            ata: { type: string, format: date-time, nullable: true }
+            containers:
+              type: array
+              items: { $ref: '#/components/schemas/Container' }
+            version: { type: integer }
+    Container:
+      type: object
+      required: [containerNo]
+      properties:
+        containerNo: { type: string }
+        type: { type: string, example: 40HC }
+        sealNo: { type: string }
+    Warehouse:
+      type: object
+      required: [branchId, code, name]
+      properties:
+        id: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+    StockMovementWrite:
+      type: object
+      required: [warehouseId, productId, type, quantity]
+      properties:
+        warehouseId: { type: string, format: uuid }
+        productId: { type: string, format: uuid }
+        shipmentId: { type: string, format: uuid, nullable: true }
+        type: { type: string, enum: [IN, OUT, ADJUST] }
+        quantity:
+          type: string
+          description: Số dương với IN và OUT; ADJUST có thể âm.
+        reference: { type: string }
+    StockMovement:
+      allOf:
+        - $ref: '#/components/schemas/StockMovementWrite'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            occurredAt: { type: string, format: date-time }
+            createdBy: { type: string, format: uuid }

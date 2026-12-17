@@ -1,0 +1,77 @@
+# master-service: identity, partner, catalog, tax. Schema PostgreSQL: master.
+# Quy ước: mọi mật khẩu, khóa và URL nhạy cảm đi qua biến môi trường.
+# Biến KHÔNG có giá trị mặc định (ví dụ DB_PASSWORD) làm ứng dụng dừng khi khởi động (fail fast).
+# Giá trị mặc định sau dấu ":" chỉ dành cho phát triển cục bộ.
+
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+spring:
+  application:
+    name: master-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/xnk}
+    username: ${DB_USERNAME:xnk_master}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+
+  flyway:
+    enabled: true
+    create-schemas: true
+    schemas: master
+    default-schema: master
+    # db/common: bảng hạ tầng từ xnk-common (outbox_event, processed_event, idempotency_key, shedlock)
+    # db/migration: migration riêng của master-service (V1__identity.sql, V2__catalog.sql, ...)
+    locations: classpath:db/common,classpath:db/migration
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: master
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: master-service
+      auto-offset-reset: earliest
+      isolation-level: read_committed
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+# R6: hai realm, backend là resource server nhiều issuer, chọn theo claim iss của JWT.
+# Spring Boot chỉ có một issuer-uri, nên danh sách issuer nằm ở khóa xnk.security.issuers.
+xnk:
+  security:
+    issuers:
+      internal:
+        realm: xnk-internal
+        issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+      partner:
+        realm: xnk-partner
+        issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

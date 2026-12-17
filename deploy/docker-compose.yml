@@ -1,0 +1,216 @@
+# Hạ tầng phát triển cục bộ cho hệ thống XNK (plan.md Technical Context, research.md R3, R6, R10, R19, R22, R28).
+#
+# Cách dùng:
+#   copy deploy\.env.example deploy\.env   (rồi đặt mật khẩu thật trong .env, KHÔNG commit .env)
+#   docker compose -f deploy/docker-compose.yml up -d postgres redis      (khởi động một phần)
+#   docker compose -f deploy/docker-compose.yml ps
+#
+# Mọi cổng publish chỉ bind vào 127.0.0.1. Mật khẩu lấy từ .env bằng cú pháp ${VAR:?...}:
+# thiếu biến thì compose báo lỗi ngay, không chạy với mật khẩu rỗng.
+#
+# Nginx, Prometheus, Grafana và Loki chưa có trong file này (xem deploy/nginx và các task sau).
+
+name: xnk
+
+services:
+  postgres:
+    image: postgres:19
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Đặt POSTGRES_DB trong deploy/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?Đặt POSTGRES_USER trong deploy/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Đặt POSTGRES_PASSWORD trong deploy/.env}
+      # Đọc bởi postgres/init/01-schemas.sql (\getenv). Mỗi service một role riêng.
+      XNK_DB_PASSWORD_MASTER: ${XNK_DB_PASSWORD_MASTER:?Đặt trong deploy/.env}
+      XNK_DB_PASSWORD_TRADE: ${XNK_DB_PASSWORD_TRADE:?Đặt trong deploy/.env}
+      XNK_DB_PASSWORD_LOGISTICS: ${XNK_DB_PASSWORD_LOGISTICS:?Đặt trong deploy/.env}
+      XNK_DB_PASSWORD_FINANCE: ${XNK_DB_PASSWORD_FINANCE:?Đặt trong deploy/.env}
+      XNK_DB_PASSWORD_PLATFORM: ${XNK_DB_PASSWORD_PLATFORM:?Đặt trong deploy/.env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18 trở lên: mount ở /var/lib/postgresql (PGDATA có thư mục theo phiên bản bên trong).
+      - pgdata:/var/lib/postgresql
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks: [xnk]
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # Mật khẩu đưa qua biến môi trường REDIS_PASSWORD, không nằm trong dòng lệnh (không lộ qua ps).
+    command: ["sh", "-c", "exec redis-server --appendonly yes --requirepass \"$$REDIS_PASSWORD\""]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Đặt REDIS_PASSWORD trong deploy/.env}
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Đặt REDIS_PASSWORD trong deploy/.env}
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks: [xnk]
+
+  kafka:
+    # Kafka KRaft một nút (không cần ZooKeeper). Nguồn: research.md R10 (outbox polling, khóa phân vùng aggregateId).
+    image: apache/kafka:4.1.0
+    restart: unless-stopped
+    mem_limit: 1g
+    environment:
+      CLUSTER_ID: ${KAFKA_CLUSTER_ID:-MkU3OEVBNTcwNTJENDM2Qk}
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNAL://:9092,EXTERNAL://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_HEAP_OPTS: -Xms512m -Xmx512m
+    ports:
+      - "127.0.0.1:${KAFKA_PORT:-29092}:29092"
+    volumes:
+      - kafkadata:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 15s
+      retries: 10
+      start_period: 30s
+    networks: [xnk]
+
+  opensearch:
+    # Tìm kiếm, dựng lại được từ PostgreSQL và sự kiện (research.md R16). Chỉ dùng cho phát triển: tắt plugin bảo mật.
+    image: opensearchproject/opensearch:2.19.2
+    restart: unless-stopped
+    mem_limit: 1536m
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      OPENSEARCH_JAVA_OPTS: -Xms768m -Xmx768m
+      bootstrap.memory_lock: "true"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    ports:
+      - "127.0.0.1:${OPENSEARCH_PORT:-9200}:9200"
+    volumes:
+      - opensearchdata:/usr/share/opensearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9200/_cluster/health >/dev/null"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks: [xnk]
+
+  minio:
+    # Tệp chứng từ và báo cáo (research.md R18). Bucket được tạo bởi service, không tạo ở đây.
+    # CHƯA XÁC MINH TAG: minio/minio không pull được ẩn danh (Docker Hub: denied; quay.io: unauthorized).
+    # Đặt MINIO_IMAGE trong deploy/.env sau khi chọn được image khả dụng. Không đoán tag.
+    image: ${MINIO_IMAGE:?Chưa xác minh tag MinIO. Đặt MINIO_IMAGE trong deploy/.env}
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:?Đặt MINIO_ROOT_USER trong deploy/.env}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?Đặt MINIO_ROOT_PASSWORD trong deploy/.env}
+    ports:
+      - "127.0.0.1:${MINIO_API_PORT:-9000}:9000"
+      - "127.0.0.1:${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - miniodata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live >/dev/null"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks: [xnk]
+
+  keycloak:
+    # Hai realm (research.md R6): xnk-internal và xnk-partner, nạp từ deploy/keycloak khi khởi động.
+    # Dev dùng H2 dạng file (dev-file) để không cần thêm một database PostgreSQL. Không dùng cấu hình này cho sản xuất.
+    image: quay.io/keycloak/keycloak:26.4.0
+    restart: unless-stopped
+    mem_limit: 1g
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?Đặt trong deploy/.env}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?Đặt trong deploy/.env}
+      KC_HEALTH_ENABLED: "true"
+      KC_DB: dev-file
+      KC_HOSTNAME: auth.localhost
+    ports:
+      - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000; printf 'GET /health/ready HTTP/1.1\\r\\nhost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q '200 OK' <&3"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 60s
+    networks: [xnk]
+
+  clamav:
+    # Quét mã độc trước khi chấp nhận tệp (research.md R19, FR-014). Lần đầu khởi động tải cơ sở dữ liệu chữ ký nên chậm.
+    image: clamav/clamav:1.4
+    restart: unless-stopped
+    mem_limit: 1536m
+    ports:
+      - "127.0.0.1:${CLAMAV_PORT:-3310}:3310"
+    volumes:
+      - clamavdata:/var/lib/clamav
+    healthcheck:
+      test: ["CMD-SHELL", "/usr/local/bin/clamdcheck.sh"]
+      interval: 60s
+      timeout: 30s
+      retries: 5
+      start_period: 600s
+    networks: [xnk]
+
+  mailhog:
+    # SMTP cho thông báo email (research.md R22). Giao diện web xem thư tại http://localhost:8025.
+    image: mailhog/mailhog:v1.0.1
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILHOG_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILHOG_UI_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://localhost:8025/ || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    networks: [xnk]
+
+volumes:
+  pgdata:
+  redisdata:
+  kafkadata:
+  opensearchdata:
+  miniodata:
+  clamavdata:
+
+networks:
+  xnk:
+    driver: bridge

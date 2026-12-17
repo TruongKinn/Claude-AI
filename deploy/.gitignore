@@ -1,0 +1,5 @@
+.env
+.env.local
+*.secret
+backup/out/
+nginx/certs/

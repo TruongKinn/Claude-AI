@@ -1,0 +1,147 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xnk.example/schemas/events/document.submitted.v1.json",
+  "title": "document.submitted v1",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "aggregateType",
+    "aggregateId",
+    "actor",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "const": "document.submitted"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "aggregateType": {
+      "const": "Document"
+    },
+    "aggregateId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "traceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "required": [
+        "userId",
+        "branchId",
+        "partnerId",
+        "system"
+      ],
+      "properties": {
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "branchId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "partnerId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "system": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "documentId",
+        "no",
+        "type",
+        "orderId",
+        "partnerId",
+        "branchId",
+        "submittedBy"
+      ],
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "no": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string"
+        },
+        "orderId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "partnerId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "branchId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "submittedBy": {
+          "type": "string",
+          "format": "uuid"
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "taxNo"
+            ]
+          },
+          {
+            "required": [
+              "bankAccount"
+            ]
+          },
+          {
+            "required": [
+              "taxNoEnc"
+            ]
+          },
+          {
+            "required": [
+              "bankAccountEnc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

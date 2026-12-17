@@ -1,0 +1,34 @@
+# Build output
+backend/**/target/
+frontend/dist/
+frontend/.angular/
+*.class
+*.jar
+*.log
+
+# Dependencies
+node_modules/
+
+# IDE và hệ điều hành
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+
+# Bí mật: không bao giờ commit
+.env
+.env.*
+!.env.example
+deploy/.env.local
+*.pem
+*.key
+*.p12
+*.jks
+kubeconfig*
+
+# Nháp và file tạm
+.write_test
+.claude/settings.local.json

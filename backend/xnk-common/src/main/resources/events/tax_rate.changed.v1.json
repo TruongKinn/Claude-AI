@@ -1,0 +1,145 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://xnk.example/schemas/events/tax_rate.changed.v1.json",
+  "title": "tax_rate.changed v1",
+  "type": "object",
+  "required": [
+    "eventId",
+    "eventType",
+    "schemaVersion",
+    "occurredAt",
+    "aggregateType",
+    "aggregateId",
+    "actor",
+    "payload"
+  ],
+  "properties": {
+    "eventId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "eventType": {
+      "const": "tax_rate.changed"
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "aggregateType": {
+      "const": "TaxRate"
+    },
+    "aggregateId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "traceId": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "actor": {
+      "type": "object",
+      "required": [
+        "userId",
+        "branchId",
+        "partnerId",
+        "system"
+      ],
+      "properties": {
+        "userId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "branchId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "partnerId": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "uuid"
+        },
+        "system": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "payload": {
+      "type": "object",
+      "required": [
+        "taxRateId",
+        "hsCode",
+        "taxType",
+        "rate",
+        "effectiveFrom"
+      ],
+      "properties": {
+        "taxRateId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "hsCode": {
+          "type": "string"
+        },
+        "taxType": {
+          "type": "string",
+          "enum": [
+            "IMPORT_DUTY",
+            "VAT"
+          ]
+        },
+        "rate": {
+          "type": "string",
+          "pattern": "^-?\\d+(\\.\\d+)?$"
+        },
+        "effectiveFrom": {
+          "type": "string",
+          "format": "date"
+        },
+        "effectiveTo": {
+          "type": "string",
+          "format": "date"
+        }
+      },
+      "not": {
+        "anyOf": [
+          {
+            "required": [
+              "taxNo"
+            ]
+          },
+          {
+            "required": [
+              "bankAccount"
+            ]
+          },
+          {
+            "required": [
+              "taxNoEnc"
+            ]
+          },
+          {
+            "required": [
+              "bankAccountEnc"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

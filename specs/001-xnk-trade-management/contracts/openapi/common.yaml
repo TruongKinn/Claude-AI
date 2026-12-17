@@ -1,0 +1,185 @@
+openapi: 3.0.3
+info:
+  title: XNK common components
+  version: 1.0.0
+  description: >
+    Thành phần dùng chung cho mọi service. Xem ../api-conventions.md.
+    Tệp này chỉ chứa components, các service tham chiếu bằng $ref.
+paths: {}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: JWT do Keycloak cấp (realm xnk-internal hoặc xnk-partner).
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token dịch vụ (client credentials) cho các endpoint /internal.
+
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID do client sinh, giữ nguyên khi thử lại. Hiệu lực 24 giờ.
+      schema: { type: string, format: uuid }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Giá trị ETag (version) của tài nguyên đang sửa.
+      schema: { type: string }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Cursor:
+      name: cursor
+      in: query
+      description: Con trỏ do phản hồi trước trả về (nextCursor).
+      schema: { type: string }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 0, default: 0 }
+    Size:
+      name: size
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 200, default: 50 }
+    Sort:
+      name: sort
+      in: query
+      description: "field,asc|desc; nhiều trường cách nhau bằng dấu chấm phẩy."
+      schema: { type: string }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+
+  headers:
+    ETag:
+      description: Phiên bản của tài nguyên (dùng cho If-Match).
+      schema: { type: string }
+    RateLimitLimit:
+      schema: { type: integer }
+    RateLimitRemaining:
+      schema: { type: integer }
+    RetryAfter:
+      description: Số giây cần chờ trước khi thử lại.
+      schema: { type: integer }
+
+  schemas:
+    Money:
+      type: string
+      pattern: '^-?\d{1,15}(\.\d{1,4})?$'
+      example: "1250.5000"
+      description: Số tiền dạng chuỗi thập phân, luôn đi kèm currency.
+    Rate:
+      type: string
+      pattern: '^\d{1,11}(\.\d{1,8})?$'
+      example: "25430.12500000"
+    CurrencyCode:
+      type: string
+      pattern: '^[A-Z]{3}$'
+      example: USD
+    Date:
+      type: string
+      format: date
+      description: Ngày nghiệp vụ theo múi giờ Asia/Ho_Chi_Minh.
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details.
+      required: [type, title, status]
+      properties:
+        type: { type: string, format: uri }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string, example: SCOPE_CURRENCY_DENIED }
+        traceId: { type: string }
+        errors:
+          type: array
+          items: { $ref: '#/components/schemas/FieldError' }
+    FieldError:
+      type: object
+      required: [field, message]
+      properties:
+        field: { type: string }
+        message: { type: string }
+        code: { type: string }
+    CursorPageInfo:
+      type: object
+      required: [nextCursor]
+      properties:
+        nextCursor:
+          type: string
+          nullable: true
+    OffsetPageInfo:
+      type: object
+      required: [page, size, totalItems]
+      properties:
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer, format: int64 }
+    RejectRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 1000 }
+    JobRef:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [QUEUED, RUNNING, DONE, FAILED] }
+    DownloadUrl:
+      type: object
+      required: [url, expiresAt]
+      properties:
+        url: { type: string, format: uri }
+        expiresAt: { type: string, format: date-time }
+
+  responses:
+    BadRequest:
+      description: Yêu cầu sai cú pháp.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: Chưa đăng nhập hoặc token không hợp lệ.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: Thiếu permission hoặc vi phạm quy tắc nghiệp vụ (ví dụ SELF_APPROVAL_FORBIDDEN).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: Không tồn tại, hoặc nằm ngoài phạm vi của người gọi.
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: Xung đột trạng thái hoặc phiên bản (INVALID_STATE_TRANSITION, VERSION_CONFLICT).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unprocessable:
+      description: Vi phạm quy tắc nghiệp vụ hoặc phạm vi (SCOPE_*, IDEMPOTENCY_KEY_REUSED).
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: Vượt giới hạn tần suất.
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        X-RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }

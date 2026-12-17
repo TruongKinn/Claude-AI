@@ -1,0 +1,367 @@
+openapi: 3.0.3
+info:
+  title: XNK platform-service
+  version: 1.0.0
+  description: >
+    Thông báo, nhật ký kiểm toán, tìm kiếm, báo cáo và bảng điều khiển.
+    Kênh WebSocket mô tả ở ../events.md mục 7 (OpenAPI không mô tả WebSocket).
+    Quy ước: ../api-conventions.md.
+servers:
+  - url: /api/platform/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: notifications
+  - name: audit
+  - name: search
+  - name: reports
+
+paths:
+  /notifications:
+    get:
+      tags: [notifications]
+      operationId: listNotifications
+      summary: Thông báo của chính người gọi
+      x-required-permission: null
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: unread, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items, unreadCount]
+                    properties:
+                      unreadCount: { type: integer }
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Notification' }
+
+  /notifications/{id}/read:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [notifications]
+      operationId: markNotificationRead
+      x-required-permission: null
+      responses:
+        '204': { description: Đã đánh dấu đã đọc }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /notifications/read-all:
+    post:
+      tags: [notifications]
+      operationId: markAllNotificationsRead
+      x-required-permission: null
+      responses:
+        '204': { description: Đã đánh dấu }
+
+  /notification-preferences:
+    get:
+      tags: [notifications]
+      operationId: getNotificationPreferences
+      x-required-permission: null
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/NotificationPreference' }
+    put:
+      tags: [notifications]
+      operationId: setNotificationPreferences
+      x-required-permission: null
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items: { $ref: '#/components/schemas/NotificationPreference' }
+      responses:
+        '204': { description: Đã lưu }
+
+  /audit-logs:
+    get:
+      tags: [audit]
+      operationId: listAuditLogs
+      summary: Nhật ký thay đổi và truy cập (chỉ thêm, không sửa). Giá trị nhạy cảm đã được che
+      x-required-permission: audit:view
+      x-scope: [BRANCH, PARTNER]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: kind, in: query, schema: { type: string, enum: [CHANGE, ACCESS] } }
+        - { name: entityType, in: query, schema: { type: string } }
+        - { name: entityId, in: query, schema: { type: string, format: uuid } }
+        - { name: actorId, in: query, schema: { type: string, format: uuid } }
+        - { name: occurredFrom, in: query, schema: { type: string, format: date-time } }
+        - { name: occurredTo, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/AuditLogEntry' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+
+  /search:
+    get:
+      tags: [search]
+      operationId: search
+      summary: Tìm kiếm toàn văn trên đơn hàng, chứng từ, đối tác; luôn lọc theo phạm vi của người gọi
+      x-required-permission: report:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }
+        - name: types
+          in: query
+          style: form
+          explode: false
+          schema:
+            type: array
+            items: { type: string, enum: [order, document, partner] }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: dateFrom, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { name: dateTo, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/SearchHit' }
+        '429': { $ref: 'common.yaml#/components/responses/TooManyRequests' }
+
+  /report-jobs:
+    get:
+      tags: [reports]
+      operationId: listReportJobs
+      x-required-permission: report:view
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: OK, chỉ job của chính người gọi
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/ReportJob' }
+    post:
+      tags: [reports]
+      operationId: createReportJob
+      summary: Yêu cầu xuất báo cáo lớn ra XLSX chạy nền; giới hạn số job đồng thời mỗi người dùng
+      x-required-permission: report:export
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportJobWrite' }
+      responses:
+        '202':
+          description: Đã nhận
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportJob' }
+        '429': { $ref: 'common.yaml#/components/responses/TooManyRequests' }
+
+  /report-jobs/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [reports]
+      operationId: getReportJob
+      x-required-permission: report:view
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReportJob' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /report-jobs/{id}/download-url:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [reports]
+      operationId: getReportDownloadUrl
+      summary: URL ký trước hiệu lực 60 giây; chỉ khi job DONE
+      x-required-permission: report:export
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: 'common.yaml#/components/schemas/DownloadUrl' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /dashboards/summary:
+    get:
+      tags: [reports]
+      operationId: getDashboardSummary
+      summary: Số liệu bảng điều khiển theo vai trò của người gọi (giám đốc, kinh doanh, chứng từ, kho, kế toán)
+      x-required-permission: report:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DashboardSummary' }
+
+  /reindex:
+    post:
+      tags: [search]
+      operationId: startReindex
+      summary: Dựng lại chỉ mục OpenSearch từ PostgreSQL (job reindex-opensearch)
+      x-required-permission: user:manage
+      responses:
+        '202':
+          description: Đã nhận
+          content:
+            application/json:
+              schema: { $ref: 'common.yaml#/components/schemas/JobRef' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Notification:
+      type: object
+      required: [id, type, title, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string, example: document.rejected }
+        title: { type: string }
+        body: { type: string }
+        link: { type: string }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: string, format: date-time, nullable: true }
+    NotificationPreference:
+      type: object
+      required: [type, inApp, email]
+      properties:
+        type: { type: string }
+        inApp: { type: boolean }
+        email: { type: boolean }
+    AuditLogEntry:
+      type: object
+      required: [id, occurredAt, kind, action, entityType]
+      properties:
+        id: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+        kind: { type: string, enum: [CHANGE, ACCESS] }
+        actorId: { type: string, format: uuid, nullable: true }
+        actorName: { type: string }
+        action: { type: string, example: document.approve }
+        entityType: { type: string }
+        entityId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid, nullable: true }
+        partnerId: { type: string, format: uuid, nullable: true }
+        before: { type: object, nullable: true, additionalProperties: true }
+        after: { type: object, nullable: true, additionalProperties: true }
+        traceId: { type: string }
+    SearchHit:
+      type: object
+      required: [type, id, title]
+      properties:
+        type: { type: string, enum: [order, document, partner] }
+        id: { type: string, format: uuid }
+        title: { type: string }
+        status: { type: string }
+        highlights:
+          type: array
+          items: { type: string }
+        score: { type: number }
+    ReportJobWrite:
+      type: object
+      required: [type]
+      properties:
+        type:
+          type: string
+          enum: [ORDERS, DOCUMENTS, SHIPMENTS, STOCK, RECEIVABLES_PAYABLES, TAX]
+        params:
+          type: object
+          additionalProperties: true
+          description: Bộ lọc (khoảng ngày, chi nhánh, đối tác, đồng tiền); luôn bị thu hẹp theo phạm vi của người gọi.
+    ReportJob:
+      type: object
+      required: [id, type, status]
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        status: { type: string, enum: [QUEUED, RUNNING, DONE, FAILED] }
+        error: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time, nullable: true }
+    DashboardSummary:
+      type: object
+      properties:
+        role: { type: string }
+        generatedAt: { type: string, format: date-time }
+        counters:
+          type: array
+          items:
+            type: object
+            required: [key, value]
+            properties:
+              key: { type: string, example: orders.pending_approval }
+              value: { type: integer }
+        series:
+          type: array
+          items:
+            type: object
+            required: [key, points]
+            properties:
+              key: { type: string }
+              points:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    label: { type: string }
+                    value: { type: string }

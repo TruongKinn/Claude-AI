@@ -1,0 +1,116 @@
+# platform-service: notification, audit, reporting, search. Schema PostgreSQL: platform.
+# Quy ước: mọi mật khẩu, khóa và URL nhạy cảm đi qua biến môi trường.
+# Biến KHÔNG có giá trị mặc định (ví dụ DB_PASSWORD) làm ứng dụng dừng khi khởi động (fail fast).
+# Giá trị mặc định sau dấu ":" chỉ dành cho phát triển cục bộ.
+
+server:
+  port: ${SERVER_PORT:8085}
+  shutdown: graceful
+
+spring:
+  application:
+    name: platform-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/xnk}
+    username: ${DB_USERNAME:xnk_platform}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+
+  flyway:
+    enabled: true
+    create-schemas: true
+    schemas: platform
+    default-schema: platform
+    locations: classpath:db/common,classpath:db/migration
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: platform
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: platform-service
+      auto-offset-reset: earliest
+      isolation-level: read_committed
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+  # SMTP. Môi trường phát triển dùng MailHog (cổng 1025, không xác thực).
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:false}
+          starttls:
+            enable: ${SMTP_STARTTLS:false}
+
+xnk:
+  security:
+    issuers:
+      internal:
+        realm: xnk-internal
+        issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+      partner:
+        realm: xnk-partner
+        issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+  access-context:
+    master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
+    cache-ttl: 3m
+    max-stale: 10m
+
+  notification:
+    mail-from: ${MAIL_FROM:no-reply@xnk.local}
+
+  # WebSocket (STOMP). Endpoint: /api/platform/v1/ws (contracts/events.md mục 7).
+  # Nhiều instance: phát tin qua Redis pub/sub tới đúng phiên.
+  websocket:
+    endpoint: /api/platform/v1/ws
+    allowed-origins: ${WS_ALLOWED_ORIGINS:http://localhost:4200}
+    redis-channel: xnk:notifications
+
+  # OpenSearch: chỉ mục orders, documents, partners (R16). Dựng lại được từ PostgreSQL.
+  search:
+    opensearch:
+      uris: ${OPENSEARCH_URIS:http://localhost:9200}
+      username: ${OPENSEARCH_USERNAME:}
+      password: ${OPENSEARCH_PASSWORD:}
+
+  # Báo cáo: tệp kết quả lưu ở MinIO, tải xuống qua URL ký trước.
+  storage:
+    minio:
+      endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+      access-key: ${MINIO_ACCESS_KEY}
+      secret-key: ${MINIO_SECRET_KEY}
+      bucket-reports: ${MINIO_BUCKET_REPORTS:xnk-reports}
+      presigned-url-ttl: 60s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

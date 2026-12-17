@@ -1,0 +1,539 @@
+openapi: 3.0.3
+info:
+  title: XNK trade-service
+  version: 1.0.0
+  description: >
+    Hợp đồng ngoại thương, đơn hàng nhập và xuất, nhập đơn hàng loạt từ Excel.
+    Trạng thái và quy tắc: ../data-model.md mục 2. Quy ước: ../api-conventions.md.
+servers:
+  - url: /api/trade/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: contracts
+  - name: orders
+  - name: order-imports
+
+paths:
+  /contracts:
+    get:
+      tags: [contracts]
+      operationId: listContracts
+      x-required-permission: contract:read
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { $ref: 'common.yaml#/components/parameters/Sort' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ContractStatus' } }
+        - { name: partnerId, in: query, schema: { type: string, format: uuid } }
+        - { name: direction, in: query, schema: { $ref: '#/components/schemas/Direction' } }
+        - { name: currency, in: query, schema: { $ref: 'common.yaml#/components/schemas/CurrencyCode' } }
+        - { name: signedDateFrom, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { name: signedDateTo, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Contract' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [contracts]
+      operationId: createContract
+      x-required-permission: contract:create
+      x-scope: [BRANCH, PARTNER, CURRENCY, VALUE_LIMIT]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContractWrite' }
+      responses:
+        '201':
+          description: Đã tạo ở trạng thái DRAFT
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contract' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /contracts/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [contracts]
+      operationId: getContract
+      x-required-permission: contract:read
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: 'common.yaml#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contract' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+    patch:
+      tags: [contracts]
+      operationId: updateContract
+      summary: Sửa hợp đồng DRAFT; sửa hợp đồng APPROVED đưa về PENDING_APPROVAL
+      x-required-permission: contract:update
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContractWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Contract' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /contracts/{id}/submit:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [contracts]
+      operationId: submitContract
+      summary: DRAFT sang PENDING_APPROVAL; xác định có cần Giám đốc XNK theo ngưỡng
+      x-required-permission: contract:submit
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      responses:
+        '200': { $ref: '#/components/responses/ContractOk' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /contracts/{id}/approve:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [contracts]
+      operationId: approveContract
+      summary: Duyệt hợp đồng; vượt ngưỡng thì yêu cầu role GIAM_DOC_XNK (APPROVAL_ROLE_REQUIRED)
+      x-required-permission: contract:approve
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      responses:
+        '200': { $ref: '#/components/responses/ContractOk' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /contracts/{id}/reject:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [contracts]
+      operationId: rejectContract
+      x-required-permission: contract:approve
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: 'common.yaml#/components/schemas/RejectRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/ContractOk' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /contracts/{id}/cancel:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [contracts]
+      operationId: cancelContract
+      x-required-permission: contract:update
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      responses:
+        '200': { $ref: '#/components/responses/ContractOk' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /orders:
+    get:
+      tags: [orders]
+      operationId: listOrders
+      summary: Với tài khoản đối tác, tự động giới hạn theo partnerId của tài khoản
+      x-required-permission: order:read
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { $ref: 'common.yaml#/components/parameters/Sort' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/OrderStatus' } }
+        - { name: contractId, in: query, schema: { type: string, format: uuid } }
+        - { name: partnerId, in: query, schema: { type: string, format: uuid } }
+        - { name: direction, in: query, schema: { $ref: '#/components/schemas/Direction' } }
+        - { name: orderDateFrom, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { name: orderDateTo, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Order' }
+    post:
+      tags: [orders]
+      operationId: createOrder
+      summary: Tạo đơn gắn hợp đồng APPROVED; kế thừa đối tác, đồng tiền, hướng từ hợp đồng
+      x-required-permission: order:create
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderWrite' }
+      responses:
+        '201':
+          description: Đã tạo ở trạng thái DRAFT
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /orders/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [orders]
+      operationId: getOrder
+      x-required-permission: order:read
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: 'common.yaml#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+    patch:
+      tags: [orders]
+      operationId: updateOrder
+      summary: Chỉ sửa được khi DRAFT hoặc REJECTED
+      x-required-permission: order:update
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /orders/{id}/submit:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [orders]
+      operationId: submitOrder
+      x-required-permission: order:submit
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      responses:
+        '200': { $ref: '#/components/responses/OrderOk' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /orders/{id}/approve:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [orders]
+      operationId: approveOrder
+      summary: Phát order.approved
+      x-required-permission: order:approve
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      responses:
+        '200': { $ref: '#/components/responses/OrderOk' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /orders/{id}/reject:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [orders]
+      operationId: rejectOrder
+      x-required-permission: order:approve
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: 'common.yaml#/components/schemas/RejectRequest' }
+      responses:
+        '200': { $ref: '#/components/responses/OrderOk' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /orders/{id}/cancel:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [orders]
+      operationId: cancelOrder
+      x-required-permission: order:update
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: { type: string }
+      responses:
+        '200': { $ref: '#/components/responses/OrderOk' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /order-imports:
+    post:
+      tags: [order-imports]
+      operationId: startOrderImport
+      summary: Nhập đơn hàng loạt từ XLSX; chạy nền, báo lỗi theo dòng
+      x-required-permission: order:import
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: Tệp XLSX tối đa 20 MB.
+      responses:
+        '202':
+          description: Đã nhận
+          headers:
+            Location: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderImportJob' }
+        '413': { description: Tệp quá lớn }
+        '415': { description: Loại tệp không được phép }
+        '429': { $ref: 'common.yaml#/components/responses/TooManyRequests' }
+    get:
+      tags: [order-imports]
+      operationId: listOrderImports
+      x-required-permission: order:import
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: OK (chỉ job của chính người gọi, trừ GIAM_DOC_XNK)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/OrderImportJob' }
+
+  /order-imports/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [order-imports]
+      operationId: getOrderImport
+      x-required-permission: order:import
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderImportJob' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /order-imports/{id}/errors:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [order-imports]
+      operationId: listOrderImportErrors
+      x-required-permission: order:import
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/Size' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/OffsetPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          required: [rowNo, message]
+                          properties:
+                            rowNo: { type: integer }
+                            field: { type: string }
+                            message: { type: string }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    ContractOk:
+      description: OK
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Contract' }
+    OrderOk:
+      description: OK
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Order' }
+  schemas:
+    Direction:
+      type: string
+      enum: [IMPORT, EXPORT]
+    Incoterm:
+      type: string
+      enum: [EXW, FCA, CPT, CIP, DAP, DPU, DDP, FAS, FOB, CFR, CIF]
+    ContractStatus:
+      type: string
+      enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED, CANCELLED, CLOSED]
+    OrderStatus:
+      type: string
+      enum: [DRAFT, SUBMITTED, APPROVED, REJECTED, IN_FULFILLMENT, COMPLETED, CANCELLED]
+    ContractWrite:
+      type: object
+      required: [partnerId, branchId, direction, incoterm, currency, totalValue, signedDate]
+      properties:
+        partnerId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        direction: { $ref: '#/components/schemas/Direction' }
+        incoterm: { $ref: '#/components/schemas/Incoterm' }
+        incotermPlace: { type: string }
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        totalValue: { $ref: 'common.yaml#/components/schemas/Money' }
+        signedDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        validFrom: { $ref: 'common.yaml#/components/schemas/Date' }
+        validTo: { $ref: 'common.yaml#/components/schemas/Date' }
+    Contract:
+      allOf:
+        - $ref: '#/components/schemas/ContractWrite'
+        - type: object
+          required: [id, no, status]
+          properties:
+            id: { type: string, format: uuid }
+            no: { type: string }
+            status: { $ref: '#/components/schemas/ContractStatus' }
+            requiresDirectorApproval: { type: boolean }
+            submittedBy: { type: string, format: uuid, nullable: true }
+            approvedBy: { type: string, format: uuid, nullable: true }
+            rejectReason: { type: string, nullable: true }
+            version: { type: integer }
+    OrderLineWrite:
+      type: object
+      required: [productId, quantity, unitPrice]
+      properties:
+        productId: { type: string, format: uuid }
+        quantity: { type: string, pattern: '^\d{1,15}(\.\d{1,4})?$' }
+        unitPrice: { $ref: 'common.yaml#/components/schemas/Money' }
+    OrderLine:
+      allOf:
+        - $ref: '#/components/schemas/OrderLineWrite'
+        - type: object
+          properties:
+            lineNo: { type: integer }
+            productSku: { type: string }
+            hsCode: { type: string }
+            unit: { type: string }
+            lineTotal: { $ref: 'common.yaml#/components/schemas/Money' }
+    OrderWrite:
+      type: object
+      required: [contractId, orderDate, lines]
+      properties:
+        contractId: { type: string, format: uuid }
+        orderDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        lines:
+          type: array
+          minItems: 1
+          items: { $ref: '#/components/schemas/OrderLineWrite' }
+    Order:
+      type: object
+      required: [id, no, contractId, partnerId, branchId, direction, currency, status]
+      properties:
+        id: { type: string, format: uuid }
+        no: { type: string }
+        contractId: { type: string, format: uuid }
+        partnerId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        direction: { $ref: '#/components/schemas/Direction' }
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        orderDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        totalAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+        status: { $ref: '#/components/schemas/OrderStatus' }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/OrderLine' }
+        version: { type: integer }
+    OrderImportJob:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [QUEUED, RUNNING, DONE, FAILED] }
+        totalRows: { type: integer }
+        okRows: { type: integer }
+        errorRows: { type: integer }
+        createdAt: { type: string, format: date-time }
+        finishedAt: { type: string, format: date-time, nullable: true }

@@ -1,0 +1,478 @@
+openapi: 3.0.3
+info:
+  title: XNK finance-service
+  version: 1.0.0
+  description: >
+    Tỷ giá, công nợ đa tiền tệ, thanh toán và đối chiếu, tính thuế.
+    Trạng thái và quy tắc: ../data-model.md mục 4. Quy ước: ../api-conventions.md.
+servers:
+  - url: /api/finance/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: exchange-rates
+  - name: account-items
+  - name: payments
+  - name: tax
+  - name: revaluations
+
+paths:
+  /exchange-rates:
+    get:
+      tags: [exchange-rates]
+      operationId: listExchangeRates
+      x-required-permission: finance:view
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/Size' }
+        - { name: currency, in: query, schema: { $ref: 'common.yaml#/components/schemas/CurrencyCode' } }
+        - { name: rateDateFrom, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { name: rateDateTo, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/OffsetPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/ExchangeRate' }
+    put:
+      tags: [exchange-rates]
+      operationId: setManualExchangeRate
+      summary: Nhập tay tỷ giá (isManual = true); phát exchange_rate.updated
+      x-required-permission: rate:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ExchangeRateWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExchangeRate' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /exchange-rates/lookup:
+    get:
+      tags: [exchange-rates]
+      operationId: lookupExchangeRate
+      summary: Tỷ giá áp dụng cho một đồng tiền vào một ngày (có thể là tỷ giá mang sang)
+      x-required-permission: finance:view
+      parameters:
+        - { name: currency, in: query, required: true, schema: { $ref: 'common.yaml#/components/schemas/CurrencyCode' } }
+        - { name: date, in: query, required: true, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExchangeRate' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /exchange-rates/imports:
+    post:
+      tags: [exchange-rates]
+      operationId: importExchangeRatesCsv
+      summary: Nạp tỷ giá từ tệp CSV (adapter đầu tiên, research R13); chạy nền
+      x-required-permission: rate:manage
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '202':
+          description: Đã nhận
+          content:
+            application/json:
+              schema: { $ref: 'common.yaml#/components/schemas/JobRef' }
+
+  /account-items:
+    get:
+      tags: [account-items]
+      operationId: listAccountItems
+      summary: Công nợ phải thu (AR) và phải trả (AP) theo từng đồng tiền
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: kind, in: query, schema: { type: string, enum: [AR, AP] } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/AccountItemStatus' } }
+        - { name: partnerId, in: query, schema: { type: string, format: uuid } }
+        - { name: currency, in: query, schema: { $ref: 'common.yaml#/components/schemas/CurrencyCode' } }
+        - { name: overdue, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/AccountItem' }
+
+  /account-items/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [account-items]
+      operationId: getAccountItem
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK, kèm quy đổi, tỷ giá dùng và các lần phân bổ thanh toán
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountItem' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /account-items/summary:
+    get:
+      tags: [account-items]
+      operationId: getAccountSummary
+      summary: Tổng hợp công nợ theo đối tác và đồng tiền
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [AR, AP] } }
+        - { name: asOf, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [partnerId, currency, outstanding]
+                  properties:
+                    partnerId: { type: string, format: uuid }
+                    currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+                    outstanding: { $ref: 'common.yaml#/components/schemas/Money' }
+                    outstandingBase: { $ref: 'common.yaml#/components/schemas/Money' }
+
+  /payments:
+    get:
+      tags: [payments]
+      operationId: listPayments
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: partnerId, in: query, schema: { type: string, format: uuid } }
+        - { name: direction, in: query, schema: { type: string, enum: [IN, OUT] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Payment' }
+    post:
+      tags: [payments]
+      operationId: recordPayment
+      summary: Ghi nhận thanh toán thủ công và phân bổ vào công nợ; phát payment.received
+      x-required-permission: payment:record
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentWrite' }
+      responses:
+        '201':
+          description: Đã ghi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Payment' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /reconciliation-files:
+    post:
+      tags: [payments]
+      operationId: uploadReconciliationFile
+      summary: Tải tệp đối soát; hệ thống khớp dòng với công nợ và tạo thanh toán RECON_FILE
+      x-required-permission: payment:record
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '202':
+          description: Đã nhận
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReconciliationFile' }
+    get:
+      tags: [payments]
+      operationId: listReconciliationFiles
+      x-required-permission: finance:view
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/ReconciliationFile' }
+
+  /tax-calculations/preview:
+    post:
+      tags: [tax]
+      operationId: previewTax
+      summary: Tính thử thuế cho một tập dòng hàng theo ngày, không ghi dữ liệu
+      x-required-permission: finance:view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [calcDate, currency, lines]
+              properties:
+                calcDate: { $ref: 'common.yaml#/components/schemas/Date' }
+                currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+                lines:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: object
+                    required: [hsCode, amount]
+                    properties:
+                      hsCode: { type: string }
+                      amount: { $ref: 'common.yaml#/components/schemas/Money' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TaxCalculation' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /orders/{id}/tax-calculations:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [tax]
+      operationId: listOrderTaxCalculations
+      summary: Thuế ước tính (ESTIMATE) và đã chốt (FINAL) của một đơn, kèm biểu thuế dùng
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/TaxCalculation' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /revaluations:
+    get:
+      tags: [revaluations]
+      operationId: listRevaluations
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: runDate, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { name: accountItemId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/RevaluationEntry' }
+    post:
+      tags: [revaluations]
+      operationId: runRevaluation
+      summary: Chạy tính lại công nợ theo yêu cầu (job ar-ap-revaluation); không chạy trùng đồng thời
+      x-required-permission: finance:revalue
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      responses:
+        '202':
+          description: Đã nhận
+          content:
+            application/json:
+              schema: { $ref: 'common.yaml#/components/schemas/JobRef' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    AccountItemStatus:
+      type: string
+      enum: [OPEN, PARTIAL, SETTLED, CANCELLED]
+    ExchangeRateWrite:
+      type: object
+      required: [currency, rateDate, rateToBase]
+      properties:
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        rateDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        rateToBase: { $ref: 'common.yaml#/components/schemas/Rate' }
+    ExchangeRate:
+      allOf:
+        - $ref: '#/components/schemas/ExchangeRateWrite'
+        - type: object
+          required: [id, baseCurrency, source]
+          properties:
+            id: { type: string, format: uuid }
+            baseCurrency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+            source: { type: string }
+            isManual: { type: boolean }
+            isCarriedOver:
+              type: boolean
+              description: true nếu là tỷ giá mang sang từ ngày trước vì nguồn lỗi.
+            fetchedAt: { type: string, format: date-time }
+    AccountItem:
+      type: object
+      required: [id, kind, partnerId, currency, originalAmount, outstandingAmount, status]
+      properties:
+        id: { type: string, format: uuid }
+        kind: { type: string, enum: [AR, AP] }
+        partnerId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        orderId: { type: string, format: uuid }
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        originalAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+        outstandingAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+        baseAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+        txnDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        dueDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        rateId: { type: string, format: uuid }
+        status: { $ref: '#/components/schemas/AccountItemStatus' }
+        allocations:
+          type: array
+          items:
+            type: object
+            properties:
+              paymentId: { type: string, format: uuid }
+              amount: { $ref: 'common.yaml#/components/schemas/Money' }
+              rateId: { type: string, format: uuid }
+              baseAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+    PaymentWrite:
+      type: object
+      required: [direction, partnerId, branchId, currency, amount, paidAt, allocations]
+      properties:
+        direction: { type: string, enum: [IN, OUT] }
+        partnerId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        amount: { $ref: 'common.yaml#/components/schemas/Money' }
+        paidAt: { type: string, format: date-time }
+        allocations:
+          type: array
+          description: Tổng amount của các phân bổ không vượt amount của khoản thanh toán.
+          items:
+            type: object
+            required: [accountItemId, amount]
+            properties:
+              accountItemId: { type: string, format: uuid }
+              amount: { $ref: 'common.yaml#/components/schemas/Money' }
+    Payment:
+      allOf:
+        - $ref: '#/components/schemas/PaymentWrite'
+        - type: object
+          required: [id, method]
+          properties:
+            id: { type: string, format: uuid }
+            method: { type: string, enum: [MANUAL, RECON_FILE] }
+            reconciliationFileId: { type: string, format: uuid, nullable: true }
+            createdBy: { type: string, format: uuid }
+    ReconciliationFile:
+      type: object
+      required: [id, status]
+      properties:
+        id: { type: string, format: uuid }
+        status: { type: string, enum: [QUEUED, RUNNING, DONE, FAILED] }
+        totalRows: { type: integer }
+        matchedRows: { type: integer }
+        sha256: { type: string }
+    TaxCalculation:
+      type: object
+      required: [hsCode, taxType, rate, basisAmount, taxAmount, currency, stage]
+      properties:
+        orderLineId: { type: string, format: uuid, nullable: true }
+        hsCode: { type: string }
+        taxType: { type: string, enum: [IMPORT_DUTY, VAT] }
+        taxRateId: { type: string, format: uuid }
+        rate: { type: string }
+        basisAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+        taxAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        rateId: { type: string, format: uuid }
+        baseTaxAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+        calcDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        stage: { type: string, enum: [ESTIMATE, FINAL] }
+    RevaluationEntry:
+      type: object
+      required: [runDate, accountItemId, diffBaseAmount]
+      properties:
+        runDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        accountItemId: { type: string, format: uuid }
+        oldRateId: { type: string, format: uuid }
+        newRateId: { type: string, format: uuid }
+        diffBaseAmount: { $ref: 'common.yaml#/components/schemas/Money' }

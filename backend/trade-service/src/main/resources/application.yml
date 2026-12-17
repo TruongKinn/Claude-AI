@@ -1,0 +1,79 @@
+# trade-service: contract, order, order-import. Schema PostgreSQL: trade.
+# Quy ước: mọi mật khẩu, khóa và URL nhạy cảm đi qua biến môi trường.
+# Biến KHÔNG có giá trị mặc định (ví dụ DB_PASSWORD) làm ứng dụng dừng khi khởi động (fail fast).
+# Giá trị mặc định sau dấu ":" chỉ dành cho phát triển cục bộ.
+
+server:
+  port: ${SERVER_PORT:8082}
+  shutdown: graceful
+
+spring:
+  application:
+    name: trade-service
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/xnk}
+    username: ${DB_USERNAME:xnk_trade}
+    password: ${DB_PASSWORD}
+    hikari:
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+
+  flyway:
+    enabled: true
+    create-schemas: true
+    schemas: trade
+    default-schema: trade
+    locations: classpath:db/common,classpath:db/migration
+
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_schema: trade
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+    consumer:
+      group-id: trade-service
+      auto-offset-reset: earliest
+      isolation-level: read_committed
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+
+xnk:
+  security:
+    issuers:
+      internal:
+        realm: xnk-internal
+        issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+      partner:
+        realm: xnk-partner
+        issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+  # R7: lấy access-context từ master-service, đệm trong Redis 3 phút; khi master lỗi
+  # dùng bản đệm tối đa 10 phút, sau đó từ chối (fail closed).
+  access-context:
+    master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
+    cache-ttl: 3m
+    max-stale: 10m
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true

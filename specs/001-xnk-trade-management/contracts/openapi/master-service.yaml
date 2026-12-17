@@ -1,0 +1,741 @@
+openapi: 3.0.3
+info:
+  title: XNK master-service
+  version: 1.0.0
+  description: >
+    Người dùng, vai trò, phạm vi, chi nhánh, đối tác, sản phẩm, mã HS, biểu thuế.
+    Quy ước chung: ../api-conventions.md. Quyền: ../permissions.md.
+    Extension x-required-permission và x-scope dùng để sinh test phân quyền.
+servers:
+  - url: /api/master/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: me
+  - name: users
+  - name: catalog
+  - name: tax
+  - name: internal
+
+paths:
+  /me:
+    get:
+      tags: [me]
+      operationId: getCurrentUser
+      summary: Thông tin, quyền và phạm vi của người đăng nhập
+      x-required-permission: null
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentUser' }
+        '401': { $ref: 'common.yaml#/components/responses/Unauthorized' }
+
+  /users:
+    get:
+      tags: [users]
+      operationId: listUsers
+      x-required-permission: user:read
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: realm, in: query, schema: { type: string, enum: [INTERNAL, PARTNER] } }
+        - { name: status, in: query, schema: { type: string, enum: [ACTIVE, DISABLED] } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/User' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [users]
+      operationId: createUser
+      x-required-permission: user:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserCreate' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /users/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [users]
+      operationId: getUser
+      x-required-permission: user:read
+      responses:
+        '200':
+          description: OK
+          headers:
+            ETag: { $ref: 'common.yaml#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+    patch:
+      tags: [users]
+      operationId: updateUser
+      x-required-permission: user:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UserUpdate' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /users/{id}/roles:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    put:
+      tags: [users]
+      operationId: setUserRoles
+      summary: Thay toàn bộ role của người dùng (phát user.scope_changed)
+      x-required-permission: user:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [roles]
+              properties:
+                roles:
+                  type: array
+                  items: { type: string, example: NV_KINH_DOANH }
+      responses:
+        '204': { description: Đã cập nhật }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /users/{id}/scopes:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    put:
+      tags: [users]
+      operationId: setUserScopes
+      summary: Thay toàn bộ phạm vi và hạn mức của người dùng (phát user.scope_changed)
+      x-required-permission: user:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScopeSet' }
+      responses:
+        '204': { description: Đã cập nhật }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /roles:
+    get:
+      tags: [users]
+      operationId: listRoles
+      x-required-permission: user:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Role' }
+
+  /permissions:
+    get:
+      tags: [users]
+      operationId: listPermissions
+      x-required-permission: user:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [code]
+                  properties:
+                    code: { type: string, example: 'order:approve' }
+                    description: { type: string }
+
+  /branches:
+    get:
+      tags: [catalog]
+      operationId: listBranches
+      x-required-permission: partner:read
+      x-scope: BRANCH
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/Size' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/OffsetPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Branch' }
+    post:
+      tags: [catalog]
+      operationId: createBranch
+      x-required-permission: branch:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Branch' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Branch' }
+
+  /branches/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    patch:
+      tags: [catalog]
+      operationId: updateBranch
+      x-required-permission: branch:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Branch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Branch' }
+
+  /partners:
+    get:
+      tags: [catalog]
+      operationId: listPartners
+      x-required-permission: partner:read
+      x-scope: PARTNER
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: type, in: query, schema: { type: string, enum: [SUPPLIER, CUSTOMER, BOTH] } }
+        - { name: country, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Partner' }
+    post:
+      tags: [catalog]
+      operationId: createPartner
+      x-required-permission: partner:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerWrite' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Partner' }
+
+  /partners/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [catalog]
+      operationId: getPartner
+      x-required-permission: partner:read
+      x-scope: PARTNER
+      responses:
+        '200':
+          description: OK. taxNo và bankAccount được che nếu người gọi không có partner:manage.
+          headers:
+            ETag: { $ref: 'common.yaml#/components/headers/ETag' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Partner' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+    patch:
+      tags: [catalog]
+      operationId: updatePartner
+      x-required-permission: partner:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Partner' }
+
+  /partners/{id}/anonymize:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [catalog]
+      operationId: anonymizePartnerPersonalData
+      summary: Ẩn dữ liệu cá nhân của đối tác (FR-033); không xóa chứng từ kế toán đã ghi sổ
+      x-required-permission: partner:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      responses:
+        '202':
+          description: Đã nhận, thực hiện nền
+          content:
+            application/json:
+              schema: { $ref: 'common.yaml#/components/schemas/JobRef' }
+
+  /products:
+    get:
+      tags: [catalog]
+      operationId: listProducts
+      x-required-permission: product:read
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: hsCode, in: query, schema: { type: string } }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Product' }
+    post:
+      tags: [catalog]
+      operationId: createProduct
+      x-required-permission: product:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Product' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+
+  /products/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    patch:
+      tags: [catalog]
+      operationId: updateProduct
+      x-required-permission: product:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Product' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+
+  /hs-codes:
+    get:
+      tags: [catalog]
+      operationId: listHsCodes
+      x-required-permission: product:read
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/Size' }
+        - { name: q, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/OffsetPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            code: { type: string }
+                            description: { type: string }
+
+  /currencies:
+    get:
+      tags: [catalog]
+      operationId: listCurrencies
+      x-required-permission: product:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [code, scale]
+                  properties:
+                    code: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+                    name: { type: string }
+                    scale: { type: integer, minimum: 0, maximum: 4 }
+
+  /tax-rates:
+    get:
+      tags: [tax]
+      operationId: listTaxRates
+      x-required-permission: tax:read
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/Size' }
+        - { name: hsCode, in: query, schema: { type: string } }
+        - { name: taxType, in: query, schema: { type: string, enum: [IMPORT_DUTY, VAT] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/OffsetPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/TaxRate' }
+    post:
+      tags: [tax]
+      operationId: createTaxRate
+      summary: Thêm biểu thuế có ngày hiệu lực; khoảng ngày không được chồng lấn
+      x-required-permission: tax:manage
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TaxRate' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxRate' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /tax-rates/lookup:
+    get:
+      tags: [tax]
+      operationId: lookupTaxRate
+      summary: Tra thuế suất hiệu lực của mã HS vào một ngày
+      x-required-permission: tax:read
+      parameters:
+        - { name: hsCode, in: query, required: true, schema: { type: string } }
+        - { name: taxType, in: query, required: true, schema: { type: string, enum: [IMPORT_DUTY, VAT] } }
+        - { name: date, in: query, required: true, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TaxRate' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /approval-thresholds:
+    get:
+      tags: [tax]
+      operationId: listApprovalThresholds
+      x-required-permission: contract:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ApprovalThreshold' }
+    put:
+      tags: [tax]
+      operationId: setApprovalThreshold
+      summary: Đặt ngưỡng giá trị hợp đồng cần Giám đốc XNK duyệt, có ngày hiệu lực
+      x-required-permission: user:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApprovalThreshold' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApprovalThreshold' }
+
+  /internal/users/{sub}/access-context:
+    servers:
+      - url: /
+    get:
+      tags: [internal]
+      operationId: getAccessContext
+      summary: Quyền và phạm vi của người dùng cho các service khác (cache 3 phút, R7). Không mở ra ngoài Nginx
+      x-required-permission: service-account
+      security:
+        - serviceToken: []
+      parameters:
+        - { name: sub, in: path, required: true, schema: { type: string } }
+        - { name: realm, in: query, required: true, schema: { type: string, enum: [INTERNAL, PARTNER] } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccessContext' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    serviceToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Token dịch vụ (client credentials) cho /internal.
+  schemas:
+    ScopeSet:
+      type: object
+      properties:
+        branchIds:
+          type: array
+          items: { type: string, format: uuid }
+        partnerIds:
+          type: array
+          items: { type: string, format: uuid }
+        currencies:
+          type: array
+          items: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        contractValueLimits:
+          type: array
+          items:
+            type: object
+            required: [currency, maxContractValue]
+            properties:
+              currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+              maxContractValue: { $ref: 'common.yaml#/components/schemas/Money' }
+    CurrentUser:
+      type: object
+      required: [id, realm, roles, permissions, scopes]
+      properties:
+        id: { type: string, format: uuid }
+        fullName: { type: string }
+        realm: { type: string, enum: [INTERNAL, PARTNER] }
+        locale: { type: string, enum: [vi, en] }
+        partnerId: { type: string, format: uuid, nullable: true }
+        roles:
+          type: array
+          items: { type: string }
+        permissions:
+          type: array
+          items: { type: string }
+        scopes: { $ref: '#/components/schemas/ScopeSet' }
+    AccessContext:
+      allOf:
+        - $ref: '#/components/schemas/CurrentUser'
+        - type: object
+          properties:
+            computedAt: { type: string, format: date-time }
+    User:
+      type: object
+      required: [id, keycloakSub, realm, email, status]
+      properties:
+        id: { type: string, format: uuid }
+        keycloakSub: { type: string }
+        realm: { type: string, enum: [INTERNAL, PARTNER] }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        locale: { type: string, enum: [vi, en] }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+        partnerId: { type: string, format: uuid, nullable: true }
+        roles:
+          type: array
+          items: { type: string }
+        version: { type: integer }
+    UserCreate:
+      type: object
+      required: [realm, email, fullName]
+      properties:
+        realm: { type: string, enum: [INTERNAL, PARTNER] }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        locale: { type: string, enum: [vi, en] }
+        partnerId:
+          type: string
+          format: uuid
+          description: Bắt buộc khi realm = PARTNER, cấm khi INTERNAL.
+    UserUpdate:
+      type: object
+      properties:
+        fullName: { type: string }
+        locale: { type: string, enum: [vi, en] }
+        status: { type: string, enum: [ACTIVE, DISABLED] }
+    Role:
+      type: object
+      required: [code, realm]
+      properties:
+        code: { type: string, example: GIAM_DOC_XNK }
+        name: { type: string }
+        realm: { type: string, enum: [INTERNAL, PARTNER] }
+        permissions:
+          type: array
+          items: { type: string }
+    Branch:
+      type: object
+      required: [code, name, timezone]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        name: { type: string }
+        timezone: { type: string, example: Asia/Ho_Chi_Minh }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        version: { type: integer }
+    PartnerWrite:
+      type: object
+      required: [code, name, country, type]
+      properties:
+        code: { type: string }
+        name: { type: string }
+        country: { type: string, description: Mã quốc gia ISO 3166-1 alpha-2 }
+        type: { type: string, enum: [SUPPLIER, CUSTOMER, BOTH] }
+        address: { type: string }
+        defaultCurrency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        taxNo: { type: string }
+        bankAccount: { type: string }
+        contacts:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string }
+              email: { type: string, format: email }
+              phone: { type: string }
+    Partner:
+      allOf:
+        - $ref: '#/components/schemas/PartnerWrite'
+        - type: object
+          required: [id, status]
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [ACTIVE, INACTIVE, ANONYMIZED] }
+            version: { type: integer }
+    Product:
+      type: object
+      required: [sku, name, unit, hsCode]
+      properties:
+        id: { type: string, format: uuid }
+        sku: { type: string }
+        name: { type: string }
+        unit: { type: string }
+        hsCode: { type: string }
+        status: { type: string, enum: [ACTIVE, INACTIVE] }
+        version: { type: integer }
+    TaxRate:
+      type: object
+      required: [hsCode, taxType, rate, effectiveFrom]
+      properties:
+        id: { type: string, format: uuid }
+        hsCode: { type: string }
+        taxType: { type: string, enum: [IMPORT_DUTY, VAT] }
+        rate:
+          type: string
+          pattern: '^(0|0\.\d{1,6}|1(\.0{1,6})?)$'
+          description: Thuế suất dạng tỷ lệ từ 0 đến 1 (0.1 = 10%).
+        effectiveFrom: { $ref: 'common.yaml#/components/schemas/Date' }
+        effectiveTo:
+          allOf:
+            - $ref: 'common.yaml#/components/schemas/Date'
+          nullable: true
+    ApprovalThreshold:
+      type: object
+      required: [currency, amount, effectiveFrom]
+      properties:
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        amount: { $ref: 'common.yaml#/components/schemas/Money' }
+        effectiveFrom: { $ref: 'common.yaml#/components/schemas/Date' }

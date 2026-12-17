@@ -1,0 +1,22 @@
+# Ngưỡng khởi điểm (research.md R23, cần xác nhận khi có số liệu thực).
+# Service nạp tệp này bằng spring.config.import=classpath:rate-limits.yml.
+xnk:
+  rate-limit:
+    enabled: true
+    rules:
+      - name: login
+        path-pattern: /api/*/v1/auth/**
+        capacity: 5
+        window: PT1M
+        key: IP
+      - name: api
+        path-pattern: /api/**
+        capacity: 20
+        window: PT1S
+        key: USER
+      - name: bulk-import
+        # Giới hạn số job nhập đồng thời còn do job runner đảm nhiệm (R21); đây là giới hạn tần suất gọi.
+        path-pattern: /api/*/v1/order-imports/**
+        capacity: 2
+        window: PT1M
+        key: USER

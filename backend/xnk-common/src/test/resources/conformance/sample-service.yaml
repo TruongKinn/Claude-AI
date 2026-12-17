@@ -1,0 +1,16 @@
+openapi: 3.1.0
+info:
+  title: sample
+  version: 1.0.0
+paths:
+  /api/sample/v1/contracts:
+    get:
+      operationId: listContracts
+      x-required-permission: contract:read
+    post:
+      operationId: createContract
+      x-required-permission: contract:create
+  /api/sample/v1/contracts/{id}/approve:
+    post:
+      operationId: approveContract
+      x-required-permission: contract:approve

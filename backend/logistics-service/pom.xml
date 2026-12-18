@@ -73,11 +73,6 @@
       <artifactId>testcontainers-postgresql</artifactId>
       <scope>test</scope>
     </dependency>
-    <dependency>
-      <groupId>tools.jackson.dataformat</groupId>
-      <artifactId>jackson-dataformat-yaml</artifactId>
-      <scope>test</scope>
-    </dependency>
     <!-- Test: kiểm payload sự kiện theo JSON Schema trong xnk-common (contracts/events.md mục 6). -->
     <dependency>
       <groupId>com.networknt</groupId>

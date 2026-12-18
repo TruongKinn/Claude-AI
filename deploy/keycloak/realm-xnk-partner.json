@@ -185,7 +185,7 @@
         "oidc.ciba.grant.enabled": "false",
         "access.token.lifespan": "300"
       },
-      "defaultClientScopes": ["web-origins", "profile", "roles", "email"],
+      "defaultClientScopes": ["basic", "web-origins", "profile", "roles", "email"],
       "optionalClientScopes": []
     }
   ]

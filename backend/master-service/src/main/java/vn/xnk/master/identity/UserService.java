@@ -280,7 +280,7 @@ public class UserService {
     }
 
     /** Tên realm thật trong Keycloak (R6): khác với tên enum {@link Realm}. */
-    static String keycloakRealmName(Realm realm) {
+    public static String keycloakRealmName(Realm realm) {
         return switch (realm) {
             case INTERNAL -> "xnk-internal";
             case PARTNER -> "xnk-partner";

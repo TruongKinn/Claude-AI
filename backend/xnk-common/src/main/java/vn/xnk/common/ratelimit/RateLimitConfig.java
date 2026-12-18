@@ -26,8 +26,13 @@ public class RateLimitConfig {
 
     @Bean(destroyMethod = "shutdown")
     public RedisClient xnkRedisClient(@Value("${spring.data.redis.host:localhost}") String host,
-            @Value("${spring.data.redis.port:6379}") int port) {
-        return RedisClient.create(RedisURI.builder().withHost(host).withPort(port).build());
+            @Value("${spring.data.redis.port:6379}") int port,
+            @Value("${spring.data.redis.password:}") String password) {
+        RedisURI.Builder uri = RedisURI.builder().withHost(host).withPort(port);
+        if (password != null && !password.isBlank()) {
+            uri.withPassword(password.toCharArray());
+        }
+        return RedisClient.create(uri.build());
     }
 
     @Bean(destroyMethod = "close")

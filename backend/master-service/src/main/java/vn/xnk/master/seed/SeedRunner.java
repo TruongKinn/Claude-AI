@@ -52,13 +52,13 @@ public class SeedRunner implements ApplicationRunner {
                     List.of(), List.of(), Map.of()),
             new SeedUser("lg.hn", Realm.INTERNAL, "Logistics Hà Nội", "LOGISTICS", List.of("HN"), null,
                     List.of(), List.of(), Map.of()),
-            new SeedUser("kt", Realm.INTERNAL, "Kế toán", "KE_TOAN", List.of("HN", "HCM"), null,
+            new SeedUser("kt.hn", Realm.INTERNAL, "Kế toán", "KE_TOAN", List.of("HN", "HCM"), null,
                     List.of(), List.of(), Map.of()),
             new SeedUser("hq.hn", Realm.INTERNAL, "Hải quan xem", "HAI_QUAN_XEM", List.of("HN"), null,
                     List.of(), List.of(), Map.of()),
-            new SeedUser("gd", Realm.INTERNAL, "Giám đốc XNK", "GIAM_DOC_XNK", List.of("HN", "HCM"), null,
+            new SeedUser("gd.hn", Realm.INTERNAL, "Giám đốc XNK", "GIAM_DOC_XNK", List.of("HN", "HCM"), null,
                     List.of(), List.of(), Map.of("USD", new BigDecimal("500000.0000"))),
-            new SeedUser("qt", Realm.INTERNAL, "Quản trị", "QUAN_TRI", List.of("HN", "HCM"), null,
+            new SeedUser("qt.hn", Realm.INTERNAL, "Quản trị", "QUAN_TRI", List.of("HN", "HCM"), null,
                     List.of(), List.of(), Map.of()),
             new SeedUser("a.partner", Realm.PARTNER, "Đối tác A", "DOI_TAC", List.of(), "DT-A",
                     List.of(), List.of(), Map.of()));
@@ -120,8 +120,8 @@ public class SeedRunner implements ApplicationRunner {
     private void seedUser(SeedUser seed) {
         String email = seed.login() + EMAIL_DOMAIN;
         // Tạo tài khoản Keycloak nếu chưa có; mật khẩu chỉ đi tới Keycloak.
-        String sub = keycloak.findSubByUsername(seed.realm().name(), seed.login())
-                .orElseGet(() -> keycloak.createAccountWithPassword(seed.realm().name(), seed.login(), email,
+        String sub = keycloak.findSubByUsername(vn.xnk.master.identity.UserService.keycloakRealmName(seed.realm()), seed.login())
+                .orElseGet(() -> keycloak.createAccountWithPassword(vn.xnk.master.identity.UserService.keycloakRealmName(seed.realm()), seed.login(), email,
                         seed.fullName(), password));
         if (users.findByKeycloakSub(sub).isPresent()) {
             return;
@@ -129,10 +129,11 @@ public class SeedRunner implements ApplicationRunner {
         UUID partnerId = seed.accountPartnerCode() == null ? null : partnerIdByCode(seed.accountPartnerCode());
         UserAccount user = new UserAccount(Ids.newUuidV7(), sub, seed.realm(), email, seed.fullName(), "vi",
                 partnerId);
-        users.save(user);
         Role role = roles.findAllByCodeIn(List.of(seed.roleCode())).stream().findFirst()
                 .orElseThrow(() -> new IllegalStateException("Thiếu role mẫu " + seed.roleCode()));
+        // Thêm role trước khi lưu: sau save() thực thể đã tách khỏi phiên, thay đổi muộn sẽ không được ghi.
         user.getRoles().add(role);
+        users.save(user);
         for (String branchCode : seed.branchCodes()) {
             Branch branch = branches.findAll().stream().filter(b -> b.getCode().equals(branchCode)).findFirst()
                     .orElseThrow(() -> new IllegalStateException("Thiếu chi nhánh mẫu " + branchCode));

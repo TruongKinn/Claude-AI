@@ -1,0 +1,134 @@
+# Sổ tay vận hành XNK
+
+Tài liệu này hướng dẫn các thao tác vận hành thường gặp: xử lý sự kiện lỗi (topic `*.dlt`), dựng lại chỉ mục tìm kiếm, chạy lại job nền và khôi phục từ sao lưu. Kiến trúc và tên topic xem [architecture.md](architecture.md). Hợp đồng sự kiện xem [contracts/events.md](../specs/001-xnk-trade-management/contracts/events.md).
+
+Các lệnh dưới đây chạy từ thư mục gốc repo, với Docker Compose phát triển (`deploy/docker-compose.yml`). Môi trường khác thay bằng công cụ tương ứng.
+
+> **Lưu ý:** mã hiện tại chưa có bước tự tạo topic Kafka (không có bean `NewTopic`), và broker dựng trong compose tắt `KAFKA_AUTO_CREATE_TOPICS_ENABLE`. Topic phải được tạo trước khi chạy (xem mục 1.1). Lỗi này cũng làm việc đưa sự kiện vào `*.dlt` thất bại nếu topic DLT chưa có.
+
+## 1. Xử lý topic `*.dlt`
+
+### 1.1 Tạo topic và kiểm tra
+
+Consumer chuyển sự kiện sang `<topic>.<group>.dlt` sau 4 lần thử lại (1 giây, 5 giây, 30 giây, 2 phút). Ví dụ: `xnk.trade.v1.platform.search.dlt`.
+
+Liệt kê topic:
+
+```powershell
+docker compose -f deploy/docker-compose.yml exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
+```
+
+Tạo topic nghiệp vụ còn thiếu (6 phân vùng) và topic audit (12 phân vùng), theo [events.md](../specs/001-xnk-trade-management/contracts/events.md) mục 2:
+
+```powershell
+docker compose -f deploy/docker-compose.yml exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic xnk.trade.v1 --partitions 6 --replication-factor 1
+```
+
+Thay `xnk.trade.v1` bằng từng topic cần tạo. Topic DLT tạo cùng số phân vùng với topic gốc.
+
+### 1.2 Xem sự kiện lỗi
+
+```powershell
+docker compose -f deploy/docker-compose.yml exec kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server kafka:9092 --topic xnk.trade.v1.platform.search.dlt --from-beginning --property print.headers=true --property print.key=true --max-messages 20
+```
+
+Các header `kafka_dlt-exception-message` và `kafka_dlt-original-topic` (do Spring Kafka thêm) cho biết nguyên nhân và topic gốc. Giữ nguyên `eventId` để đối chiếu với `processed_event`.
+
+### 1.3 Phân loại
+
+| Nguyên nhân thường gặp | Cách xử lý |
+|------------------------|-----------|
+| Thiếu bản sao tham chiếu (đối tác, sản phẩm chưa có khi `order.approved` đến trước) | Sửa dữ liệu tham chiếu, rồi phát lại (mục 1.4). Không bỏ qua sự kiện. |
+| Lỗi tạm thời (DB hoặc Redis không sẵn sàng, timeout) | Khắc phục hạ tầng, rồi phát lại. |
+| Lỗi schema (payload không đúng `schemaVersion`) | Sửa consumer hoặc producer theo hợp đồng, không sửa tay payload. |
+| Lỗi nghiệp vụ không thể phục hồi | Ghi lại `eventId` và lý do vào sổ sự cố, báo người phụ trách nghiệp vụ. Không phát lại. |
+
+### 1.4 Phát lại sự kiện
+
+Consumer là idempotent (ghi `processed_event` cùng transaction), nên phát lại không gây xử lý kép. Sau khi sửa nguyên nhân:
+
+1. Đọc các bản ghi cần phát lại từ topic DLT, lưu ra tệp (không xóa topic DLT).
+2. Phát từng bản ghi về topic gốc, giữ nguyên khóa (`aggregateId`) và giá trị.
+3. Theo dõi consumer group tương ứng cho đến khi lag về 0 (`kafka-consumer-groups.sh --describe --group <group>`).
+
+Không xóa topic DLT cho đến khi đã kiểm tra sự kiện đã được xử lý (có dòng trong `processed_event`).
+
+## 2. Dựng lại chỉ mục OpenSearch
+
+Dùng khi chỉ mục lệch, bị mất, hoặc sau khi đổi mapping (`IndexMappings`).
+
+1. Kiểm tra OpenSearch đang chạy: `curl http://localhost:9200/_cluster/health` (cổng mặc định, chỉ bind 127.0.0.1).
+2. Kích hoạt job bằng tài khoản có quyền `user:manage`:
+
+   ```powershell
+   curl -X POST http://localhost:8085/api/platform/v1/reindex -H "Authorization: Bearer <access token>"
+   ```
+
+   Thành công trả HTTP 202 với `status = QUEUED`. Nếu job đang chạy, API báo lỗi trạng thái không hợp lệ.
+3. Theo dõi log `platform-service`. Lỗi được ghi với thông điệp `Dựng lại OpenSearch thất bại`.
+4. Sau khi xong, kiểm tra số tài liệu và tìm thử một từ khóa.
+
+**Lưu ý:** job `reindex-opensearch` dựng lại từ bảng `platform.search_document`, không đọc trực tiếp các bảng nghiệp vụ. Nếu bảng này thiếu dữ liệu, job không khôi phục được phần thiếu. Khi đó cần đưa lại các sự kiện `order.*`, `document.*`, `partner.changed` (consumer `platform.search`) hoặc nạp lại từ nguồn. Kịch bản nạp lại từ nguồn chưa có trong repo.
+
+## 3. Chạy lại job nền
+
+Job theo lịch dùng ShedLock, nên chỉ một instance chạy tại một thời điểm. Job nhập đơn và đánh giá lại có điểm dừng (`batch_checkpoint`).
+
+| Job | Lịch tự động | Chạy thủ công | Ghi chú |
+|-----|--------------|---------------|---------|
+| Đồng bộ tỷ giá (finance) | 09:00 hằng ngày, `Asia/Ho_Chi_Minh` | Nhập CSV: `POST /api/finance/v1/exchange-rates/imports` (quyền `rate:manage`) | Không có endpoint kích hoạt lại job đồng bộ theo nguồn. Nếu nguồn lỗi, nhập tay từ CSV. |
+| Đánh giá lại công nợ ngoại tệ (finance) | 01:00 hằng ngày | `POST /api/finance/v1/revaluations` (quyền `finance:revalue`), trả HTTP 202 | Chạy lại trong cùng ngày không ghi trùng (khóa duy nhất trên `revaluation_entry`). Nếu đang chạy, API báo lỗi. |
+| Nhập đơn hàng (trade) | Theo yêu cầu | `POST /api/trade/v1/order-imports` (tệp XLSX tối đa 20 MB) | Cùng nội dung tệp (sha256) trả về job cũ, không tạo job mới. Job `QUEUED` hoặc `RUNNING` được chạy tiếp tự động khi service khởi động lại. Dòng lỗi xem tại `GET /api/trade/v1/order-imports/{id}/errors`. |
+| Quét tệp chờ (logistics) | Mỗi 5 giây | Không cần | Tắt bằng `xnk.malware-scan.scheduler-enabled=false` khi bảo trì ClamAV. |
+| Dựng lại OpenSearch (platform) | Theo yêu cầu | Mục 2 | |
+
+Quy trình chạy lại an toàn:
+
+1. Xác nhận job trước đó không còn ở trạng thái `RUNNING` (xem log hoặc bảng `batch_checkpoint`). Nếu service đã dừng giữa chừng, ShedLock tự hết hạn sau `lockAtMostFor`.
+2. Chạy lại theo bảng trên. Với nhập đơn, nộp đúng tệp gốc để trùng sha256.
+3. Kiểm tra số dòng đúng, không có đơn trùng.
+
+## 4. Khôi phục từ sao lưu
+
+Mục tiêu đề xuất (chờ xác nhận, R31): RPO 24 giờ, RTO 4 giờ. Kịch bản khôi phục cần được chạy thử hằng tháng.
+
+**Trạng thái hiện tại:** kịch bản trong thư mục `backup/` theo plan.md (FR-038) chưa có trong repo. Cấu hình lưu trữ WAL chưa có trong compose. Các lệnh dưới đây là quy trình thủ công cần kiểm chứng trước khi dùng cho dữ liệu thật.
+
+### 4.1 Sao lưu PostgreSQL
+
+Dump định dạng nhị phân, lưu trong container rồi sao chép ra máy:
+
+```powershell
+docker compose -f deploy/docker-compose.yml exec postgres sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc -f /tmp/xnk.dump'
+docker compose -f deploy/docker-compose.yml cp postgres:/tmp/xnk.dump D:\backup\xnk-YYYYMMDD.dump
+```
+
+Lưu bản sao ra nơi khác máy chủ. Không lưu file `.env` cùng nơi với bản dump.
+
+### 4.2 Sao lưu tệp MinIO
+
+Đồng bộ bucket chứng từ sang nơi lưu trữ khác bằng MinIO Client (`mc mirror`), theo lịch hằng ngày.
+
+### 4.3 Khôi phục PostgreSQL
+
+1. Dừng các service Spring (master, trade, logistics, finance, platform) để không ghi thêm dữ liệu.
+2. Chép dump vào container và khôi phục:
+
+   ```powershell
+   docker compose -f deploy/docker-compose.yml cp D:\backup\xnk-YYYYMMDD.dump postgres:/tmp/xnk.dump
+   docker compose -f deploy/docker-compose.yml exec postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists /tmp/xnk.dump'
+   ```
+
+   Role `xnk_*` và schema được tạo bởi `deploy/postgres/init/01-schemas.sql`, chỉ chạy khi volume trống. Nếu khôi phục vào máy mới, tạo volume mới để script init chạy trước, rồi mới `pg_restore`.
+3. Kiểm tra số dòng của vài bảng chính (`trade.trade_order`, `finance.account_item`, `platform.audit_log`).
+
+### 4.4 Sau khi khôi phục
+
+- **Chỉ mục tìm kiếm:** chạy lại job dựng lại OpenSearch (mục 2).
+- **Phân quyền đệm:** `AccessContext` trong Redis có TTL 3 phút, tự hết hạn. Chờ tối đa 3 phút trước khi kiểm tra quyền.
+- **Sự kiện chưa gửi:** bản ghi `outbox_event` chưa đánh dấu đã gửi sẽ được gửi lại. Consumer idempotent nên không xử lý kép. Kiểm tra lag consumer group.
+- **Tệp:** đối chiếu `sha256` trong bảng tệp với object trong MinIO. Tệp thiếu cần nạp lại từ bản sao MinIO.
+
+### 4.5 Kiểm thử khôi phục hằng tháng
+
+Ghi lại thời gian từng bước, số dòng đối chiếu và thời gian đạt trạng thái sẵn sàng. So sánh với RTO 4 giờ và cập nhật kết quả vào sổ vận hành.

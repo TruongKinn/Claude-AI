@@ -1,4 +1,4 @@
-# finance-service: công nợ, tỷ giá, thuế, đối chiếu thanh toán. Schema PostgreSQL: finance.
+# finance-service: tỷ giá, công nợ đa tiền tệ, thanh toán và đối chiếu, tính thuế. Schema PostgreSQL: finance.
 # Quy ước: mọi mật khẩu, khóa và URL nhạy cảm đi qua biến môi trường.
 # Biến KHÔNG có giá trị mặc định (ví dụ DB_PASSWORD) làm ứng dụng dừng khi khởi động (fail fast).
 # Giá trị mặc định sau dấu ":" chỉ dành cho phát triển cục bộ.
@@ -17,7 +17,7 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
-      # Schema mặc định cho SQL thuần của xnk-common (processed_event, outbox_event).
+      # Schema mặc định cho SQL thuần của xnk-common (processed_event, outbox_event, shedlock).
       schema: finance
 
   flyway:
@@ -25,6 +25,7 @@ spring:
     create-schemas: true
     schemas: finance
     default-schema: finance
+    # db/common: bảng hạ tầng từ xnk-common; db/migration: V1__finance.sql của finance-service.
     locations: classpath:db/common,classpath:db/migration
 
   jpa:
@@ -44,7 +45,6 @@ spring:
       properties:
         enable.idempotence: true
     consumer:
-      group-id: finance-service
       auto-offset-reset: earliest
       isolation-level: read_committed
 
@@ -54,25 +54,38 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
 
+# R6: hai realm, backend là resource server nhiều issuer, chọn theo claim iss của JWT.
 xnk:
   security:
-    issuers:
-      internal:
-        realm: xnk-internal
-        issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
-      partner:
-        realm: xnk-partner
-        issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
-  access-context:
     master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
-    cache-ttl: 3m
-    max-stale: 10m
+    issuers:
+      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+        jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
+      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+        jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
 
-  # R13: nguồn tỷ giá là giao diện cắm được. Bản đầu: nhập tay và tải CSV.
-  # Khi nguồn lỗi, job không ghi tỷ giá rỗng mà giữ tỷ giá gần nhất đánh dấu "mang sang".
-  exchange-rate:
-    base-currency: VND
-    provider: manual-csv
+  # R7: AccessContextProperties (bản tươi và bản cũ dùng khi master không trả lời).
+  access-context:
+    ttl: 3m
+    stale-ttl: 10m
+
+  # Idempotency-Key bắt buộc cho các thao tác ghi có hậu quả tài chính (api-conventions mục 5).
+  idempotency:
+    required-paths: /api/finance/v1/exchange-rates,/api/finance/v1/exchange-rates/imports,/api/finance/v1/payments,/api/finance/v1/reconciliation-files,/api/finance/v1/revaluations
+
+  finance:
+    # R13: tỷ giá. Nguồn tự động là giao diện cắm được; nhập tay và CSV không tự động. Khi nguồn lỗi, job mang sang
+    # tỷ giá gần nhất và đánh dấu is_carried_over; khi quá hạn cập nhật thì cảnh báo (FR-019, FR-020).
+    exchange-rate:
+      base-currency: VND
+      tracked-currencies: ${RATE_TRACKED_CURRENCIES:USD}
+      overdue-after-days: ${RATE_OVERDUE_AFTER_DAYS:2}
+    # R14: ngày áp dụng thuế. CUSTOMS_CLEARANCE (mặc định, cần kế toán xác nhận) hoặc ORDER_DATE.
+    tax:
+      effective-date-basis: ${TAX_EFFECTIVE_DATE_BASIS:CUSTOMS_CLEARANCE}
+    # Job theo lịch (ShedLock, R21). Tắt trong test.
+    jobs:
+      scheduler-enabled: ${FINANCE_JOBS_SCHEDULER_ENABLED:true}
 
 management:
   endpoints:

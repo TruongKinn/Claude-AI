@@ -20,3 +20,10 @@ xnk:
         capacity: 2
         window: PT1M
         key: USER
+      - name: partner-daily
+        # Hạn mức ngày theo đối tác (FR-034). Chỉ áp cho tài khoản realm đối tác; mọi tài khoản của một đối tác
+        # dùng chung hạn mức. Ngưỡng 1000 yêu cầu/ngày là khởi điểm, cần xác nhận khi có số liệu thực.
+        path-pattern: /api/**
+        capacity: 1000
+        window: PT24H
+        key: PARTNER

@@ -70,12 +70,10 @@ spring:
 xnk:
   security:
     issuers:
-      internal:
-        realm: xnk-internal
-        issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
-      partner:
-        realm: xnk-partner
-        issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+        jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
+      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+        jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
   access-context:
     master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
     cache-ttl: 3m
@@ -97,6 +95,10 @@ xnk:
       uris: ${OPENSEARCH_URIS:http://localhost:9200}
       username: ${OPENSEARCH_USERNAME:}
       password: ${OPENSEARCH_PASSWORD:}
+
+  # Báo cáo: tối đa số job đồng thời mỗi người dùng; vượt thì 429 (FR-034).
+  report:
+    max-concurrent-per-user: ${REPORT_MAX_CONCURRENT_PER_USER:2}
 
   # Báo cáo: tệp kết quả lưu ở MinIO, tải xuống qua URL ký trước.
   storage:

@@ -1,6 +1,6 @@
-# logistics-service: document, shipment, warehouse. Schema PostgreSQL: logistics.
+# logistics-service: chứng từ, lô hàng, kho. Schema PostgreSQL: logistics.
 # Quy ước: mọi mật khẩu, khóa và URL nhạy cảm đi qua biến môi trường.
-# Biến KHÔNG có giá trị mặc định (ví dụ DB_PASSWORD) làm ứng dụng dừng khi khởi động (fail fast).
+# Biến KHÔNG có giá trị mặc định (ví dụ DB_PASSWORD, MINIO_SECRET_KEY) làm ứng dụng dừng khi khởi động (fail fast).
 # Giá trị mặc định sau dấu ":" chỉ dành cho phát triển cục bộ.
 
 server:
@@ -25,6 +25,7 @@ spring:
     create-schemas: true
     schemas: logistics
     default-schema: logistics
+    # db/common: bảng hạ tầng từ xnk-common; db/migration: V1__documents.sql của logistics-service.
     locations: classpath:db/common,classpath:db/migration
 
   jpa:
@@ -60,31 +61,40 @@ spring:
       max-file-size: 20MB
       max-request-size: 20MB
 
+# R6: hai realm, backend là resource server nhiều issuer, chọn theo claim iss của JWT.
+# XnkSecurityProperties nhận danh sách issuer (issuer-uri và jwk-set-uri), giống master-service.
 xnk:
   security:
-    issuers:
-      internal:
-        realm: xnk-internal
-        issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
-      partner:
-        realm: xnk-partner
-        issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
-  access-context:
     master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
-    cache-ttl: 3m
-    max-stale: 10m
+    issuers:
+      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+        jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
+      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+        jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
+
+  # R7: AccessContextProperties (bản tươi và bản cũ dùng khi master không trả lời).
+  access-context:
+    ttl: 3m
+    stale-ttl: 10m
+
+  # Idempotency-Key bắt buộc cho tạo và đổi trạng thái chứng từ (api-conventions mục 5).
+  idempotency:
+    required-paths: /api/logistics/v1/documents,/api/logistics/v1/documents/*/submit,/api/logistics/v1/documents/*/approve,/api/logistics/v1/shipments,/api/logistics/v1/shipments/*/status,/api/logistics/v1/warehouses,/api/logistics/v1/stock-movements
 
   # R18: tệp lưu ở MinIO; tải xuống qua URL ký trước, hiệu lực 60 giây.
   storage:
     minio:
       endpoint: ${MINIO_ENDPOINT:http://localhost:9000}
+      region: ${MINIO_REGION:us-east-1}
       access-key: ${MINIO_ACCESS_KEY}
       secret-key: ${MINIO_SECRET_KEY}
       bucket-documents: ${MINIO_BUCKET_DOCUMENTS:xnk-documents}
       presigned-url-ttl: 60s
 
-  # R19: ClamAV quét tệp trước khi cho phép nộp chứng từ (trạng thái PENDING -> CLEAN).
+  # R19: ClamAV quét tệp trước khi cho phép nộp chứng từ (PENDING -> CLEAN hoặc INFECTED).
   malware-scan:
+    poll-interval: PT5S
+    scheduler-enabled: true
     clamav:
       host: ${CLAMAV_HOST:localhost}
       port: ${CLAMAV_PORT:3310}

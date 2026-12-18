@@ -1,0 +1,67 @@
+import { InjectionToken } from '@angular/core';
+import type { Observable } from 'rxjs';
+import type { PlatformService } from 'api-client';
+import type { CursorPage } from '../master-data/master-data.api';
+
+/** Kiểu dữ liệu của platform-service (contracts/openapi/platform-service.yaml), đặt tên ngắn cho fe-noibo. */
+export type NotificationItem = PlatformService.Notification;
+export type SearchType = 'order' | 'document' | 'partner';
+export type ReportJobStatus = 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED';
+export type ReportJobType = 'ORDERS' | 'DOCUMENTS' | 'SHIPMENTS' | 'STOCK' | 'RECEIVABLES_PAYABLES' | 'TAX';
+export type DashboardSummary = PlatformService.DashboardSummary;
+
+/** Kết quả tìm kiếm: loại dùng chuỗi cố định của fe-noibo (enum sinh ra không gán trực tiếp được từ chuỗi). */
+export interface SearchHit extends Omit<PlatformService.SearchHit, 'type'> {
+  type: SearchType;
+}
+
+/** Job báo cáo: status dùng chuỗi cố định của fe-noibo. */
+export interface ReportJob extends Omit<PlatformService.ReportJob, 'status'> {
+  status: ReportJobStatus;
+}
+
+export interface NotificationPage {
+  items: NotificationItem[];
+  unreadCount: number;
+  nextCursor: string | null;
+}
+
+export interface SearchQuery {
+  q: string;
+  types?: SearchType[];
+  limit?: number;
+  cursor?: string;
+}
+
+export interface ReportJobRequest {
+  type: ReportJobType;
+  /** Khoảng ngày (YYYY-MM-DD). Backend luôn thu hẹp theo phạm vi của người gọi. */
+  dateFrom?: string;
+  dateTo?: string;
+}
+
+/**
+ * Cổng dữ liệu platform-service cho fe-noibo: thông báo, tìm kiếm, báo cáo, bảng điều khiển.
+ * Hai cài đặt: GeneratedPlatformApi (api-client) và FixturePlatformApi (dữ liệu mẫu), chọn theo xnk-data-source.
+ */
+export interface PlatformApi {
+  listNotifications(query?: { unread?: boolean; limit?: number; cursor?: string }): Observable<NotificationPage>;
+  markNotificationRead(id: string): Observable<void>;
+  markAllNotificationsRead(): Observable<void>;
+
+  search(query: SearchQuery): Observable<CursorPage<SearchHit>>;
+
+  listReportJobs(query?: { limit?: number; cursor?: string }): Observable<CursorPage<ReportJob>>;
+  createReportJob(body: ReportJobRequest, idempotencyKey: string): Observable<ReportJob>;
+  /** URL tải ký trước, hiệu lực 60 giây. Chỉ gọi khi job DONE. */
+  getReportDownloadUrl(id: string): Observable<string>;
+
+  getDashboardSummary(): Observable<DashboardSummary>;
+}
+
+export const PLATFORM_API = new InjectionToken<PlatformApi>('PLATFORM_API');
+
+/**
+ * Bật kênh WebSocket thời gian thực. Chỉ bật ở chế độ api; chế độ fixture không mở kết nối.
+ */
+export const PLATFORM_REALTIME = new InjectionToken<boolean>('PLATFORM_REALTIME');

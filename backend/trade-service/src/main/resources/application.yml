@@ -48,27 +48,39 @@ spring:
       auto-offset-reset: earliest
       isolation-level: read_committed
 
+  # Tệp nhập đơn hàng tối đa 20 MB (contracts/openapi: order-imports).
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 21MB
+
   data:
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD:}
 
+# R6: hai realm, backend là resource server nhiều issuer, chọn theo claim iss của JWT.
+# XnkSecurityProperties nhận danh sách issuer (issuer-uri và jwk-set-uri), giống master-service.
 xnk:
   security:
-    issuers:
-      internal:
-        realm: xnk-internal
-        issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
-      partner:
-        realm: xnk-partner
-        issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
-  # R7: lấy access-context từ master-service, đệm trong Redis 3 phút; khi master lỗi
-  # dùng bản đệm tối đa 10 phút, sau đó từ chối (fail closed).
-  access-context:
     master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
-    cache-ttl: 3m
-    max-stale: 10m
+    issuers:
+      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+        jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
+      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+        jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
+  # R7: AccessContext lấy từ master-service, đệm trong Redis 3 phút; khi master lỗi dùng bản đệm
+  # tối đa 10 phút tính từ lần lấy thành công gần nhất, sau đó từ chối (fail closed).
+  access-context:
+    ttl: PT3M
+    stale-ttl: PT10M
+  # Idempotency-Key bắt buộc cho các POST tạo mới, nộp và duyệt (api-conventions mục 5).
+  idempotency:
+    required-paths: /api/trade/v1/contracts,/api/trade/v1/contracts/*/submit,/api/trade/v1/contracts/*/approve,/api/trade/v1/orders,/api/trade/v1/orders/*/submit,/api/trade/v1/orders/*/approve,/api/trade/v1/order-imports
+  # Thư mục lưu tệp nhập đơn hàng để job chạy tiếp sau khi dừng. Nhiều instance cần chung một ổ đĩa (hoặc đổi sang MinIO).
+  order-import:
+    storage-dir: ${ORDER_IMPORT_STORAGE_DIR:${java.io.tmpdir}/xnk-order-import}
 
 management:
   endpoints:

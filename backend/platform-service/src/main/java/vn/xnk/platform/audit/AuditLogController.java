@@ -44,6 +44,7 @@ public class AuditLogController {
 
     @GetMapping("/audit-logs")
     @RequiresPermission("audit:view")
+    @io.swagger.v3.oas.annotations.Operation(operationId = "listAuditLogs")
     public CursorPage<AuditLogView> listAuditLogs(
             @RequestParam(name = "limit", required = false) Integer limit,
             @RequestParam(name = "cursor", required = false) String cursor,

@@ -27,6 +27,7 @@ import vn.xnk.common.security.AccessContextProperties;
 import vn.xnk.common.security.AccessContextResolver;
 import vn.xnk.common.security.MultiIssuerSecurityConfig;
 import vn.xnk.common.security.PermissionAspect;
+import vn.xnk.common.security.SecurityHeadersConfig;
 import vn.xnk.common.security.ServiceTokenProvider;
 import vn.xnk.common.security.XnkSecurityProperties;
 import vn.xnk.common.web.ProblemDetailsAdvice;
@@ -45,6 +46,7 @@ import vn.xnk.common.web.ProblemDetailsAdvice;
 @Import({
         ProblemDetailsAdvice.class,
         MultiIssuerSecurityConfig.class,
+        SecurityHeadersConfig.class,
         ServiceTokenProvider.class,
         AccessContextClient.class,
         AccessContextCache.class,

@@ -1,0 +1,179 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { TopbarComponent } from 'shared-ui';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { MASTER_DATA_API } from '../../master-data/master-data.api';
+import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
+import { FINANCE_API } from '../finance.api';
+import type { ExchangeRateItem } from '../finance.models';
+import { financeErrorMessage } from '../finance-labels';
+import { isCarryOverRate } from './rate.logic';
+
+const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
+
+/**
+ * Nhập tỷ giá thủ công (rate:manage). Khi chọn đồng tiền và ngày, xem trước tỷ giá áp dụng;
+ * nếu đó là tỷ giá mang sang (nguồn lỗi) thì cảnh báo trước khi ghi đè.
+ */
+@Component({
+  selector: 'xnk-rate-form-page',
+  imports: [ReactiveFormsModule, RouterLink, TopbarComponent],
+  styles: [
+    LIST_PAGE_STYLES,
+    `
+      .card {
+        background: var(--xnk-paper);
+        border: 1px solid var(--xnk-rule);
+        border-radius: 8px;
+        padding: var(--xnk-space-4) var(--xnk-space-6);
+        max-width: 640px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--xnk-space-3) var(--xnk-space-4);
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: var(--xnk-text-sm);
+        color: var(--xnk-text-muted);
+      }
+      .field {
+        font: inherit;
+        font-size: var(--xnk-text-base);
+        padding: 6px 10px;
+        border: 1px solid var(--xnk-rule);
+        border-radius: 6px;
+        background: var(--xnk-paper);
+        color: var(--xnk-text);
+      }
+      .notice {
+        grid-column: 1 / -1;
+        border: 1px solid var(--xnk-status-pending-fg);
+        background: var(--xnk-status-pending-bg);
+        border-radius: var(--xnk-radius-sm);
+        padding: var(--xnk-space-3) var(--xnk-space-4);
+      }
+      .error-text {
+        color: var(--xnk-status-rejected-fg);
+        font-size: var(--xnk-text-sm);
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        margin-top: var(--xnk-space-3);
+      }
+    `,
+  ],
+  template: `
+    <xnk-topbar [breadcrumb]="['Danh mục', 'Tỷ giá', 'Nhập tỷ giá']" />
+
+    <h1 class="page-title" i18n>Nhập tỷ giá</h1>
+    <p class="sub" i18n>Tỷ giá nhập tay được đánh dấu là nhập tay và ghi nhận thời điểm nhập.</p>
+
+    <section class="card">
+      <form [formGroup]="form" (ngSubmit)="save()" class="grid">
+        <label>
+          <span i18n>Đồng tiền</span>
+          <select class="field" formControlName="currency" aria-required="true">
+            <option value="" i18n>Chọn đồng tiền</option>
+            @for (c of currencies(); track c) {
+              <option [value]="c">{{ c }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span i18n>Ngày áp dụng</span>
+          <input class="field" type="date" formControlName="rateDate" aria-required="true" />
+        </label>
+        <label style="grid-column: 1 / -1">
+          <span i18n>Tỷ giá quy về VND (1 đơn vị ngoại tệ)</span>
+          <input class="field" formControlName="rateToBase" inputmode="decimal" placeholder="25400.5000" aria-required="true" />
+          @if (form.controls.rateToBase.touched && form.controls.rateToBase.invalid) {
+            <small class="error-text" role="alert" i18n>Nhập số dương, tối đa 8 chữ số thập phân.</small>
+          }
+        </label>
+
+        @if (carryOver()) {
+          <div class="notice" role="status" i18n>
+            Ngày này đang dùng tỷ giá mang sang vì nguồn lỗi. Ghi tỷ giá mới sẽ thay thế cách tính đó cho ngày này.
+          </div>
+        }
+
+        @if (formError(); as message) {
+          <p class="error-text" role="alert" style="grid-column: 1 / -1">{{ message }}</p>
+        }
+
+        <div class="bar" style="grid-column: 1 / -1">
+          <a class="ghost-btn" routerLink="/ty-gia" i18n>Hủy</a>
+          <button type="submit" class="primary-btn" [disabled]="busy() || form.invalid" i18n>Lưu tỷ giá</button>
+        </div>
+      </form>
+    </section>
+  `,
+})
+export class RateFormComponent implements OnInit {
+  private readonly api = inject(FINANCE_API);
+  private readonly master = inject(MASTER_DATA_API);
+  private readonly router = inject(Router);
+  private readonly message = inject(NzMessageService);
+
+  readonly currencies = signal<string[]>([]);
+  readonly busy = signal(false);
+  readonly formError = signal<string | null>(null);
+  readonly carryOver = signal(false);
+
+  readonly form = new FormGroup({
+    currency: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    rateDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    rateToBase: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(RATE_PATTERN)] }),
+  });
+
+  ngOnInit(): void {
+    this.master.listCurrencies().subscribe({
+      next: (rows) => this.currencies.set(rows.map((c) => c.code).filter((c) => c !== 'VND')),
+      error: () => this.currencies.set([]),
+    });
+    this.form.controls.currency.valueChanges.subscribe(() => this.preview());
+    this.form.controls.rateDate.valueChanges.subscribe(() => this.preview());
+  }
+
+  /** Xem trước tỷ giá áp dụng cho đồng tiền và ngày đã chọn, để cảnh báo tỷ giá mang sang. */
+  private preview(): void {
+    const currency = this.form.controls.currency.value;
+    const date = this.form.controls.rateDate.value;
+    if (!currency || !date) {
+      this.carryOver.set(false);
+      return;
+    }
+    this.api.lookupExchangeRate(currency, date).subscribe({
+      next: (rate: ExchangeRateItem) => this.carryOver.set(isCarryOverRate(rate) && rate.rateDate === date),
+      error: () => this.carryOver.set(false),
+    });
+  }
+
+  save(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    const raw = this.form.getRawValue();
+    this.busy.set(true);
+    this.formError.set(null);
+    this.api.setManualExchangeRate({ currency: raw.currency, rateDate: raw.rateDate, rateToBase: raw.rateToBase.trim() }).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.message.success($localize`Đã lưu tỷ giá.`);
+        void this.router.navigate(['/ty-gia']);
+      },
+      error: (err: unknown) => {
+        this.busy.set(false);
+        this.formError.set(financeErrorMessage(err));
+      },
+    });
+  }
+}

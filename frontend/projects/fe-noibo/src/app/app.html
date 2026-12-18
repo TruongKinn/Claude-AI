@@ -1,7 +1,18 @@
 <xnk-app-shell
   title="XNK Nội bộ"
   [navItems]="navItems"
-  [branches]="branches"
+  [branches]="branches()"
   [locale]="locale()"
   (localeChange)="locale.set($event)"
-/>
+>
+  @if (branchOptions().length) {
+    <xnk-branch-switcher
+      xnkSidebarTools
+      [branches]="branchOptions()"
+      [value]="working.selectedId()"
+      (branchChange)="working.select($event)"
+    />
+  }
+  <xnk-notification-bell xnkSidebarTools />
+</xnk-app-shell>
+<xnk-global-search />

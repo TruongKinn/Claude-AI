@@ -1,0 +1,421 @@
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzModalService } from 'ng-zorro-antd/modal';
+import { Observable, firstValueFrom } from 'rxjs';
+import { AccessContextStore, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { WorkingBranchStore } from '../../branch/working-branch.store';
+import { MASTER_DATA_API } from '../../master-data/master-data.api';
+import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
+import { TRADE_API } from '../trade.api';
+import type { ContractItem, OrderItem } from '../models';
+import { contractActions } from '../trade.logic';
+import type { ContractActions } from '../trade.logic';
+import {
+  contractStatusLabel,
+  contractStatusTone,
+  directionLabel,
+  formatDate,
+  formatMoney,
+  orderStatusLabel,
+  orderStatusTone,
+  tradeErrorMessage,
+} from '../trade-labels';
+
+/**
+ * Chi tiết hợp đồng (/hop-dong/:id). Nút hiện theo trạng thái và vai trò (contractActions).
+ * Người nộp không tự duyệt được. Hợp đồng vượt ngưỡng hiện cảnh báo cần Giám đốc XNK; backend vẫn kiểm tra khi duyệt.
+ */
+@Component({
+  selector: 'xnk-contract-detail-page',
+  imports: [ReactiveFormsModule, RouterLink, TopbarComponent, HasPermissionDirective, NzButtonModule, NzInputModule],
+  styles: [
+    LIST_PAGE_STYLES,
+    `
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--xnk-space-4);
+        max-width: 1080px;
+        margin-bottom: var(--xnk-space-4);
+      }
+      .card {
+        background: var(--xnk-paper);
+        border: 1px solid var(--xnk-rule);
+        border-radius: 8px;
+        padding: var(--xnk-space-4) var(--xnk-space-6);
+      }
+      .card__title {
+        margin: 0 0 var(--xnk-space-3);
+        font-size: var(--xnk-text-md);
+        font-weight: 600;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: var(--xnk-space-2) var(--xnk-space-4);
+        margin: 0;
+      }
+      dt {
+        color: var(--xnk-text-muted);
+        font-size: var(--xnk-text-sm);
+      }
+      dd {
+        margin: 0;
+      }
+      .notice {
+        max-width: 1080px;
+        border: 1px solid var(--xnk-status-pending-fg);
+        background: var(--xnk-status-pending-bg);
+        border-radius: var(--xnk-radius-sm);
+        padding: var(--xnk-space-3) var(--xnk-space-4);
+        margin-bottom: var(--xnk-space-4);
+      }
+      .reject {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: var(--xnk-space-3);
+      }
+      .error-text {
+        color: var(--xnk-status-rejected-fg);
+        font-size: var(--xnk-text-xs);
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .bar .ghost-btn,
+      .bar .primary-btn {
+        display: inline-block;
+      }
+      .danger-btn {
+        border: 1px solid var(--xnk-status-rejected-fg);
+        background: var(--xnk-paper);
+        color: var(--xnk-status-rejected-fg);
+        border-radius: var(--xnk-radius-sm);
+        padding: 6px 14px;
+        font: inherit;
+        cursor: pointer;
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    `,
+  ],
+  template: `
+    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Hợp đồng', contract()?.no ?? '…']" [status]="statusInfo()">
+      <div xnkActions class="bar">
+        @if (actions().canEdit) {
+          <a class="ghost-btn" [routerLink]="['/hop-dong', id(), 'sua']" i18n>Sửa</a>
+        }
+        @if (actions().canSubmit) {
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>Nộp duyệt</button>
+        }
+        @if (actions().canApprove) {
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>Duyệt</button>
+        }
+        @if (actions().canReject) {
+          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>Từ chối</button>
+        }
+        @if (actions().canCancel) {
+          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>Hủy hợp đồng</button>
+        }
+        @if (canCreateOrder()) {
+          <a *xnkHasPermission="'order:create'" class="ghost-btn" routerLink="/don-hang/moi" [queryParams]="orderQueryParams()" i18n>Tạo đơn hàng</a>
+        }
+      </div>
+    </xnk-topbar>
+
+    @if (loadError()) {
+      <p class="state error" role="alert" i18n>Không tải được hợp đồng. Thử lại sau.</p>
+    }
+
+    @if (contract(); as c) {
+      @if (actions().directorBlocked) {
+        <div class="notice" role="status" i18n>
+          Hợp đồng này vượt ngưỡng và cần Giám đốc XNK duyệt. Tài khoản của bạn không có vai trò này nên không duyệt được.
+        </div>
+      } @else if (c.status === 'PENDING_APPROVAL' && c.requiresDirectorApproval) {
+        <div class="notice" role="status" i18n>Hợp đồng này cần Giám đốc XNK duyệt vì giá trị đã vượt ngưỡng.</div>
+      }
+
+      @if (c.status === 'PENDING_APPROVAL' && actions().isSubmitter) {
+        <div class="notice" role="status" i18n>Bạn là người nộp hợp đồng này, nên không được tự duyệt.</div>
+      }
+
+      @if (rejectOpen()) {
+        <section class="card reject" style="max-width: 1080px; margin-bottom: 16px" aria-label="Lý do từ chối">
+          <label for="reject-reason" i18n>Lý do từ chối</label>
+          <textarea nz-input id="reject-reason" [formControl]="rejectReason" rows="3" maxlength="1000"></textarea>
+          @if (rejectReason.touched && rejectReason.invalid) {
+            <small class="error-text" role="alert" i18n>Nhập lý do từ chối.</small>
+          }
+          <div class="bar">
+            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>Đóng</button>
+            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>Xác nhận từ chối</button>
+          </div>
+        </section>
+      }
+
+      @if (c.rejectReason) {
+        <div class="notice" role="status"><strong i18n>Lý do từ chối gần nhất:</strong> {{ c.rejectReason }}</div>
+      }
+
+      <div class="layout">
+        <section class="card" aria-labelledby="terms-title">
+          <h2 class="card__title" id="terms-title" i18n>Điều khoản</h2>
+          <dl>
+            <dt i18n>Đối tác</dt>
+            <dd>{{ partnerName() }}</dd>
+            <dt i18n>Chi nhánh</dt>
+            <dd>{{ branchName() }}</dd>
+            <dt i18n>Hướng</dt>
+            <dd>{{ directionText(c.direction) }}</dd>
+            <dt>Incoterms</dt>
+            <dd class="mono">{{ c.incoterm }} {{ c.incotermPlace ?? '' }}</dd>
+            <dt i18n>Ngày ký</dt>
+            <dd class="xnk-num">{{ dateText(c.signedDate) }}</dd>
+            <dt i18n>Hiệu lực</dt>
+            <dd class="xnk-num">{{ dateText(c.validFrom) }} – {{ dateText(c.validTo) }}</dd>
+          </dl>
+        </section>
+
+        <section class="card" aria-labelledby="value-title">
+          <h2 class="card__title" id="value-title" i18n>Giá trị và duyệt</h2>
+          <dl>
+            <dt i18n>Giá trị</dt>
+            <dd class="xnk-num">{{ amount(c) }}</dd>
+            <dt i18n>Trạng thái</dt>
+            <dd><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(c.status)">{{ statusText(c.status) }}</span></dd>
+            <dt i18n>Cần Giám đốc XNK</dt>
+            <dd>{{ c.requiresDirectorApproval ? yes : no }}</dd>
+            <dt i18n>Số đơn hàng</dt>
+            <dd class="xnk-num">{{ orders().length }}</dd>
+          </dl>
+        </section>
+      </div>
+
+      <section class="table-wrap" aria-labelledby="orders-title" style="max-width: 1080px">
+        <h2 class="card__title" id="orders-title" style="padding: 16px 16px 0; margin: 0" i18n>Đơn hàng thuộc hợp đồng</h2>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" i18n>Số đơn</th>
+              <th scope="col" i18n>Ngày đơn</th>
+              <th scope="col" class="num" i18n>Tổng tiền</th>
+              <th scope="col" i18n>Trạng thái</th>
+              <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of orders(); track o.id) {
+              <tr>
+                <td class="mono">{{ o.no }}</td>
+                <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
+                <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
+                <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + orderTone(o.status)">{{ orderText(o.status) }}</span></td>
+                <td><a class="link" [routerLink]="['/don-hang', o.id]" i18n>Mở</a></td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="state" i18n>Chưa có đơn hàng nào.</td></tr>
+            }
+          </tbody>
+        </table>
+      </section>
+    } @else if (!loadError()) {
+      <p class="state" i18n>Đang tải…</p>
+    }
+  `,
+})
+export class ContractDetailComponent implements OnInit {
+  /** Có từ route /hop-dong/:id (withComponentInputBinding). */
+  readonly id = input.required<string>();
+
+  private readonly api = inject(TRADE_API);
+  private readonly master = inject(MASTER_DATA_API);
+  private readonly access = inject(AccessContextStore);
+  private readonly working = inject(WorkingBranchStore);
+  private readonly message = inject(NzMessageService);
+  private readonly modal = inject(NzModalService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly yes = $localize`Có`;
+  readonly no = $localize`Không`;
+
+  readonly contract = signal<ContractItem | null>(null);
+  readonly loadError = signal(false);
+  readonly busy = signal(false);
+  readonly orders = signal<OrderItem[]>([]);
+  readonly partnerLabel = signal<string | null>(null);
+  readonly rejectOpen = signal(false);
+  readonly rejectReason = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(1000)] });
+
+  private etag: string | null = null;
+
+  /** Nút hiện theo vai trò và trạng thái (đã kiểm thử trong trade.logic.unit.spec.ts). */
+  readonly actions = computed<ContractActions>(() => {
+    const c = this.contract();
+    if (c === null) {
+      return { canEdit: false, canSubmit: false, canApprove: false, canReject: false, canCancel: false, directorBlocked: false, isSubmitter: false };
+    }
+    const user = this.access.user();
+    const actor = { id: user?.id ?? '', permissions: user?.permissions ?? [], roles: user?.roles ?? [] };
+    return contractActions(c, actor);
+  });
+
+  readonly canCreateOrder = computed(() => this.contract()?.status === 'APPROVED');
+  readonly orderQueryParams = computed(() => ({ contractId: this.id() }));
+
+  readonly statusInfo = computed(() => {
+    const c = this.contract();
+    return c ? { label: contractStatusLabel(c.status), tone: contractStatusTone(c.status) } : null;
+  });
+
+  readonly partnerName = computed(() => this.partnerLabel() ?? this.contract()?.partnerId ?? '');
+  readonly branchName = computed(() => {
+    const c = this.contract();
+    return this.working.allowed().find((b) => b.id === c?.branchId)?.name ?? c?.branchId ?? '';
+  });
+
+  ngOnInit(): void {
+    void this.reload();
+  }
+
+  async submit(): Promise<void> {
+    await this.act(() => this.api.submitContract(this.id(), this.requireEtag()), $localize`Đã nộp hợp đồng.`);
+  }
+
+  confirmApprove(): void {
+    this.modal.confirm({
+      nzTitle: $localize`Duyệt hợp đồng này?`,
+      nzContent: $localize`Sau khi duyệt, hợp đồng dùng được để lập đơn hàng.`,
+      nzOkText: $localize`Duyệt`,
+      nzCancelText: $localize`Hủy`,
+      nzOnOk: () => this.act(() => this.api.approveContract(this.id(), this.requireEtag()), $localize`Đã duyệt hợp đồng.`),
+    });
+  }
+
+  toggleReject(): void {
+    this.rejectOpen.update((open) => !open);
+    this.rejectReason.reset('');
+  }
+
+  async reject(): Promise<void> {
+    this.rejectReason.markAsTouched();
+    const reason = this.rejectReason.value.trim();
+    if (this.rejectReason.invalid || reason === '') {
+      return;
+    }
+    await this.act(() => this.api.rejectContract(this.id(), this.requireEtag(), reason), $localize`Đã từ chối hợp đồng.`);
+    this.rejectOpen.set(false);
+  }
+
+  confirmCancel(): void {
+    this.modal.confirm({
+      nzTitle: $localize`Hủy hợp đồng này?`,
+      nzContent: $localize`Hợp đồng đã hủy không lập thêm đơn hàng được.`,
+      nzOkText: $localize`Hủy hợp đồng`,
+      nzOkDanger: true,
+      nzCancelText: $localize`Đóng`,
+      nzOnOk: () => this.act(() => this.api.cancelContract(this.id(), this.requireEtag()), $localize`Đã hủy hợp đồng.`),
+    });
+  }
+
+  statusText(status: ContractItem['status']): string {
+    return contractStatusLabel(status);
+  }
+
+  statusTone(status: ContractItem['status']) {
+    return contractStatusTone(status);
+  }
+
+  directionText(direction: ContractItem['direction']): string {
+    return directionLabel(direction);
+  }
+
+  dateText(value: string | undefined): string {
+    return formatDate(value);
+  }
+
+  amount(c: ContractItem): string {
+    return `${formatMoney(c.totalValue)} ${c.currency}`;
+  }
+
+  readonly formatMoney = formatMoney;
+
+  orderText(status: OrderItem['status']): string {
+    return orderStatusLabel(status);
+  }
+
+  orderTone(status: OrderItem['status']) {
+    return orderStatusTone(status);
+  }
+
+  /** Chạy một thao tác, rồi tải lại để lấy phiên bản (ETag) mới. Lỗi hiện thông báo nghiệp vụ. */
+  private async act<T>(call: () => Observable<T>, success: string): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    try {
+      await firstValueFrom(call());
+      this.message.success(success);
+      await this.reload();
+    } catch (err) {
+      this.message.error(tradeErrorMessage(err));
+      // Trạng thái có thể đã đổi ở phía server (409): tải lại để hiện đúng.
+      await this.reload();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private requireEtag(): string {
+    if (!this.etag) {
+      throw new Error('ETAG_MISSING');
+    }
+    return this.etag;
+  }
+
+  private async reload(): Promise<void> {
+    try {
+      const { value, etag } = await firstValueFrom(this.api.getContract(this.id()));
+      this.contract.set(value);
+      this.etag = etag;
+      this.loadError.set(false);
+      this.loadOrders(value.id);
+      this.loadPartner(value.partnerId);
+    } catch {
+      this.loadError.set(true);
+    }
+  }
+
+  private loadOrders(contractId: string): void {
+    this.api
+      .listOrders({ contractId, limit: 50 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => this.orders.set(page.items),
+        error: () => this.orders.set([]),
+      });
+  }
+
+  private loadPartner(partnerId: string): void {
+    this.master
+      .getPartner(partnerId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ value }) => this.partnerLabel.set(`${value.name} (${value.code})`),
+        error: () => this.partnerLabel.set(null),
+      });
+  }
+}

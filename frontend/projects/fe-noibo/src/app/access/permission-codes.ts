@@ -1,0 +1,47 @@
+/**
+ * Danh mục permission theo specs/001-xnk-trade-management/contracts/permissions.md (mục 1).
+ * Dùng để kiểm tra mã trong route và menu không gõ sai. Backend là nơi thực thi quyền.
+ */
+export const PERMISSION_CODES = [
+  'user:read',
+  'user:manage',
+  'partner:read',
+  'partner:manage',
+  'product:read',
+  'product:manage',
+  'branch:manage',
+  'tax:read',
+  'tax:manage',
+  'contract:read',
+  'contract:create',
+  'contract:update',
+  'contract:submit',
+  'contract:approve',
+  'order:read',
+  'order:create',
+  'order:update',
+  'order:submit',
+  'order:approve',
+  'order:import',
+  'document:read',
+  'document:create',
+  'document:update',
+  'document:submit',
+  'document:approve',
+  'document:download',
+  'shipment:read',
+  'shipment:manage',
+  'warehouse:read',
+  'stock:read',
+  'stock:move',
+  'finance:view',
+  'payment:record',
+  'rate:manage',
+  'finance:revalue',
+  'audit:view',
+  'report:view',
+  'report:export',
+  'notification:read',
+] as const;
+
+export type PermissionCode = (typeof PERMISSION_CODES)[number];

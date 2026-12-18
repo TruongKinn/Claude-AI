@@ -1,0 +1,90 @@
+package vn.xnk.logistics.ref;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.Instant;
+import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+/** Bản sao đơn hàng đã duyệt, cập nhật qua order.approved và order.cancelled (contracts/events.md). */
+@Entity
+@Table(name = "ref_order")
+public class RefOrder {
+
+    @Id
+    @Column(name = "id", nullable = false)
+    private UUID id;
+
+    @Column(name = "no", nullable = false, length = 40)
+    private String no;
+
+    @Column(name = "partner_id", nullable = false)
+    private UUID partnerId;
+
+    @Column(name = "branch_id", nullable = false)
+    private UUID branchId;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "currency", nullable = false, length = 3)
+    private String currency;
+
+    @Column(name = "direction", nullable = false, length = 10)
+    private String direction;
+
+    @Column(name = "status", nullable = false, length = 12)
+    private String status;
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    protected RefOrder() {
+    }
+
+    public RefOrder(UUID id, String no, UUID partnerId, UUID branchId, String currency, String direction,
+            String status) {
+        this.id = id;
+        this.no = no;
+        this.partnerId = partnerId;
+        this.branchId = branchId;
+        this.currency = currency;
+        this.direction = direction;
+        this.status = status;
+        this.updatedAt = Instant.now();
+    }
+
+    public void cancel() {
+        this.status = "CANCELLED";
+        this.updatedAt = Instant.now();
+    }
+
+    public UUID getId() {
+        return id;
+    }
+
+    public String getNo() {
+        return no;
+    }
+
+    public UUID getPartnerId() {
+        return partnerId;
+    }
+
+    public UUID getBranchId() {
+        return branchId;
+    }
+
+    public String getCurrency() {
+        return currency;
+    }
+
+    public String getDirection() {
+        return direction;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+}

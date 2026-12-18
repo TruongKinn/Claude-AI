@@ -1,0 +1,357 @@
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzModalService } from 'ng-zorro-antd/modal';
+import { Observable, firstValueFrom } from 'rxjs';
+import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { MASTER_DATA_API } from '../../master-data/master-data.api';
+import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
+import { TRADE_API } from '../trade.api';
+import { OrderTaxPanelComponent } from '../../finance/tax/order-tax-panel.component';
+import { provideFinance } from '../../finance/provide-finance';
+import { resolveMasterDataSource } from '../../master-data/provide-master-data';
+import type { OrderItem } from '../models';
+import { orderActions } from '../trade.logic';
+import type { OrderActions } from '../trade.logic';
+import {
+  directionLabel,
+  formatDate,
+  formatMoney,
+  orderStatusLabel,
+  orderStatusTone,
+  tradeErrorMessage,
+  type TradeTone,
+} from '../trade-labels';
+
+/** Chi tiết đơn hàng (/don-hang/:id): thông tin, dòng hàng và các nút theo trạng thái và quyền (orderActions). */
+@Component({
+  selector: 'xnk-order-detail-page',
+  imports: [ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, OrderTaxPanelComponent],
+  providers: provideFinance(resolveMasterDataSource(document)),
+  styles: [
+    LIST_PAGE_STYLES,
+    `
+      .layout {
+        display: grid;
+        gap: var(--xnk-space-4);
+        max-width: 1080px;
+        margin-bottom: var(--xnk-space-4);
+      }
+      .card {
+        background: var(--xnk-paper);
+        border: 1px solid var(--xnk-rule);
+        border-radius: 8px;
+        padding: var(--xnk-space-4) var(--xnk-space-6);
+      }
+      .card__title {
+        margin: 0 0 var(--xnk-space-3);
+        font-size: var(--xnk-text-md);
+        font-weight: 600;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: var(--xnk-space-2) var(--xnk-space-4);
+        margin: 0;
+      }
+      dt {
+        color: var(--xnk-text-muted);
+        font-size: var(--xnk-text-sm);
+      }
+      dd {
+        margin: 0;
+      }
+      .notice {
+        max-width: 1080px;
+        border: 1px solid var(--xnk-status-rejected-fg);
+        background: var(--xnk-status-rejected-bg);
+        border-radius: var(--xnk-radius-sm);
+        padding: var(--xnk-space-3) var(--xnk-space-4);
+        margin-bottom: var(--xnk-space-4);
+      }
+      .error-text {
+        color: var(--xnk-status-rejected-fg);
+        font-size: var(--xnk-text-xs);
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .danger-btn {
+        border: 1px solid var(--xnk-status-rejected-fg);
+        background: var(--xnk-paper);
+        color: var(--xnk-status-rejected-fg);
+        border-radius: var(--xnk-radius-sm);
+        padding: 6px 14px;
+        font: inherit;
+        cursor: pointer;
+      }
+      .total-row td {
+        font-weight: 600;
+        border-top: 2px solid var(--xnk-rule);
+      }
+    `,
+  ],
+  template: `
+    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Đơn hàng', order()?.no ?? '…']" [status]="statusInfo()">
+      <div xnkActions class="bar">
+        @if (actions().canEdit) {
+          <a class="ghost-btn" [routerLink]="['/don-hang', id(), 'sua']" i18n>Sửa</a>
+        }
+        @if (actions().canSubmit) {
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>Nộp duyệt</button>
+        }
+        @if (actions().canApprove) {
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>Duyệt</button>
+        }
+        @if (actions().canReject) {
+          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>Từ chối</button>
+        }
+        @if (actions().canCancel) {
+          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>Hủy đơn</button>
+        }
+      </div>
+    </xnk-topbar>
+
+    @if (loadError()) {
+      <p class="state error" role="alert" i18n>Không tải được đơn hàng. Thử lại sau.</p>
+    }
+
+    @if (order(); as o) {
+      @if (o.status === 'SUBMITTED') {
+        <div class="notice" role="status" i18n>Đơn đang chờ duyệt. Người có quyền duyệt đơn sẽ xử lý.</div>
+      }
+
+      @if (rejectOpen()) {
+        <section class="card" style="max-width: 1080px; margin-bottom: 16px" aria-label="Lý do từ chối">
+          <label for="order-reject-reason" i18n>Lý do từ chối</label>
+          <textarea nz-input id="order-reject-reason" [formControl]="rejectReason" rows="3" maxlength="1000"></textarea>
+          @if (rejectReason.touched && rejectReason.invalid) {
+            <small class="error-text" role="alert" i18n>Nhập lý do từ chối.</small>
+          }
+          <div class="bar" style="margin-top: 8px">
+            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>Đóng</button>
+            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>Xác nhận từ chối</button>
+          </div>
+        </section>
+      }
+
+      <xnk-order-tax-panel [orderId]="o.id" />
+
+      <div class="layout">
+        <section class="card" aria-labelledby="order-info">
+          <h2 class="card__title" id="order-info" i18n>Thông tin đơn</h2>
+          <dl>
+            <dt i18n>Hợp đồng</dt>
+            <dd><a class="link" [routerLink]="['/hop-dong', o.contractId]">{{ contractLabel() }}</a></dd>
+            <dt i18n>Đối tác</dt>
+            <dd>{{ partnerName() }}</dd>
+            <dt i18n>Hướng</dt>
+            <dd>{{ directionText(o.direction) }}</dd>
+            <dt i18n>Ngày đơn</dt>
+            <dd class="xnk-num">{{ dateText(o.orderDate) }}</dd>
+            <dt i18n>Trạng thái</dt>
+            <dd><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(o.status)">{{ statusText(o.status) }}</span></dd>
+          </dl>
+        </section>
+
+        <section class="table-wrap" aria-labelledby="lines-title">
+          <h2 class="card__title" id="lines-title" style="padding: 16px 16px 0; margin: 0" i18n>Dòng hàng</h2>
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" class="num" i18n>STT</th>
+                <th scope="col" i18n>Mã hàng</th>
+                <th scope="col" i18n>Tên hàng</th>
+                <th scope="col" i18n>Mã HS</th>
+                <th scope="col" class="num" i18n>Số lượng</th>
+                <th scope="col" i18n>Đơn vị</th>
+                <th scope="col" class="num" i18n>Đơn giá</th>
+                <th scope="col" class="num" i18n>Thành tiền</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of o.lines; track $index) {
+                <tr>
+                  <td class="num xnk-num">{{ line.lineNo ?? $index + 1 }}</td>
+                  <td class="mono">{{ line.productSku ?? '' }}</td>
+                  <td>{{ productName(line.productId) }}</td>
+                  <td class="mono">{{ line.hsCode ?? '' }}</td>
+                  <td class="num xnk-num">{{ line.quantity }}</td>
+                  <td>{{ line.unit ?? '' }}</td>
+                  <td class="num xnk-num">{{ formatMoney(line.unitPrice) }}</td>
+                  <td class="num xnk-num">{{ formatMoney(line.lineTotal) }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8" class="state" i18n>Đơn chưa có dòng hàng.</td></tr>
+              }
+              <tr class="total-row">
+                <td colspan="7" class="num" i18n>Tổng tiền</td>
+                <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+      </div>
+    } @else if (!loadError()) {
+      <p class="state" i18n>Đang tải…</p>
+    }
+  `,
+})
+export class OrderDetailComponent implements OnInit {
+  /** Có từ route /don-hang/:id (withComponentInputBinding). */
+  readonly id = input.required<string>();
+
+  private readonly api = inject(TRADE_API);
+  private readonly master = inject(MASTER_DATA_API);
+  private readonly access = inject(AccessContextStore);
+  private readonly message = inject(NzMessageService);
+  private readonly modal = inject(NzModalService);
+
+  readonly order = signal<OrderItem | null>(null);
+  readonly loadError = signal(false);
+  readonly busy = signal(false);
+  readonly rejectOpen = signal(false);
+  readonly rejectReason = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(1000)] });
+  readonly contractNo = signal<string | null>(null);
+  readonly partnerLabel = signal<string | null>(null);
+  readonly productNames = signal<Map<string, string>>(new Map());
+  readonly formatMoney = formatMoney;
+
+  private etag: string | null = null;
+
+  readonly actions = computed<OrderActions>(() => {
+    const o = this.order();
+    if (o === null) {
+      return { canEdit: false, canSubmit: false, canApprove: false, canReject: false, canCancel: false };
+    }
+    const user = this.access.user();
+    return orderActions(o, { id: user?.id ?? '', permissions: user?.permissions ?? [], roles: user?.roles ?? [] });
+  });
+
+  readonly statusInfo = computed(() => {
+    const o = this.order();
+    return o ? { label: orderStatusLabel(o.status), tone: orderStatusTone(o.status) } : null;
+  });
+
+  readonly contractLabel = computed(() => this.contractNo() ?? this.order()?.contractId ?? '');
+  readonly partnerName = computed(() => this.partnerLabel() ?? this.order()?.partnerId ?? '');
+
+  ngOnInit(): void {
+    void this.reload();
+  }
+
+  async submit(): Promise<void> {
+    await this.act(() => this.api.submitOrder(this.id(), this.requireEtag()), $localize`Đã nộp đơn hàng.`);
+  }
+
+  confirmApprove(): void {
+    this.modal.confirm({
+      nzTitle: $localize`Duyệt đơn hàng này?`,
+      nzContent: $localize`Sau khi duyệt, đơn được chuyển cho khâu thực hiện và phát sinh sự kiện đơn đã duyệt.`,
+      nzOkText: $localize`Duyệt`,
+      nzCancelText: $localize`Hủy`,
+      nzOnOk: () => this.act(() => this.api.approveOrder(this.id(), this.requireEtag()), $localize`Đã duyệt đơn hàng.`),
+    });
+  }
+
+  toggleReject(): void {
+    this.rejectOpen.update((open) => !open);
+    this.rejectReason.reset('');
+  }
+
+  async reject(): Promise<void> {
+    this.rejectReason.markAsTouched();
+    const reason = this.rejectReason.value.trim();
+    if (this.rejectReason.invalid || reason === '') {
+      return;
+    }
+    await this.act(() => this.api.rejectOrder(this.id(), this.requireEtag(), reason), $localize`Đã từ chối đơn hàng.`);
+    this.rejectOpen.set(false);
+  }
+
+  confirmCancel(): void {
+    this.modal.confirm({
+      nzTitle: $localize`Hủy đơn hàng này?`,
+      nzContent: $localize`Đơn đã hủy không khôi phục được.`,
+      nzOkText: $localize`Hủy đơn`,
+      nzOkDanger: true,
+      nzCancelText: $localize`Đóng`,
+      nzOnOk: () => this.act(() => this.api.cancelOrder(this.id(), this.requireEtag()), $localize`Đã hủy đơn hàng.`),
+    });
+  }
+
+  statusText(status: OrderItem['status']): string {
+    return orderStatusLabel(status);
+  }
+
+  statusTone(status: OrderItem['status']): TradeTone {
+    return orderStatusTone(status);
+  }
+
+  directionText(direction: OrderItem['direction']): string {
+    return directionLabel(direction);
+  }
+
+  dateText(value: string | undefined): string {
+    return formatDate(value);
+  }
+
+  productName(productId: string): string {
+    return this.productNames().get(productId) ?? '';
+  }
+
+  private async act(call: () => Observable<OrderItem>, success: string): Promise<void> {
+    if (this.busy()) {
+      return;
+    }
+    this.busy.set(true);
+    try {
+      await firstValueFrom(call());
+      this.message.success(success);
+      await this.reload();
+    } catch (err) {
+      this.message.error(tradeErrorMessage(err));
+      // Trạng thái có thể đã đổi ở phía server (409): tải lại để hiện đúng.
+      await this.reload();
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private requireEtag(): string {
+    if (!this.etag) {
+      throw new Error('ETAG_MISSING');
+    }
+    return this.etag;
+  }
+
+  private async reload(): Promise<void> {
+    try {
+      const { value, etag } = await firstValueFrom(this.api.getOrder(this.id()));
+      this.order.set(value);
+      this.etag = etag;
+      this.loadError.set(false);
+      await this.loadReferences(value);
+    } catch {
+      this.loadError.set(true);
+    }
+  }
+
+  /** Tên hàng, số hợp đồng, tên đối tác: tra cứu thêm, lỗi thì hiện mã kỹ thuật. */
+  private async loadReferences(o: OrderItem): Promise<void> {
+    const [products, contract, partner] = await Promise.all([
+      firstValueFrom(this.master.listProducts({ limit: 100 })).catch(() => ({ items: [] })),
+      firstValueFrom(this.api.listContracts({ limit: 100 })).catch(() => ({ items: [] })),
+      firstValueFrom(this.master.getPartner(o.partnerId)).catch(() => null),
+    ]);
+    this.productNames.set(new Map(products.items.flatMap((p) => (p.id ? [[p.id, p.name] as [string, string]] : []))));
+    this.contractNo.set(contract.items.find((c) => c.id === o.contractId)?.no ?? null);
+    this.partnerLabel.set(partner ? `${partner.value.name} (${partner.value.code})` : null);
+  }
+}

@@ -96,25 +96,6 @@ export const OVERVIEW_TASKS = [
   { code: 'LH-0871', text: 'Cập nhật ngày thông quan', age: 'Hạn hôm nay', tone: 'pending' as Tone },
 ];
 
-export const NAV_ITEMS = [
-  { label: 'Tổng quan', route: '/', group: 'Nghiệp vụ', icon: 'home' },
-  { label: 'Chứng từ', route: '/chung-tu', group: 'Nghiệp vụ', icon: 'doc', count: 14 },
-  { label: 'Hợp đồng', route: '/hop-dong', group: 'Nghiệp vụ', icon: 'contract', badge: 'MỚI' },
-  { label: 'Lô hàng', route: '/lo-hang', group: 'Nghiệp vụ', icon: 'ship' },
-  { label: 'Công nợ', route: '/cong-no', group: 'Quản lý', icon: 'wallet' },
-  { label: 'Báo cáo', route: '/bao-cao', group: 'Quản lý', icon: 'chart' },
-  { label: 'Đối tác', route: '/doi-tac', group: 'Danh mục', icon: 'user' },
-  { label: 'Sản phẩm', route: '/san-pham', group: 'Danh mục', icon: 'box' },
-  { label: 'Mã HS và biểu thuế', route: '/ma-hs', group: 'Danh mục', icon: 'hash' },
-  { label: 'Tỷ giá', route: '/ty-gia', group: 'Danh mục', icon: 'rate' },
-];
-
 export function formatAmount(value: number): string {
   return `${value.toLocaleString('vi-VN')} USD`;
 }
-
-export const BRANCHES = [
-  { code: 'HP', label: 'Hải Phòng' },
-  { code: 'HCM', label: 'TP. Hồ Chí Minh' },
-  { code: 'ĐN', label: 'Đà Nẵng' },
-];

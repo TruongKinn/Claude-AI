@@ -1,11 +1,13 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { TopbarComponent } from 'shared-ui';
+import { ApprovalInboxComponent } from '../dashboard/approval-inbox.component';
+import { RoleDashboardComponent } from '../dashboard/role-dashboard.component';
 import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data';
 
 @Component({
   selector: 'xnk-overview-page',
-  imports: [RouterLink, TopbarComponent],
+  imports: [RouterLink, TopbarComponent, ApprovalInboxComponent, RoleDashboardComponent],
   styles: `
     :host {
       display: block;
@@ -148,6 +150,8 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
     <h1 class="greeting">Chào buổi sáng, Minh Anh</h1>
     <p class="sub">Hôm nay bạn có 3 việc cần xử lý tại chi nhánh Hải Phòng.</p>
 
+    <xnk-role-dashboard />
+
     <div class="kpis">
       @for (kpi of kpis; track kpi.label) {
         <div class="kpi" [class.kpi--attention]="kpi.attention">
@@ -200,6 +204,8 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
         }
       </section>
     </div>
+
+    <xnk-approval-inbox />
   `,
 })
 export class OverviewPageComponent {

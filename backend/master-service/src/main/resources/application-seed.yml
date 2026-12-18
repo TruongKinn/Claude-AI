@@ -1,0 +1,5 @@
+# Profile seed: dữ liệu mẫu cho môi trường phát triển (chi nhánh, đối tác, người dùng ở hai realm).
+# Mật khẩu tạm của người dùng mẫu lấy từ biến môi trường, không có giá trị mặc định (fail fast).
+xnk:
+  seed:
+    user-password: ${SEED_USER_PASSWORD}

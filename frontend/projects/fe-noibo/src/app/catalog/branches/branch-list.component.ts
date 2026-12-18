@@ -1,0 +1,117 @@
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { TopbarComponent } from 'shared-ui';
+import { MASTER_DATA_API } from '../../master-data/master-data.api';
+import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
+import type { BranchItem } from '../../master-data/models';
+
+const PAGE_SIZE = 20;
+
+/**
+ * Danh sách chi nhánh (GET /branches, phân trang theo số trang, bắt đầu từ 0).
+ * Chỉ xem: tạo và sửa chi nhánh cần branch:manage, chưa có màn hình trong phạm vi US1.
+ */
+@Component({
+  selector: 'xnk-branch-list-page',
+  imports: [TopbarComponent],
+  styles: [LIST_PAGE_STYLES],
+  template: `
+    <xnk-topbar [breadcrumb]="['Danh mục', 'Chi nhánh']" />
+
+    <h1 class="page-title" i18n>Chi nhánh</h1>
+    <p class="sub" i18n>Chi nhánh bạn được phép làm việc. Bộ lọc chi nhánh trên thanh bên chỉ thu hẹp thêm.</p>
+
+    @if (error()) {
+      <p class="state error" role="alert" i18n>Không tải được danh sách chi nhánh. Thử lại sau.</p>
+    }
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" i18n>Mã</th>
+            <th scope="col" i18n>Tên chi nhánh</th>
+            <th scope="col" i18n>Múi giờ</th>
+            <th scope="col" i18n>Trạng thái</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (b of rows(); track b.id ?? b.code) {
+            <tr>
+              <td class="mono">{{ b.code }}</td>
+              <td>{{ b.name }}</td>
+              <td>{{ b.timezone }}</td>
+              <td>
+                <span class="xnk-status" [class]="'xnk-status xnk-status--' + (b.status === 'INACTIVE' ? 'cancelled' : 'approved')">{{ b.status === 'INACTIVE' ? inactiveLabel : activeLabel }}</span>
+              </td>
+            </tr>
+          } @empty {
+            @if (!loading()) {
+              <tr><td colspan="4" class="state" i18n>Không có chi nhánh nào trong phạm vi của bạn.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <span class="muted">{{ pageLabel() }}</span>
+      <button type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>Trước</button>
+      <button type="button" [disabled]="!hasNext() || loading()" (click)="go(page() + 1)" i18n>Sau</button>
+    </div>
+  `,
+})
+export class BranchListComponent implements OnInit {
+  private readonly api = inject(MASTER_DATA_API);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly activeLabel = $localize`Đang hoạt động`;
+  readonly inactiveLabel = $localize`Ngừng hoạt động`;
+
+  readonly rows = signal<BranchItem[]>([]);
+  readonly page = signal(0);
+  readonly totalItems = signal(0);
+  readonly loading = signal(false);
+  readonly error = signal(false);
+
+  ngOnInit(): void {
+    this.load();
+  }
+
+  hasNext(): boolean {
+    return (this.page() + 1) * PAGE_SIZE < this.totalItems();
+  }
+
+  pageLabel(): string {
+    const pages = Math.max(1, Math.ceil(this.totalItems() / PAGE_SIZE));
+    return $localize`Trang ${this.page() + 1}/${pages}`;
+  }
+
+  go(page: number): void {
+    if (page < 0) {
+      return;
+    }
+    this.page.set(page);
+    this.load();
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.error.set(false);
+    this.api
+      .listBranches(this.page(), PAGE_SIZE)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.rows.set(res.items);
+          this.totalItems.set(res.totalItems);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.rows.set([]);
+          this.error.set(true);
+          this.loading.set(false);
+        },
+      });
+  }
+}

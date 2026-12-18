@@ -1,15 +1,42 @@
-import { Component, signal } from '@angular/core';
-import { AppShellComponent, UiLocale } from 'shared-ui';
-import { BRANCHES, NAV_ITEMS } from './data/xnk-dummy-data';
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { AccessContextStore, AppShellComponent, AuthService, BranchSwitcherComponent, UiLocale } from 'shared-ui';
+import { NAV_ITEMS } from './nav';
+import { WorkingBranchStore } from './branch/working-branch.store';
+import { NotificationBellComponent } from './notifications/notification-bell.component';
+import { NotificationService } from './notifications/notification.service';
+import { GlobalSearchComponent } from './search/global-search.component';
 
 @Component({
   selector: 'app-root',
-  imports: [AppShellComponent],
+  imports: [AppShellComponent, BranchSwitcherComponent, NotificationBellComponent, GlobalSearchComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
 export class App {
+  private readonly auth = inject(AuthService);
+  private readonly access = inject(AccessContextStore);
+  readonly working = inject(WorkingBranchStore);
+  private readonly notifications = inject(NotificationService);
+
   readonly locale = signal<UiLocale>('vi');
   readonly navItems = NAV_ITEMS;
-  readonly branches = BRANCHES;
+  readonly branches = computed(() => this.working.allowed().map((b) => ({ code: b.code, label: b.name })));
+  readonly branchOptions = computed(() =>
+    this.working.allowed().flatMap((b) => (b.id ? [{ id: b.id, name: b.name }] : [])),
+  );
+
+  constructor() {
+    // Sau đăng nhập: nạp quyền (/me) rồi chi nhánh trong phạm vi. Trang callback chưa có phiên nên không gọi.
+    effect(() => {
+      if (this.auth.isAuthenticated() && this.access.status() === 'idle') {
+        void this.access.load().then(() => this.working.load());
+      }
+    });
+
+    // Thông báo thời gian thực chỉ chạy khi đã đăng nhập; đăng xuất thì đóng kết nối và bỏ dữ liệu phiên cũ.
+    effect(() => {
+      if (this.auth.isAuthenticated()) this.notifications.start();
+      else this.notifications.stop();
+    });
+  }
 }

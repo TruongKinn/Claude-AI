@@ -1,0 +1,80 @@
+name: Security
+
+# Quét lỗ hổng phụ thuộc (R29): OWASP Dependency-Check cho Maven, npm audit cho frontend.
+# Chặn khi có lỗ hổng CVSS từ 7 trở lên (backend) hoặc mức high trở lên (frontend).
+# Không chứa bí mật: khóa NVD (tùy chọn, để tải CVE nhanh hơn) đọc từ GitHub Secrets NVD_API_KEY.
+
+on:
+  schedule:
+    # Hằng tuần, thứ Hai 03:00 UTC (10:00 giờ Việt Nam).
+    - cron: '0 3 * * 1'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-dependency-check:
+    name: OWASP Dependency-Check (backend, chặn từ CVSS 7)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cài JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+
+      # Gọi trực tiếp goal aggregate của plugin (cùng cấu hình profile owasp trong backend/pom.xml).
+      # -DfailBuildOnCVSS=7 ghi rõ ngưỡng chặn ngay trong lệnh, không phụ thuộc cấu hình kế thừa.
+      - name: Quét CVE phụ thuộc Maven
+        working-directory: backend
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: >
+          sh ./mvnw -B -ntp -Powasp
+          org.owasp:dependency-check-maven:aggregate
+          -DfailBuildOnCVSS=7
+          -Dformats=HTML,JSON
+          -DnvdApiKeyEnvironmentVariable=NVD_API_KEY
+
+      - name: Lưu báo cáo Dependency-Check
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: backend/target/dependency-check-report.*
+          if-no-files-found: ignore
+
+  frontend-npm-audit:
+    name: npm audit (frontend, chặn từ mức high)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # Cùng phiên bản Node với job frontend trong ci.yml (docs/dev-setup.md).
+      - name: Cài Node 22.24.0
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.24.0'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Cài phụ thuộc
+        working-directory: frontend
+        run: npm ci
+
+      # Exit code khác 0 khi có lỗ hổng mức high hoặc critical.
+      - name: npm audit
+        working-directory: frontend
+        run: npm audit --audit-level=high

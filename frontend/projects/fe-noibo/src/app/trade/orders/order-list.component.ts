@@ -1,0 +1,220 @@
+import { NgClass } from '@angular/common';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { MASTER_DATA_API } from '../../master-data/master-data.api';
+import { CursorPager } from '../../shared/cursor-pager';
+import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
+import { TRADE_API } from '../trade.api';
+import type { Direction, OrderItem, OrderQuery, OrderStatus } from '../models';
+import { directionLabel, formatDate, formatMoney, orderStatusLabel, orderStatusTone, type TradeTone } from '../trade-labels';
+
+const PAGE_SIZE = 20;
+const ORDER_STATUSES: readonly OrderStatus[] = [
+  'DRAFT',
+  'SUBMITTED',
+  'APPROVED',
+  'REJECTED',
+  'IN_FULFILLMENT',
+  'COMPLETED',
+  'CANCELLED',
+];
+
+/** Đổi bộ lọc chuỗi sang tham số của API. Giá trị lạ bị bỏ, không gửi lên server. */
+export function toOrderQuery(values: FilterValues): OrderQuery {
+  const status = ORDER_STATUSES.find((s) => s === values['status']);
+  const direction: Direction | undefined = values['direction'] === 'IMPORT' || values['direction'] === 'EXPORT' ? values['direction'] : undefined;
+  return { status, direction };
+}
+
+/** Danh sách đơn hàng (order:read). Đối tác chỉ thấy đơn của mình: backend tự giới hạn. */
+@Component({
+  selector: 'xnk-order-list-page',
+  imports: [NgClass, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  styles: [LIST_PAGE_STYLES],
+  template: `
+    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Đơn hàng']">
+      <div xnkActions>
+        <a *xnkHasPermission="'order:import'" class="ghost-btn" routerLink="/don-hang/nhap" i18n>Nhập từ XLSX</a>
+        <a *xnkHasPermission="'order:create'" class="primary-btn" routerLink="/don-hang/moi" i18n>Tạo đơn hàng</a>
+      </div>
+    </xnk-topbar>
+
+    <h1 class="page-title" i18n>Đơn hàng</h1>
+    <p class="sub" i18n>Đơn nhập và xuất gắn với hợp đồng đã duyệt. Đơn chờ duyệt nằm trong hộp duyệt ở Tổng quan.</p>
+
+    <div class="toolbar">
+      <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
+    </div>
+
+    @if (error()) {
+      <p class="state error" role="alert" i18n>Không tải được danh sách đơn hàng. Thử lại sau.</p>
+    }
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" i18n>Số đơn</th>
+            <th scope="col" i18n>Hợp đồng</th>
+            <th scope="col" i18n>Đối tác</th>
+            <th scope="col" i18n>Hướng</th>
+            <th scope="col" i18n>Ngày đơn</th>
+            <th scope="col" class="num" i18n>Tổng tiền</th>
+            <th scope="col" i18n>Trạng thái</th>
+            <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (o of rows(); track o.id) {
+            <tr>
+              <td class="mono">{{ o.no }}</td>
+              <td class="mono">{{ contractNo(o.contractId) }}</td>
+              <td>{{ partnerName(o) }}</td>
+              <td>{{ directionText(o.direction) }}</td>
+              <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
+              <td class="num xnk-num">{{ amount(o) }}</td>
+              <td>
+                <span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{ statusText(o.status) }}</span>
+              </td>
+              <td><a class="link" [routerLink]="['/don-hang', o.id]" i18n>Mở</a></td>
+            </tr>
+          } @empty {
+            @if (!loading()) {
+              <tr><td colspan="8" class="state" i18n>Không có đơn hàng phù hợp.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>Trước</button>
+      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+    </div>
+  `,
+})
+export class OrderListComponent implements OnInit {
+  private readonly api = inject(TRADE_API);
+  private readonly master = inject(MASTER_DATA_API);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly pager = new CursorPager();
+
+  readonly filters: FilterDef[] = [
+    {
+      key: 'status',
+      label: $localize`Trạng thái`,
+      type: 'select',
+      options: ORDER_STATUSES.map((s) => ({ label: orderStatusLabel(s), value: s })),
+    },
+    {
+      key: 'direction',
+      label: $localize`Hướng`,
+      type: 'select',
+      options: [
+        { label: $localize`Nhập`, value: 'IMPORT' },
+        { label: $localize`Xuất`, value: 'EXPORT' },
+      ],
+    },
+  ];
+
+  readonly rows = signal<OrderItem[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal(false);
+  readonly nextCursor = signal<string | null>(null);
+  readonly canPrevious = signal(false);
+
+  /** Số hợp đồng và tên đối tác theo id, để hiện thay cho mã kỹ thuật. Lấy trang đầu của danh mục. */
+  private readonly contractNos = signal<Map<string, string>>(new Map());
+  private readonly partnerNames = signal<Map<string, string>>(new Map());
+
+  private query: OrderQuery = {};
+
+  ngOnInit(): void {
+    this.api
+      .listContracts({ limit: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => this.contractNos.set(new Map(page.items.map((c) => [c.id, c.no]))),
+        error: () => this.contractNos.set(new Map()),
+      });
+    this.master
+      .listPartners({ limit: 100 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => this.partnerNames.set(new Map(page.items.map((p) => [p.id, p.name]))),
+        error: () => this.partnerNames.set(new Map()),
+      });
+    this.load();
+  }
+
+  onFilters(values: FilterValues): void {
+    this.query = toOrderQuery(values);
+    this.pager.reset();
+    this.load();
+  }
+
+  next(): void {
+    const cursor = this.nextCursor();
+    if (cursor) {
+      this.pager.next(cursor);
+      this.load();
+    }
+  }
+
+  previous(): void {
+    this.pager.previous();
+    this.load();
+  }
+
+  contractNo(contractId: string): string {
+    return this.contractNos().get(contractId) ?? contractId.slice(0, 8);
+  }
+
+  partnerName(order: OrderItem): string {
+    return this.partnerNames().get(order.partnerId) ?? order.partnerId.slice(0, 8);
+  }
+
+  directionText(direction: Direction): string {
+    return directionLabel(direction);
+  }
+
+  dateText(value: string | undefined): string {
+    return formatDate(value);
+  }
+
+  amount(order: OrderItem): string {
+    return `${formatMoney(order.totalAmount)} ${order.currency}`;
+  }
+
+  statusText(status: OrderStatus): string {
+    return orderStatusLabel(status);
+  }
+
+  statusTone(status: OrderStatus): TradeTone {
+    return orderStatusTone(status);
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.error.set(false);
+    this.api
+      .listOrders({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: PAGE_SIZE })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => {
+          this.rows.set(page.items);
+          this.nextCursor.set(page.nextCursor);
+          this.canPrevious.set(this.pager.hasPrevious);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.rows.set([]);
+          this.nextCursor.set(null);
+          this.error.set(true);
+          this.loading.set(false);
+        },
+      });
+  }
+}

@@ -1,0 +1,297 @@
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { AccessContextStore, StatusEvent, StatusTimelineComponent, TopbarComponent } from 'shared-ui';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
+import { PartnerDirectory } from '../../shared/partner-directory';
+import { LOGISTICS_API } from '../logistics.api';
+import type { DocumentFileItem, DocumentItem, DocumentStatus, StatusHistoryItem } from '../logistics.models';
+import { documentActions, filesOfCurrentVersion, formatFileSize, scanSummary } from './document.logic';
+import { DocumentApprovalComponent } from './document-approval.component';
+import {
+  documentStatusLabel,
+  documentStatusTone,
+  documentTypeLabel,
+  logisticsErrorMessage,
+  scanStatusLabel,
+  scanStatusTone,
+  type LogisticsTone,
+} from '../logistics-labels';
+
+/**
+ * Chi tiết chứng từ (/chung-tu/:id). Dòng thời gian lấy từ lịch sử trạng thái (FR-013).
+ * Nút nộp hiện khi mọi tệp của phiên bản hiện tại đã CLEAN; khối duyệt nằm ở document-approval.
+ */
+@Component({
+  selector: 'xnk-document-detail-page',
+  imports: [RouterLink, TopbarComponent, StatusTimelineComponent, DocumentApprovalComponent],
+  styles: [
+    LIST_PAGE_STYLES,
+    `
+      .layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: var(--xnk-space-4);
+        max-width: 1080px;
+        margin-bottom: var(--xnk-space-4);
+      }
+      .card {
+        background: var(--xnk-paper);
+        border: 1px solid var(--xnk-rule);
+        border-radius: 8px;
+        padding: var(--xnk-space-4) var(--xnk-space-6);
+      }
+      .card__title {
+        margin: 0 0 var(--xnk-space-3);
+        font-size: var(--xnk-text-md);
+        font-weight: 600;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: max-content minmax(0, 1fr);
+        gap: var(--xnk-space-2) var(--xnk-space-4);
+        margin: 0;
+      }
+      dt {
+        color: var(--xnk-text-muted);
+        font-size: var(--xnk-text-sm);
+      }
+      dd {
+        margin: 0;
+      }
+      .notice {
+        max-width: 1080px;
+        border: 1px solid var(--xnk-status-rejected-fg);
+        background: var(--xnk-status-rejected-bg);
+        border-radius: var(--xnk-radius-sm);
+        padding: var(--xnk-space-3) var(--xnk-space-4);
+        margin-bottom: var(--xnk-space-4);
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .stack {
+        display: flex;
+        flex-direction: column;
+        gap: var(--xnk-space-4);
+      }
+      .error-text {
+        color: var(--xnk-status-rejected-fg);
+        font-size: var(--xnk-text-sm);
+      }
+      @media (max-width: 900px) {
+        .layout {
+          grid-template-columns: 1fr;
+        }
+      }
+    `,
+  ],
+  template: `
+    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Chứng từ', doc()?.no ?? '…']" [status]="statusInfo()">
+      <div xnkActions class="bar">
+        @if (actions().canEdit) {
+          <a class="ghost-btn" [routerLink]="['/chung-tu', id(), 'sua']" i18n>Sửa và tải tệp</a>
+        }
+        @if (actions().canSubmit) {
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>Nộp duyệt</button>
+        }
+      </div>
+    </xnk-topbar>
+
+    @if (loadError()) {
+      <p class="state error" role="alert" i18n>Không tải được chứng từ. Thử lại sau.</p>
+    }
+
+    @if (doc(); as d) {
+      @if (d.rejectReason) {
+        <div class="notice" role="status"><strong i18n>Lý do từ chối gần nhất:</strong> {{ d.rejectReason }}</div>
+      }
+      @if (!actions().canSubmit && (d.status === 'DRAFT' || d.status === 'REJECTED') && files().length > 0 && scanState() !== 'clean') {
+        <div class="notice" role="status" style="border-color: var(--xnk-status-pending-fg); background: var(--xnk-status-pending-bg)" i18n>
+          Chưa nộp được: còn tệp đang quét hoặc nhiễm mã độc. Chỉ nộp khi mọi tệp đã sạch.
+        </div>
+      }
+      @if (actionError(); as message) {
+        <div class="notice" role="alert">{{ message }}</div>
+      }
+
+      <div class="layout">
+        <div class="stack">
+          <section class="card" aria-labelledby="info-title">
+            <h2 class="card__title" id="info-title" i18n>Thông tin</h2>
+            <dl>
+              <dt i18n>Loại</dt>
+              <dd>{{ typeText(d.type) }}</dd>
+              <dt i18n>Đối tác</dt>
+              <dd>{{ partners.name(d.partnerId) }}</dd>
+              <dt i18n>Đơn hàng</dt>
+              <dd class="mono">{{ d.orderId }}</dd>
+              <dt i18n>Lô hàng</dt>
+              <dd class="mono">{{ d.shipmentId ?? '—' }}</dd>
+              <dt i18n>Phiên bản</dt>
+              <dd class="xnk-num">{{ d.currentVersion ?? 1 }}</dd>
+              <dt i18n>Người nộp</dt>
+              <dd>{{ d.submittedBy ?? '—' }}</dd>
+              <dt i18n>Ghi chú</dt>
+              <dd>{{ d.note || '—' }}</dd>
+            </dl>
+          </section>
+
+          <section class="card" aria-labelledby="files-title">
+            <h2 class="card__title" id="files-title" i18n>Tệp đính kèm</h2>
+            <table style="width: 100%; border-collapse: collapse">
+              <thead>
+                <tr>
+                  <th scope="col" style="text-align: left" i18n>Tên tệp</th>
+                  <th scope="col" style="text-align: left" i18n>Quét</th>
+                  <th scope="col" style="text-align: left"><span class="muted" i18n>Tải</span></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (f of files(); track f.id) {
+                  <tr>
+                    <td>{{ f.fileName ?? '—' }} <span class="muted xnk-num">{{ size(f) }}</span></td>
+                    <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + scanTone(f.scanStatus)">{{ scanText(f.scanStatus) }}</span></td>
+                    <td>
+                      @if (f.scanStatus === 'CLEAN') {
+                        <button type="button" class="link" style="background: none; border: 0; cursor: pointer; padding: 0" (click)="download(f)" i18n>Tải về</button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr><td colspan="3" class="state" i18n>Chưa có tệp đính kèm.</td></tr>
+                }
+              </tbody>
+            </table>
+          </section>
+
+          <xnk-document-approval [document]="d" [etag]="etag()" (changed)="reload()" />
+        </div>
+
+        <section class="card" aria-labelledby="timeline-title">
+          <h2 class="card__title" id="timeline-title" i18n>Dòng thời gian</h2>
+          <xnk-status-timeline [events]="timeline()" [current]="d.status" />
+        </section>
+      </div>
+    } @else if (!loadError()) {
+      <p class="state" i18n>Đang tải…</p>
+    }
+  `,
+})
+export class DocumentDetailComponent implements OnInit {
+  /** Có từ route /chung-tu/:id (withComponentInputBinding). */
+  readonly id = input.required<string>();
+
+  private readonly api = inject(LOGISTICS_API);
+  readonly partners = inject(PartnerDirectory);
+  private readonly access = inject(AccessContextStore);
+  private readonly message = inject(NzMessageService);
+
+  readonly doc = signal<DocumentItem | null>(null);
+  readonly etag = signal<string | null>(null);
+  readonly history = signal<StatusHistoryItem[]>([]);
+  readonly loadError = signal(false);
+  readonly busy = signal(false);
+  readonly actionError = signal<string | null>(null);
+
+  readonly actions = computed(() => {
+    const d = this.doc();
+    const user = this.access.user();
+    const actor = { id: user?.id ?? '', permissions: user?.permissions ?? [] };
+    return d
+      ? documentActions(d, actor)
+      : { canEdit: false, canUpload: false, canSubmit: false, canApprove: false, canReject: false, isMaker: false, selfApprovalBlocked: false };
+  });
+
+  readonly files = computed<DocumentFileItem[]>(() => {
+    const d = this.doc();
+    return d ? filesOfCurrentVersion(d.files, d.currentVersion) : [];
+  });
+
+  readonly scanState = computed(() => scanSummary(this.files()));
+
+  readonly statusInfo = computed(() => {
+    const d = this.doc();
+    return d ? { label: documentStatusLabel(d.status), tone: documentStatusTone(d.status) } : null;
+  });
+
+  /** Dòng thời gian: mỗi bước một mục, kèm lý do khi từ chối. */
+  readonly timeline = computed<StatusEvent[]>(() =>
+    this.history().map((h) => {
+      const label = documentStatusLabel(h.toStatus as DocumentStatus);
+      return {
+        status: h.toStatus,
+        label: h.reason ? `${label} · ${h.reason}` : label,
+        at: h.at,
+        actor: h.actorId.slice(0, 8),
+      };
+    }),
+  );
+
+  ngOnInit(): void {
+    this.partners.load();
+    this.reload();
+  }
+
+  reload(): void {
+    this.api.getDocument(this.id()).subscribe({
+      next: ({ value, etag }) => {
+        this.doc.set(value);
+        this.etag.set(etag ?? String(value.version ?? 1));
+        this.loadError.set(false);
+      },
+      error: () => this.loadError.set(true),
+    });
+    this.api.getDocumentHistory(this.id()).subscribe({
+      next: (rows) => this.history.set(rows),
+      error: () => this.history.set([]),
+    });
+  }
+
+  submit(): void {
+    const etag = this.etag();
+    if (!etag) {
+      return;
+    }
+    this.busy.set(true);
+    this.actionError.set(null);
+    this.api.submitDocument(this.id(), etag).subscribe({
+      next: () => {
+        this.busy.set(false);
+        this.message.success($localize`Đã nộp chứng từ.`);
+        this.reload();
+      },
+      error: (err: unknown) => {
+        this.busy.set(false);
+        this.actionError.set(logisticsErrorMessage(err));
+      },
+    });
+  }
+
+  /** Tải tệp: lấy URL ký trước (60 giây) rồi mở. Backend ghi bản ghi ACCESS. */
+  download(file: DocumentFileItem): void {
+    this.api.getDownloadUrl(this.id(), file.id).subscribe({
+      next: (link) => window.open(link.url, '_blank', 'noopener'),
+      error: (err: unknown) => this.actionError.set(logisticsErrorMessage(err)),
+    });
+  }
+
+  typeText(type: DocumentItem['type']): string {
+    return documentTypeLabel(type);
+  }
+
+  scanText(status: DocumentFileItem['scanStatus']): string {
+    return scanStatusLabel(status);
+  }
+
+  scanTone(status: DocumentFileItem['scanStatus']): LogisticsTone {
+    return scanStatusTone(status);
+  }
+
+  size(file: DocumentFileItem): string {
+    return formatFileSize(file.sizeBytes);
+  }
+}

@@ -1,5 +1,521 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <xliff version="2.0" xmlns="urn:oasis:names:tc:xliff:document:2.0" srcLang="en">
   <file id="ngi18n" original="ng.template">
+    <unit id="5819514856795461065">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/auth/partner-forbidden.component.ts:30,31</note>
+      </notes>
+      <segment>
+        <source>You do not have access</source>
+      </segment>
+    </unit>
+    <unit id="6801927228677696674">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/auth/partner-forbidden.component.ts:31,32</note>
+      </notes>
+      <segment>
+        <source>This page is not available for your account. Contact your Vietnam office if you think this is a mistake.</source>
+      </segment>
+    </unit>
+    <unit id="7949529201488904319">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/auth/partner-forbidden.component.ts:32,33</note>
+      </notes>
+      <segment>
+        <source>Back to overview</source>
+      </segment>
+    </unit>
+    <unit id="112043256687195551">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/auth/partner-login-callback.component.ts:43,44</note>
+      </notes>
+      <segment>
+        <source>Sign-in failed</source>
+      </segment>
+    </unit>
+    <unit id="3593831815045380041">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/auth/partner-login-callback.component.ts:44,45</note>
+      </notes>
+      <segment>
+        <source>Your sign-in session is invalid or has expired. Please sign in again.</source>
+      </segment>
+    </unit>
+    <unit id="4991358387795601748">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/auth/partner-login-callback.component.ts:45,46</note>
+      </notes>
+      <segment>
+        <source>Sign in again</source>
+      </segment>
+    </unit>
+    <unit id="1269433879909741193">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/auth/partner-login-callback.component.ts:47,48</note>
+      </notes>
+      <segment>
+        <source>Completing sign-in</source>
+      </segment>
+    </unit>
+    <unit id="8312841402649007072">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/auth/partner-login-callback.component.ts:48,49</note>
+      </notes>
+      <segment>
+        <source>Please wait a moment.</source>
+      </segment>
+    </unit>
+    <unit id="614027880250747579">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-download.component.ts:53</note>
+      </notes>
+      <segment>
+        <source>Preparing…</source>
+      </segment>
+    </unit>
+    <unit id="3099741642167775297">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-download.component.ts:55</note>
+      </notes>
+      <segment>
+        <source>Download</source>
+      </segment>
+    </unit>
+    <unit id="2019436618756799705">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-download.component.ts:63,64</note>
+      </notes>
+      <segment>
+        <source>Not available for download</source>
+      </segment>
+    </unit>
+    <unit id="4126679925833733578">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-download.component.ts:67,68</note>
+      </notes>
+      <segment>
+        <source>Download could not start. Please try again.</source>
+      </segment>
+    </unit>
+    <unit id="4733307402565258070">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:40,41</note>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:59,60</note>
+        <note category="location">projects/fe-doitac/src/app/pages/overview.component.ts:64,65</note>
+      </notes>
+      <segment>
+        <source>Documents</source>
+      </segment>
+    </unit>
+    <unit id="4192860163131118274">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:41,43</note>
+      </notes>
+      <segment>
+        <source>Documents prepared for your orders. You can download files once they are checked.</source>
+      </segment>
+    </unit>
+    <unit id="5611592591303869712">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:44,45</note>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:63,64</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:66,67</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:36,37</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:58,59</note>
+      </notes>
+      <segment>
+        <source>Status</source>
+      </segment>
+    </unit>
+    <unit id="5355345801871981482">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:46,47</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:38,39</note>
+      </notes>
+      <segment>
+        <source>All statuses</source>
+      </segment>
+    </unit>
+    <unit id="993266351286055336">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:54,56</note>
+      </notes>
+      <segment>
+        <source>Documents could not be loaded. Please try again.</source>
+      </segment>
+    </unit>
+    <unit id="2693266881481343096">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:62,63</note>
+      </notes>
+      <segment>
+        <source>Document no.</source>
+      </segment>
+    </unit>
+    <unit id="4116911651502837995">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:64,65</note>
+      </notes>
+      <segment>
+        <source>Files</source>
+      </segment>
+    </unit>
+    <unit id="4889418950119464877">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:79,80</note>
+      </notes>
+      <segment>
+        <source>No files attached.</source>
+      </segment>
+    </unit>
+    <unit id="3937277769741672536">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:86,87</note>
+      </notes>
+      <segment>
+        <source>No documents match this filter.</source>
+      </segment>
+    </unit>
+    <unit id="4452427314943113135">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:94,95</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:84,85</note>
+      </notes>
+      <segment>
+        <source>Previous</source>
+      </segment>
+    </unit>
+    <unit id="3885497195825665706">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/documents/partner-document-list.component.ts:95,96</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:85,86</note>
+      </notes>
+      <segment>
+        <source>Next</source>
+      </segment>
+    </unit>
+    <unit id="5130775542103570505">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:55,57</note>
+      </notes>
+      <segment>
+        <source>Read-only view. Contact your Vietnam office to change an order.</source>
+      </segment>
+    </unit>
+    <unit id="6577895130112588622">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:58,59</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:54,55</note>
+      </notes>
+      <segment>
+        <source>Order no.</source>
+      </segment>
+    </unit>
+    <unit id="2575666423611576469">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:60,61</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:56,57</note>
+      </notes>
+      <segment>
+        <source>Order date</source>
+      </segment>
+    </unit>
+    <unit id="4327471061205783634">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:62,63</note>
+      </notes>
+      <segment>
+        <source>Currency</source>
+      </segment>
+    </unit>
+    <unit id="3448462145758383019">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:64,65</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:57,58</note>
+      </notes>
+      <segment>
+        <source>Total</source>
+      </segment>
+    </unit>
+    <unit id="3845152859531369645">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:71,72</note>
+      </notes>
+      <segment>
+        <source>Lines</source>
+      </segment>
+    </unit>
+    <unit id="4511235385998512563">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:77</note>
+      </notes>
+      <segment>
+        <source>No.</source>
+      </segment>
+    </unit>
+    <unit id="6464349086839819166">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:77,78</note>
+      </notes>
+      <segment>
+        <source>Product code</source>
+      </segment>
+    </unit>
+    <unit id="652434771794270266">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:78,79</note>
+      </notes>
+      <segment>
+        <source>HS code</source>
+      </segment>
+    </unit>
+    <unit id="6762504134540024018">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:79,80</note>
+      </notes>
+      <segment>
+        <source>Quantity</source>
+      </segment>
+    </unit>
+    <unit id="7600627843787263794">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:80,81</note>
+      </notes>
+      <segment>
+        <source>Unit price</source>
+      </segment>
+    </unit>
+    <unit id="4383254795345354130">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:81,82</note>
+      </notes>
+      <segment>
+        <source>Line total</source>
+      </segment>
+    </unit>
+    <unit id="4358605536727963805">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:100,101</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:108,109</note>
+      </notes>
+      <segment>
+        <source>Back to orders</source>
+      </segment>
+    </unit>
+    <unit id="8248299753543249462">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:102,103</note>
+      </notes>
+      <segment>
+        <source>Loading order…</source>
+      </segment>
+    </unit>
+    <unit id="7080600303408366407">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:106,107</note>
+      </notes>
+      <segment>
+        <source>Order not found</source>
+      </segment>
+    </unit>
+    <unit id="7607162878874315978">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-detail.component.ts:107,108</note>
+      </notes>
+      <segment>
+        <source>This order is not in your list.</source>
+      </segment>
+    </unit>
+    <unit id="6575195871133210332">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:32,33</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:51,52</note>
+        <note category="location">projects/fe-doitac/src/app/pages/overview.component.ts:58,59</note>
+      </notes>
+      <segment>
+        <source>Orders</source>
+      </segment>
+    </unit>
+    <unit id="4212200098326726621">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:33,35</note>
+      </notes>
+      <segment>
+        <source>Orders for your company. This list is read-only.</source>
+      </segment>
+    </unit>
+    <unit id="8541378114067723233">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:46,48</note>
+      </notes>
+      <segment>
+        <source>Orders could not be loaded. Please try again.</source>
+      </segment>
+    </unit>
+    <unit id="4328738626502194147">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:55,56</note>
+      </notes>
+      <segment>
+        <source>Direction</source>
+      </segment>
+    </unit>
+    <unit id="7593555694782789615">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:59</note>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:72,73</note>
+      </notes>
+      <segment>
+        <source>Open</source>
+      </segment>
+    </unit>
+    <unit id="202210230223730986">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:76,77</note>
+      </notes>
+      <segment>
+        <source>No orders match this filter.</source>
+      </segment>
+    </unit>
+    <unit id="1071721880474488785">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:96</note>
+      </notes>
+      <segment>
+        <source>Import</source>
+      </segment>
+    </unit>
+    <unit id="7462301153729425254">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/orders/partner-order-list.component.ts:97</note>
+      </notes>
+      <segment>
+        <source>Export</source>
+      </segment>
+    </unit>
+    <unit id="3591044111903071274">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/pages/overview.component.ts:52,53</note>
+      </notes>
+      <segment>
+        <source>Hello<ph id="0" equiv="INTERPOLATION" disp="{{ greetingName() }}"/></source>
+      </segment>
+    </unit>
+    <unit id="3852591795848813121">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/pages/overview.component.ts:53,55</note>
+      </notes>
+      <segment>
+        <source>Review your orders and download approved documents.</source>
+      </segment>
+    </unit>
+    <unit id="8498085683880014203">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/pages/overview.component.ts:59,60</note>
+      </notes>
+      <segment>
+        <source>See the status of orders placed for your company.</source>
+      </segment>
+    </unit>
+    <unit id="8179707136417427212">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/pages/overview.component.ts:65,66</note>
+      </notes>
+      <segment>
+        <source>View documents and download files that have been checked.</source>
+      </segment>
+    </unit>
+    <unit id="4808589666930368915">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:8</note>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:43</note>
+      </notes>
+      <segment>
+        <source>Draft</source>
+      </segment>
+    </unit>
+    <unit id="3027024602363440141">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:10</note>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:45</note>
+      </notes>
+      <segment>
+        <source>Awaiting approval</source>
+      </segment>
+    </unit>
+    <unit id="5906272961955453157">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:12</note>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:47</note>
+      </notes>
+      <segment>
+        <source>Approved</source>
+      </segment>
+    </unit>
+    <unit id="4188654437346976139">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:14</note>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:49</note>
+      </notes>
+      <segment>
+        <source>Rejected</source>
+      </segment>
+    </unit>
+    <unit id="3162780973729942563">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:16</note>
+      </notes>
+      <segment>
+        <source>In fulfilment</source>
+      </segment>
+    </unit>
+    <unit id="1161299114153631702">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:18</note>
+      </notes>
+      <segment>
+        <source>Completed</source>
+      </segment>
+    </unit>
+    <unit id="4043049091728011235">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:20</note>
+      </notes>
+      <segment>
+        <source>Cancelled</source>
+      </segment>
+    </unit>
+    <unit id="1656582688236316071">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:51</note>
+      </notes>
+      <segment>
+        <source>Replaced by newer version</source>
+      </segment>
+    </unit>
+    <unit id="6423210280939340786">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:74</note>
+      </notes>
+      <segment>
+        <source>Ready</source>
+      </segment>
+    </unit>
+    <unit id="6446722200263146829">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:76</note>
+      </notes>
+      <segment>
+        <source>Checking file</source>
+      </segment>
+    </unit>
+    <unit id="3841989706323728259">
+      <notes>
+        <note category="location">projects/fe-doitac/src/app/partner-api/labels.ts:78</note>
+      </notes>
+      <segment>
+        <source>Not available</source>
+      </segment>
+    </unit>
   </file>
 </xliff>

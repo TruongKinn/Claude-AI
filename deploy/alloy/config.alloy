@@ -1,0 +1,82 @@
+// Grafana Alloy: thu log và đẩy vào Loki (research.md R24).
+//
+// Hai nguồn:
+//   1. Log stdout của container trong Docker Compose (discovery.docker).
+//   2. Tệp log của service chạy trực tiếp trên máy host, đặt trong thư mục XNK_LOG_DIR
+//      (gắn vào /var/log/xnk trong container). Logback hiện chỉ ghi console, nên khi chạy
+//      service trên host cần chuyển stdout sang tệp trong thư mục này.
+//
+// Mỗi dòng log là JSON (logback-spring.xml, LogstashEncoder). Pipeline:
+//   - traceId đưa vào structured metadata (trace_id), KHÔNG làm nhãn stream;
+//   - level và service làm nhãn (số giá trị ít, an toàn cho cardinality).
+
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "compose_service"
+  }
+}
+
+loki.source.docker "containers" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.containers.output
+  forward_to = [loki.process.xnk.receiver]
+}
+
+local.file_match "host_services" {
+  path_targets = [
+    {
+      __path__ = "/var/log/xnk/*.log",
+      source   = "host-service",
+    },
+  ]
+}
+
+loki.source.file "host_services" {
+  targets    = local.file_match.host_services.targets
+  forward_to = [loki.process.xnk.receiver]
+}
+
+loki.process "xnk" {
+  // Dòng không phải JSON (ví dụ log khởi động của Docker) vẫn đi qua, chỉ không có trường.
+  stage.json {
+    expressions = {
+      level   = "level",
+      service = "service",
+      traceId = "traceId",
+    }
+  }
+
+  stage.labels {
+    values = {
+      level   = "",
+      service = "",
+    }
+  }
+
+  stage.structured_metadata {
+    values = {
+      trace_id = "traceId",
+    }
+  }
+
+  forward_to = [loki.write.loki.receiver]
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

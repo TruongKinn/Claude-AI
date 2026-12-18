@@ -1,0 +1,302 @@
+# Ma trận quyền XNK (nguồn của test phân quyền, FR-002 đến FR-005).
+# Sinh từ contracts/permissions.md mục 1 đến 3. Khi đổi, sửa permissions.md trước rồi sinh lại.
+# Role QUAN_TRI là đề xuất thêm, chờ xác nhận (proposed: true).
+permissions:
+  - code: user:read
+    group: "Người dùng"
+    implicit: false
+    description: "Xem danh sách và chi tiết người dùng, vai trò, quyền"
+  - code: user:manage
+    group: "Người dùng"
+    implicit: false
+    description: "Tạo, sửa, gán role và phạm vi"
+  - code: partner:read
+    group: "Danh mục"
+    implicit: false
+    description: ""
+  - code: partner:manage
+    group: "Danh mục"
+    implicit: false
+    description: ""
+  - code: product:read
+    group: "Danh mục"
+    implicit: false
+    description: ""
+  - code: product:manage
+    group: "Danh mục"
+    implicit: false
+    description: ""
+  - code: branch:manage
+    group: "Danh mục"
+    implicit: false
+    description: ""
+  - code: tax:read
+    group: "Thuế"
+    implicit: false
+    description: "Biểu thuế có ngày hiệu lực"
+  - code: tax:manage
+    group: "Thuế"
+    implicit: false
+    description: "Biểu thuế có ngày hiệu lực"
+  - code: contract:read
+    group: "Hợp đồng"
+    implicit: false
+    description: ""
+  - code: contract:create
+    group: "Hợp đồng"
+    implicit: false
+    description: ""
+  - code: contract:update
+    group: "Hợp đồng"
+    implicit: false
+    description: ""
+  - code: contract:submit
+    group: "Hợp đồng"
+    implicit: false
+    description: ""
+  - code: contract:approve
+    group: "Hợp đồng"
+    implicit: false
+    description: ""
+  - code: order:read
+    group: "Đơn hàng"
+    implicit: false
+    description: ""
+  - code: order:create
+    group: "Đơn hàng"
+    implicit: false
+    description: ""
+  - code: order:update
+    group: "Đơn hàng"
+    implicit: false
+    description: ""
+  - code: order:submit
+    group: "Đơn hàng"
+    implicit: false
+    description: ""
+  - code: order:approve
+    group: "Đơn hàng"
+    implicit: false
+    description: ""
+  - code: order:import
+    group: "Đơn hàng"
+    implicit: false
+    description: ""
+  - code: document:read
+    group: "Chứng từ"
+    implicit: false
+    description: ""
+  - code: document:create
+    group: "Chứng từ"
+    implicit: false
+    description: ""
+  - code: document:update
+    group: "Chứng từ"
+    implicit: false
+    description: ""
+  - code: document:submit
+    group: "Chứng từ"
+    implicit: false
+    description: ""
+  - code: document:approve
+    group: "Chứng từ"
+    implicit: false
+    description: ""
+  - code: document:download
+    group: "Chứng từ"
+    implicit: false
+    description: ""
+  - code: shipment:read
+    group: "Lô hàng"
+    implicit: false
+    description: ""
+  - code: shipment:manage
+    group: "Lô hàng"
+    implicit: false
+    description: ""
+  - code: warehouse:read
+    group: "Kho"
+    implicit: false
+    description: ""
+  - code: stock:read
+    group: "Kho"
+    implicit: false
+    description: ""
+  - code: stock:move
+    group: "Kho"
+    implicit: false
+    description: ""
+  - code: finance:view
+    group: "Tài chính"
+    implicit: false
+    description: ""
+  - code: payment:record
+    group: "Tài chính"
+    implicit: false
+    description: ""
+  - code: rate:manage
+    group: "Tài chính"
+    implicit: false
+    description: ""
+  - code: finance:revalue
+    group: "Tài chính"
+    implicit: false
+    description: ""
+  - code: audit:view
+    group: "Kiểm toán"
+    implicit: false
+    description: "Xem nhật ký thay đổi và truy cập"
+  - code: report:view
+    group: "Báo cáo"
+    implicit: false
+    description: ""
+  - code: report:export
+    group: "Báo cáo"
+    implicit: false
+    description: ""
+  - code: notification:read
+    group: "Thông báo"
+    implicit: true
+    description: "Của chính mình; mặc định mọi người dùng đã đăng nhập"
+roles:
+  - code: GIAM_DOC_XNK
+    realm: INTERNAL
+    proposed: false
+    description: "Giám đốc XNK: duyệt hợp đồng vượt ngưỡng, xem toàn bộ trong phạm vi"
+    permissions:
+      - user:read
+      - partner:read
+      - product:read
+      - tax:read
+      - contract:read
+      - contract:approve
+      - order:read
+      - order:approve
+      - document:read
+      - document:approve
+      - document:download
+      - shipment:read
+      - warehouse:read
+      - stock:read
+      - finance:view
+      - audit:view
+      - report:view
+      - report:export
+  - code: NV_KINH_DOANH
+    realm: INTERNAL
+    proposed: false
+    description: "Lập hợp đồng và đơn hàng"
+    permissions:
+      - partner:read
+      - product:read
+      - tax:read
+      - contract:read
+      - contract:create
+      - contract:update
+      - contract:submit
+      - order:read
+      - order:create
+      - order:update
+      - order:submit
+      - order:import
+      - document:read
+      - document:download
+      - shipment:read
+      - report:view
+  - code: NV_CHUNG_TU
+    realm: INTERNAL
+    proposed: false
+    description: "Lập và nộp chứng từ"
+    permissions:
+      - partner:read
+      - product:read
+      - contract:read
+      - order:read
+      - document:read
+      - document:create
+      - document:update
+      - document:submit
+      - document:download
+      - shipment:read
+      - report:view
+  - code: LOGISTICS
+    realm: INTERNAL
+    proposed: false
+    description: "Quản lý lô hàng"
+    permissions:
+      - partner:read
+      - product:read
+      - order:read
+      - document:read
+      - document:approve
+      - document:download
+      - shipment:read
+      - shipment:manage
+      - warehouse:read
+      - stock:read
+      - report:view
+  - code: THU_KHO
+    realm: INTERNAL
+    proposed: false
+    description: "Nhập, xuất kho của chi nhánh"
+    permissions:
+      - product:read
+      - order:read
+      - shipment:read
+      - warehouse:read
+      - stock:read
+      - stock:move
+      - report:view
+  - code: KE_TOAN
+    realm: INTERNAL
+    proposed: false
+    description: "Công nợ, thanh toán, tỷ giá, thuế"
+    permissions:
+      - partner:read
+      - product:read
+      - tax:read
+      - contract:read
+      - order:read
+      - document:read
+      - document:download
+      - shipment:read
+      - stock:read
+      - finance:view
+      - payment:record
+      - rate:manage
+      - finance:revalue
+      - report:view
+      - report:export
+  - code: HAI_QUAN_XEM
+    realm: INTERNAL
+    proposed: false
+    description: "Chỉ xem chứng từ và lô hàng"
+    permissions:
+      - partner:read
+      - product:read
+      - document:read
+      - document:download
+      - shipment:read
+  - code: QUAN_TRI
+    realm: INTERNAL
+    proposed: true
+    description: "**Vai trò đề xuất thêm**: quản trị người dùng, danh mục, biểu thuế. Thiết kế chưa liệt kê vai trò này; cần để có nơi gán `user:manage`. Chờ bạn xác nhận"
+    permissions:
+      - user:read
+      - user:manage
+      - partner:read
+      - partner:manage
+      - product:read
+      - product:manage
+      - branch:manage
+      - tax:read
+      - tax:manage
+      - audit:view
+  - code: DOI_TAC
+    realm: PARTNER
+    proposed: false
+    description: "Đối tác bên ngoài: chỉ xem đơn và chứng từ của mình"
+    permissions:
+      - order:read
+      - document:read
+      - document:download

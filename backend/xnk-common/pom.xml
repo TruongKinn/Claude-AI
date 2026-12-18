@@ -199,6 +199,19 @@
 
   <build>
     <plugins>
+      <!-- Đóng gói test-jar để master-service và các service khác dùng lại ma trận quyền và hạ tầng test (R27). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-jar-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>test-jar</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
       <!-- Test tích hợp (*IT) chạy ở giai đoạn verify. Parent chỉ khai báo plugin mà không gắn execution. -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>

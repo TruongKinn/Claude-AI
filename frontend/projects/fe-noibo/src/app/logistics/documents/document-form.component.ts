@@ -1,0 +1,428 @@
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { TRADE_API } from '../../trade/trade.api';
+import type { OrderItem } from '../../trade/models';
+import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
+import { LOGISTICS_API } from '../logistics.api';
+import type { DocumentFileItem, DocumentItem, DocumentType, ShipmentItem, DocumentWriteBody } from '../logistics.models';
+import { checkUploadFile, documentActions, filesOfCurrentVersion, formatFileSize, isEditableStatus } from './document.logic';
+import {
+  documentStatusLabel,
+  documentStatusTone,
+  documentTypeLabel,
+  logisticsErrorMessage,
+  scanStatusLabel,
+  scanStatusTone,
+  type LogisticsTone,
+} from '../logistics-labels';
+import { PartnerDirectory } from '../../shared/partner-directory';
+
+const DOCUMENT_TYPES: readonly DocumentType[] = [
+  'COMMERCIAL_INVOICE',
+  'PACKING_LIST',
+  'BILL_OF_LADING',
+  'AIR_WAYBILL',
+  'CERTIFICATE_OF_ORIGIN',
+  'CUSTOMS_DECLARATION',
+];
+
+/**
+ * Lập chứng từ (document:create) và sửa chứng từ nháp hoặc bị từ chối (document:update).
+ * Tạo xong chuyển sang sửa để tải tệp. Tệp hiển thị trạng thái quét; nộp chỉ khi mọi tệp CLEAN (ở trang chi tiết).
+ */
+@Component({
+  selector: 'xnk-document-form-page',
+  imports: [ReactiveFormsModule, RouterLink, TopbarComponent],
+  styles: [
+    LIST_PAGE_STYLES,
+    `
+      .card {
+        background: var(--xnk-paper);
+        border: 1px solid var(--xnk-rule);
+        border-radius: 8px;
+        padding: var(--xnk-space-4) var(--xnk-space-6);
+        max-width: 880px;
+        margin-bottom: var(--xnk-space-4);
+      }
+      .card__title {
+        margin: 0 0 var(--xnk-space-3);
+        font-size: var(--xnk-text-md);
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--xnk-space-3) var(--xnk-space-4);
+      }
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: var(--xnk-text-sm);
+        color: var(--xnk-text-muted);
+      }
+      .field {
+        font: inherit;
+        font-size: var(--xnk-text-base);
+        padding: 6px 10px;
+        border: 1px solid var(--xnk-rule);
+        border-radius: 6px;
+        background: var(--xnk-paper);
+        color: var(--xnk-text);
+      }
+      .wide {
+        grid-column: 1 / -1;
+      }
+      .bar {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        margin-top: var(--xnk-space-3);
+      }
+      .error-text {
+        color: var(--xnk-status-rejected-fg);
+        font-size: var(--xnk-text-sm);
+      }
+      .notice {
+        border: 1px solid var(--xnk-status-pending-fg);
+        background: var(--xnk-status-pending-bg);
+        border-radius: var(--xnk-radius-sm);
+        padding: var(--xnk-space-3) var(--xnk-space-4);
+        margin-bottom: var(--xnk-space-4);
+        max-width: 880px;
+      }
+      .xnk-status {
+        display: inline-block;
+      }
+    `,
+  ],
+  template: `
+    <xnk-topbar
+      [breadcrumb]="['Nghiệp vụ', 'Chứng từ', isEdit() ? (doc()?.no ?? '…') : 'Chứng từ mới']"
+      [status]="statusInfo()"
+    >
+      <div xnkActions class="bar">
+        <a class="ghost-btn" routerLink="/chung-tu" i18n>Quay lại danh sách</a>
+      </div>
+    </xnk-topbar>
+
+    <h1 class="page-title">{{ isEdit() ? titleEdit : titleNew }}</h1>
+    <p class="sub" i18n>Chọn loại chứng từ và đơn hàng đã duyệt. Tệp đính kèm được quét trước khi nộp.</p>
+
+    @if (loadError()) {
+      <p class="state error" role="alert" i18n>Không tải được chứng từ. Thử lại sau.</p>
+    }
+
+    @if (isEdit() && doc(); as d) {
+      @if (!editable()) {
+        <div class="notice" role="status" i18n>Chứng từ này không sửa được ở trạng thái hiện tại. Chỉ sửa khi nháp hoặc bị từ chối.</div>
+      }
+      @if (d.rejectReason) {
+        <div class="notice" role="status"><strong i18n>Lý do từ chối gần nhất:</strong> {{ d.rejectReason }}</div>
+      }
+    }
+
+    <section class="card" aria-labelledby="fields-title">
+      <h2 class="card__title" id="fields-title" i18n>Thông tin chứng từ</h2>
+      <form [formGroup]="form" (ngSubmit)="save()" class="grid">
+        <label>
+          <span i18n>Loại chứng từ</span>
+          <select class="field" formControlName="type" aria-required="true">
+            @for (t of types; track t) {
+              <option [value]="t">{{ typeText(t) }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span i18n>Đơn hàng đã duyệt</span>
+          <select class="field" formControlName="orderId" aria-required="true">
+            <option value="" i18n>Chọn đơn hàng</option>
+            @for (o of orders(); track o.id) {
+              <option [value]="o.id">{{ o.no }} · {{ partners.name(o.partnerId) }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          <span i18n>Lô hàng (không bắt buộc)</span>
+          <select class="field" formControlName="shipmentId">
+            <option value="" i18n>Không gắn lô hàng</option>
+            @for (s of shipmentsForOrder(); track s.id) {
+              <option [value]="s.id">{{ s.no }}</option>
+            }
+          </select>
+        </label>
+        <label class="wide">
+          <span i18n>Ghi chú</span>
+          <textarea class="field" formControlName="note" rows="2" maxlength="1000"></textarea>
+        </label>
+
+        @if (formError()) {
+          <p class="error-text wide" role="alert">{{ formError() }}</p>
+        }
+
+        <div class="wide bar">
+          <button type="submit" class="primary-btn" [disabled]="busy() || !canSave()" i18n>
+            {{ isEdit() ? 'Lưu thay đổi' : 'Tạo chứng từ nháp' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    @if (isEdit()) {
+      <section class="card" aria-labelledby="files-title">
+        <h2 class="card__title" id="files-title" i18n>Tệp đính kèm</h2>
+        <p class="sub" i18n>PDF, XLSX hoặc ảnh, tối đa 20 MB. Tệp đang quét không nộp được cho đến khi sạch.</p>
+
+        <div class="bar" style="justify-content: flex-start; margin-bottom: 12px">
+          <input
+            type="file"
+            accept=".pdf,.xlsx,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+            aria-label="Chọn tệp đính kèm"
+            [disabled]="!editable() || busy()"
+            (change)="onFileChosen($event)"
+          />
+          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="reload()" i18n>Làm mới trạng thái quét</button>
+        </div>
+
+        @if (uploadError(); as message) {
+          <p class="error-text" role="alert">{{ message }}</p>
+        }
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col" i18n>Tên tệp</th>
+                <th scope="col" i18n>Cỡ</th>
+                <th scope="col" i18n>Phiên bản</th>
+                <th scope="col" i18n>Quét</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (f of currentFiles(); track f.id) {
+                <tr>
+                  <td>{{ f.fileName ?? '—' }}</td>
+                  <td class="xnk-num">{{ size(f) }}</td>
+                  <td class="xnk-num">{{ f.version ?? 1 }}</td>
+                  <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + scanTone(f.scanStatus)">{{ scanText(f.scanStatus) }}</span></td>
+                </tr>
+              } @empty {
+                <tr><td colspan="4" class="state" i18n>Chưa có tệp đính kèm.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+  `,
+})
+export class DocumentFormComponent implements OnInit {
+  /** Có khi sửa (/chung-tu/:id/sua); không có khi lập mới. */
+  readonly id = input<string>();
+
+  private readonly api = inject(LOGISTICS_API);
+  private readonly trade = inject(TRADE_API);
+  readonly partners = inject(PartnerDirectory);
+  private readonly access = inject(AccessContextStore);
+  private readonly router = inject(Router);
+  private readonly message = inject(NzMessageService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly titleNew = $localize`Lập chứng từ`;
+  readonly titleEdit = $localize`Sửa chứng từ`;
+  readonly types = DOCUMENT_TYPES;
+
+  /** Khóa idempotency cho lần tạo; giữ nguyên khi thử lại (api-conventions). */
+  private readonly createKey = crypto.randomUUID();
+
+  readonly doc = signal<DocumentItem | null>(null);
+  private etag: string | null = null;
+  readonly loadError = signal(false);
+  readonly busy = signal(false);
+  readonly formError = signal<string | null>(null);
+  readonly uploadError = signal<string | null>(null);
+  readonly orders = signal<OrderItem[]>([]);
+  readonly shipments = signal<ShipmentItem[]>([]);
+
+  readonly form = new FormGroup({
+    type: new FormControl<DocumentType>('COMMERCIAL_INVOICE', { nonNullable: true, validators: [Validators.required] }),
+    orderId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    shipmentId: new FormControl('', { nonNullable: true }),
+    note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
+  });
+
+  readonly isEdit = computed(() => this.id() !== undefined);
+
+  readonly editable = computed(() => {
+    const d = this.doc();
+    if (!this.isEdit()) {
+      return true;
+    }
+    if (d === null) {
+      return false;
+    }
+    const user = this.access.user();
+    return documentActions(d, { id: user?.id ?? '', permissions: user?.permissions ?? [] }).canEdit;
+  });
+
+  readonly canSave = computed(() => this.editable() && this.form.valid);
+
+  readonly currentFiles = computed<DocumentFileItem[]>(() => {
+    const d = this.doc();
+    return d ? filesOfCurrentVersion(d.files, d.currentVersion) : [];
+  });
+
+  readonly statusInfo = computed(() => {
+    const d = this.doc();
+    return d ? { label: documentStatusLabel(d.status), tone: documentStatusTone(d.status) } : null;
+  });
+
+  readonly shipmentsForOrder = computed(() => {
+    const orderId = this.form.controls.orderId.value;
+    return this.shipments().filter((s) => s.orderId === orderId);
+  });
+
+  ngOnInit(): void {
+    this.partners.load();
+    this.trade.listOrders({ status: 'APPROVED', limit: 100 }).subscribe({
+      next: (page) => this.orders.set(page.items),
+      error: () => this.orders.set([]),
+    });
+    this.api.listShipments({ limit: 100 }).subscribe({
+      next: (page) => this.shipments.set(page.items),
+      error: () => this.shipments.set([]),
+    });
+    if (this.isEdit()) {
+      this.reload(true);
+    }
+  }
+
+  typeText(type: DocumentType): string {
+    return documentTypeLabel(type);
+  }
+
+  scanText(status: DocumentFileItem['scanStatus']): string {
+    return scanStatusLabel(status);
+  }
+
+  scanTone(status: DocumentFileItem['scanStatus']): LogisticsTone {
+    return scanStatusTone(status);
+  }
+
+  size(file: DocumentFileItem): string {
+    return formatFileSize(file.sizeBytes);
+  }
+
+  /** Tải lại chứng từ (kèm ETag mới) để cập nhật trạng thái quét và phiên bản. */
+  reload(patchForm = false): void {
+    const id = this.id();
+    if (!id) {
+      return;
+    }
+    this.api.getDocument(id).subscribe({
+      next: ({ value, etag }) => {
+        this.doc.set(value);
+        this.etag = etag ?? String(value.version ?? 1);
+        this.loadError.set(false);
+        if (patchForm) {
+          this.form.patchValue({
+            type: value.type,
+            orderId: value.orderId,
+            shipmentId: value.shipmentId ?? '',
+            note: value.note ?? '',
+          });
+          if (!isEditableStatus(value.status)) {
+            this.form.disable();
+          }
+        }
+      },
+      error: () => this.loadError.set(true),
+    });
+  }
+
+  save(): void {
+    if (!this.canSave()) {
+      return;
+    }
+    const raw = this.form.getRawValue();
+    const body: DocumentWriteBody = {
+      type: raw.type,
+      orderId: raw.orderId,
+      shipmentId: raw.shipmentId === '' ? null : raw.shipmentId,
+      note: raw.note.trim(),
+    };
+    this.busy.set(true);
+    this.formError.set(null);
+    if (!this.isEdit()) {
+      this.api
+        .createDocument(body, this.createKey)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (created) => {
+            this.busy.set(false);
+            this.message.success($localize`Đã tạo chứng từ nháp. Tải tệp đính kèm rồi nộp.`);
+            void this.router.navigate(['/chung-tu', created.id, 'sua'], { replaceUrl: true });
+          },
+          error: (err: unknown) => this.fail(err),
+        });
+      return;
+    }
+    this.api
+      .updateDocument(this.id() as string, this.etag ?? '0', body)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.message.success($localize`Đã lưu chứng từ.`);
+          this.reload();
+        },
+        error: (err: unknown) => this.fail(err),
+      });
+  }
+
+  onFileChosen(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) {
+      return;
+    }
+    const check = checkUploadFile(file);
+    if (check !== null) {
+      this.uploadError.set(
+        check === 'TOO_LARGE'
+          ? $localize`Tệp vượt quá 20 MB.`
+          : check === 'EMPTY'
+            ? $localize`Tệp rỗng.`
+            : $localize`Loại tệp không được phép. Chỉ nhận PDF, XLSX và ảnh.`,
+      );
+      return;
+    }
+    this.uploadError.set(null);
+    this.busy.set(true);
+    this.api
+      .uploadDocumentFile(this.id() as string, file)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.message.success($localize`Đã nhận tệp. Đang quét.`);
+          this.reload();
+        },
+        error: (err: unknown) => {
+          this.busy.set(false);
+          this.uploadError.set(logisticsErrorMessage(err));
+        },
+      });
+  }
+
+  private fail(err: unknown): void {
+    this.busy.set(false);
+    this.formError.set(logisticsErrorMessage(err));
+  }
+}

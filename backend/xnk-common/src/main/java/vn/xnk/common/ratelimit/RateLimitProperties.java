@@ -17,7 +17,8 @@ public record RateLimitProperties(@DefaultValue("true") boolean enabled, List<Ru
      * @param pathPattern mẫu đường dẫn kiểu Ant, ví dụ {@code /api/**}
      * @param capacity    số yêu cầu tối đa trong một cửa sổ
      * @param window      độ dài cửa sổ, làm đầy lại liên tục theo tỷ lệ
-     * @param key         định danh đếm: theo người dùng (USER) hoặc theo IP
+     * @param key         định danh đếm: theo người dùng (USER), theo IP, hoặc theo đối tác (PARTNER, chỉ áp cho tài
+     *                    khoản cổng và chạy thêm bên cạnh nhóm thường)
      */
     public record Rule(String name, String pathPattern, int capacity, Duration window, KeyType key) {
 
@@ -28,6 +29,7 @@ public record RateLimitProperties(@DefaultValue("true") boolean enabled, List<Ru
 
     public enum KeyType {
         USER,
-        IP
+        IP,
+        PARTNER
     }
 }

@@ -1,0 +1,28 @@
+openapi: 3.1.0
+info:
+  title: sample-authz
+  version: 1.0.0
+paths:
+  /api/trade/v1/orders:
+    get:
+      operationId: listOrders
+      x-required-permission: order:read
+      x-scope: [BRANCH, PARTNER]
+  /api/trade/v1/orders/{id}:
+    get:
+      operationId: getOrder
+      x-required-permission: order:read
+      x-scope: [BRANCH, PARTNER]
+  /api/logistics/v1/documents/{id}/approve:
+    post:
+      operationId: approveDocument
+      x-required-permission: document:approve
+      x-rule: SELF_APPROVAL_FORBIDDEN
+  /api/master/v1/roles:
+    get:
+      operationId: listRoles
+      x-required-permission: user:read
+  /api/master/v1/me:
+    get:
+      operationId: me
+      x-required-permission: null

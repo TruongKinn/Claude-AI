@@ -1,119 +1,80 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { NzStepsModule } from 'ng-zorro-antd/steps';
-import { TopbarComponent } from 'shared-ui';
-import { DocumentsTableComponent } from './documents-table.component';
-import { PARTNER_DOCUMENTS, PARTNER_NAME } from './partner-data';
+import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { PARTNER_PERMISSIONS } from '../access/partner-access';
 
+/** Tổng quan cổng đối tác: lời chào và lối vào các mục được phép. Không có số liệu nội bộ. */
 @Component({
   selector: 'xnk-partner-overview',
-  imports: [RouterLink, NzStepsModule, TopbarComponent, DocumentsTableComponent],
+  imports: [RouterLink, TopbarComponent],
   styles: `
-    .overview {
-      display: grid;
-      gap: var(--xnk-space-4);
+    :host {
+      display: block;
     }
-    .subline {
-      margin: var(--xnk-space-1) 0 0;
+    .title {
+      margin: 0;
+      font-size: var(--xnk-text-lg);
+      font-weight: 600;
+    }
+    .sub {
+      margin: var(--xnk-space-1) 0 var(--xnk-space-4);
       color: var(--xnk-text-muted);
     }
-    .kpis {
+    .cards {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: var(--xnk-space-4);
     }
-    .kpi {
-      padding: var(--xnk-space-4) var(--xnk-space-5);
+    .card {
+      display: block;
+      padding: var(--xnk-space-5);
+      background: #ffffff;
+      border: 1px solid var(--xnk-rule);
+      border-radius: 8px;
+      color: var(--xnk-text);
+      text-decoration: none;
     }
-    .kpi__label {
+    .card:hover {
+      background: var(--xnk-hover);
+    }
+    .card__title {
+      font-weight: 600;
+      margin-bottom: var(--xnk-space-1);
+    }
+    .card__text {
       color: var(--xnk-text-muted);
       font-size: var(--xnk-text-sm);
-    }
-    .kpi__value {
-      margin-top: var(--xnk-space-1);
-      font-size: var(--xnk-text-xl, 28px);
-      font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .kpi--attention .kpi__value {
-      color: var(--xnk-status-pending-fg);
-    }
-    .card-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: var(--xnk-space-4) var(--xnk-space-5);
-      border-bottom: 1px solid var(--xnk-rule);
-    }
-    .card-title {
-      margin: 0;
-      font-size: var(--xnk-text-md);
-      font-weight: 600;
-    }
-    .card-body {
-      padding: var(--xnk-space-4) var(--xnk-space-5);
-    }
-    .card-body--flush {
-      padding: 0;
-    }
-    @media (max-width: 900px) {
-      .kpis {
-        grid-template-columns: minmax(0, 1fr);
-      }
     }
   `,
   template: `
     <xnk-topbar [breadcrumb]="['Overview']" />
 
-    <section class="overview">
-      <header>
-        <h1 class="xnk-page-title">Hello, {{ partnerName }}</h1>
-        <p class="subline">One document is waiting for your review.</p>
-      </header>
+    <h1 class="title" i18n>Hello{{ greetingName() }}</h1>
+    <p class="sub" i18n>Review your orders and download approved documents.</p>
 
-      <div class="kpis">
-        <div class="xnk-card kpi kpi--attention">
-          <div class="kpi__label">Documents awaiting review</div>
-          <div class="kpi__value">1</div>
-        </div>
-        <div class="xnk-card kpi">
-          <div class="kpi__label">Shipments in transit</div>
-          <div class="kpi__value">3</div>
-        </div>
-        <div class="xnk-card kpi">
-          <div class="kpi__label">Open balance</div>
-          <div class="kpi__value">USD 12,480.00</div>
-        </div>
-      </div>
-
-      <section class="xnk-card" aria-labelledby="flow-title">
-        <div class="card-body">
-          <h2 id="flow-title" class="card-title">Your document flow</h2>
-          <div style="margin-top: var(--xnk-space-4)">
-            <nz-steps [nzCurrent]="1" nzSize="small">
-              <nz-step nzTitle="Created" />
-              <nz-step nzTitle="Submitted" />
-              <nz-step nzTitle="Approved" />
-              <nz-step nzTitle="Completed" />
-            </nz-steps>
-          </div>
-        </div>
-      </section>
-
-      <section class="xnk-card" aria-labelledby="recent-title">
-        <div class="card-head">
-          <h2 id="recent-title" class="card-title">Recent documents</h2>
-          <a routerLink="/documents">View all</a>
-        </div>
-        <div class="card-body card-body--flush">
-          <xnk-partner-documents-table caption="Recent documents" [documents]="recent" />
-        </div>
-      </section>
-    </section>
+    <div class="cards">
+      @if (canReadOrders()) {
+        <a class="card" routerLink="/orders">
+          <div class="card__title" i18n>Orders</div>
+          <div class="card__text" i18n>See the status of orders placed for your company.</div>
+        </a>
+      }
+      @if (canReadDocuments()) {
+        <a class="card" routerLink="/documents">
+          <div class="card__title" i18n>Documents</div>
+          <div class="card__text" i18n>View documents and download files that have been checked.</div>
+        </a>
+      }
+    </div>
   `,
 })
 export class OverviewComponent {
-  readonly partnerName = PARTNER_NAME;
-  readonly recent = PARTNER_DOCUMENTS.slice(0, 3);
+  private readonly store = inject(AccessContextStore);
+
+  readonly greetingName = computed(() => {
+    const name = this.store.user()?.fullName;
+    return name ? `, ${name}` : '';
+  });
+  readonly canReadOrders = computed(() => this.store.hasPermission(PARTNER_PERMISSIONS.orderRead));
+  readonly canReadDocuments = computed(() => this.store.hasPermission(PARTNER_PERMISSIONS.documentRead));
 }

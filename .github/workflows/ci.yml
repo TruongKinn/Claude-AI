@@ -83,6 +83,12 @@ jobs:
         working-directory: frontend
         run: npm run lint --if-present
 
+      # FR-036: mọi khóa dịch phải có cả vi và en cho fe-noibo và fe-doitac.
+      - name: Kiểm tra khóa i18n (vi và en)
+        if: steps.detect.outputs.present == 'true'
+        working-directory: frontend
+        run: node scripts/check-i18n.mjs
+
       - name: Test
         if: steps.detect.outputs.present == 'true'
         working-directory: frontend

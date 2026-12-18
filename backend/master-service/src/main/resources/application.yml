@@ -8,6 +8,8 @@ server:
   shutdown: graceful
 
 spring:
+  config:
+    import: classpath:rate-limits.yml
   application:
     name: master-service
 
@@ -27,7 +29,8 @@ spring:
     default-schema: master
     # db/common: bảng hạ tầng từ xnk-common (outbox_event, processed_event, idempotency_key, shedlock)
     # db/migration: migration riêng của master-service (V1__identity.sql, V2__catalog.sql, ...)
-    locations: classpath:db/common,classpath:db/migration
+    # db/seed: dữ liệu tham chiếu idempotent (V100 quyền và role) chạy ở mọi môi trường; dữ liệu mẫu nằm ở profile seed
+    locations: classpath:db/common,classpath:db/migration,classpath:db/seed
 
   jpa:
     open-in-view: false
@@ -57,16 +60,28 @@ spring:
       password: ${REDIS_PASSWORD:}
 
 # R6: hai realm, backend là resource server nhiều issuer, chọn theo claim iss của JWT.
-# Spring Boot chỉ có một issuer-uri, nên danh sách issuer nằm ở khóa xnk.security.issuers.
+# XnkSecurityProperties nhận danh sách issuer (issuer-uri và jwk-set-uri).
 xnk:
   security:
+    master-base-url: http://localhost:${SERVER_PORT:8081}
     issuers:
-      internal:
-        realm: xnk-internal
-        issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
-      partner:
-        realm: xnk-partner
-        issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+        jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
+      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+        jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
+  # Idempotency-Key bắt buộc cho các POST tạo mới (api-conventions mục 5).
+  idempotency:
+    required-paths: /api/master/v1/users,/api/master/v1/branches,/api/master/v1/partners,/api/master/v1/products,/api/master/v1/tax-rates
+  master:
+    # azp của các service được gọi /internal/users/{sub}/access-context (client credentials).
+    internal-clients: ${MASTER_INTERNAL_CLIENTS:trade-service,logistics-service,finance-service,platform-service}
+    # AES-256 base64 cho cột mã hóa của đối tác (FR-032). Không có giá trị mặc định.
+    partner-encryption-key: ${PARTNER_ENCRYPTION_KEY}
+    keycloak:
+      base-url: ${KEYCLOAK_BASE_URL:http://localhost:8080}
+      admin-client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:xnk-master-admin}
+      # Không có giá trị mặc định (secret).
+      admin-client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET}
 
 management:
   endpoints:

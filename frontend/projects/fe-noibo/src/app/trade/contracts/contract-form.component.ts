@@ -1,0 +1,374 @@
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { firstValueFrom, catchError, map, merge, of } from 'rxjs';
+import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { WorkingBranchStore } from '../../branch/working-branch.store';
+import { MASTER_DATA_API } from '../../master-data/master-data.api';
+import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
+import { TRADE_API } from '../trade.api';
+import { INCOTERMS } from '../models';
+import type { ApprovalThreshold, ContractWriteBody, Direction, Incoterm } from '../models';
+import { directorCheck, parseDecimal, todayInVietnam } from '../trade.logic';
+import { formatMoney, tradeErrorMessage } from '../trade-labels';
+
+/** Giá trị phải là số dương, tối đa 4 chữ số thập phân. */
+function positiveDecimal(control: AbstractControl): ValidationErrors | null {
+  const value = parseDecimal(control.value as string);
+  if (value === null) {
+    return { decimal: true };
+  }
+  return value > 0n ? null : { positive: true };
+}
+
+/** Hiệu lực đến không được trước hiệu lực từ. */
+function validityOrder(group: AbstractControl): ValidationErrors | null {
+  const from = group.get('validFrom')?.value as string;
+  const to = group.get('validTo')?.value as string;
+  return from && to && to < from ? { validityOrder: true } : null;
+}
+
+/**
+ * Tạo hợp đồng (/hop-dong/moi) hoặc sửa hợp đồng DRAFT, APPROVED (/hop-dong/:id/sua).
+ * Cảnh báo ngưỡng chỉ là ước tính trên giao diện; ngưỡng áp dụng thật là ngưỡng tại thời điểm nộp (backend).
+ */
+@Component({
+  selector: 'xnk-contract-form-page',
+  imports: [ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, NzSelectModule],
+  styles: [
+    LIST_PAGE_STYLES,
+    `
+      .card {
+        max-width: 720px;
+        background: var(--xnk-paper);
+        border: 1px solid var(--xnk-rule);
+        border-radius: 8px;
+        padding: var(--xnk-space-6);
+        margin-bottom: var(--xnk-space-4);
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0 var(--xnk-space-4);
+      }
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin-bottom: var(--xnk-space-4);
+      }
+      .field > span {
+        font-size: var(--xnk-text-sm);
+        font-weight: 500;
+      }
+      .hint,
+      .error-text {
+        font-size: var(--xnk-text-xs);
+      }
+      .hint {
+        color: var(--xnk-text-muted);
+      }
+      .error-text {
+        color: var(--xnk-status-rejected-fg);
+      }
+      .notice {
+        max-width: 720px;
+        border: 1px solid var(--xnk-status-pending-fg);
+        background: var(--xnk-status-pending-bg);
+        color: var(--xnk-text);
+        border-radius: var(--xnk-radius-sm);
+        padding: var(--xnk-space-3) var(--xnk-space-4);
+        margin-bottom: var(--xnk-space-4);
+      }
+      .actions {
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+        max-width: 720px;
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    `,
+  ],
+  template: `
+    <xnk-topbar [breadcrumb]="breadcrumb()" />
+
+    <h1 class="page-title">{{ isEdit() ? editTitle : newTitle }}</h1>
+
+    @if (loadError()) {
+      <p class="state error" role="alert" i18n>Không tải được hợp đồng. Thử lại sau.</p>
+    }
+
+    @if (!loading() && !loadError()) {
+      @if (readOnly()) {
+        <p class="notice" role="status" i18n>Hợp đồng ở trạng thái này không sửa được.</p>
+      }
+
+      @if (director().required) {
+        <div class="notice" role="status">
+          <strong i18n>Hợp đồng này cần Giám đốc XNK duyệt.</strong>
+          <span i18n>Giá trị đạt hoặc vượt ngưỡng hiện hành:</span>
+          <span class="xnk-num">{{ thresholdText() }}</span>
+          <span class="hint" style="display: block" i18n>Hệ thống xác định lại ngưỡng khi bạn nộp duyệt.</span>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
+        <div class="grid">
+          <label class="field">
+            <span i18n>Đối tác</span>
+            <nz-select formControlName="partnerId" [nzOptions]="partnerOptions()" nzShowSearch aria-label="Đối tác" />
+            @if (form.controls.partnerId.touched && form.controls.partnerId.invalid) {
+              <small class="error-text" role="alert" i18n>Chọn đối tác.</small>
+            }
+          </label>
+
+          <label class="field">
+            <span i18n>Chi nhánh</span>
+            <nz-select formControlName="branchId" [nzOptions]="branchOptions()" aria-label="Chi nhánh" />
+            @if (form.controls.branchId.touched && form.controls.branchId.invalid) {
+              <small class="error-text" role="alert" i18n>Chọn chi nhánh.</small>
+            }
+          </label>
+
+          <label class="field">
+            <span i18n>Hướng</span>
+            <nz-select formControlName="direction" [nzOptions]="directionOptions" aria-label="Hướng" />
+          </label>
+
+          <label class="field">
+            <span i18n>Incoterms</span>
+            <nz-select formControlName="incoterm" [nzOptions]="incotermOptions" aria-label="Incoterms" />
+          </label>
+
+          <label class="field">
+            <span i18n>Địa điểm Incoterms</span>
+            <input nz-input formControlName="incotermPlace" maxlength="200" />
+          </label>
+
+          <label class="field">
+            <span i18n>Đồng tiền</span>
+            <nz-select formControlName="currency" [nzOptions]="currencyOptions()" aria-label="Đồng tiền" />
+            @if (form.controls.currency.touched && form.controls.currency.invalid) {
+              <small class="error-text" role="alert" i18n>Chọn đồng tiền.</small>
+            }
+          </label>
+
+          <label class="field">
+            <span i18n>Giá trị hợp đồng</span>
+            <input nz-input formControlName="totalValue" inputmode="decimal" autocomplete="off" class="xnk-num" />
+            @if (form.controls.totalValue.touched && form.controls.totalValue.invalid) {
+              <small class="error-text" role="alert" i18n>Nhập số lớn hơn 0, tối đa 4 chữ số thập phân.</small>
+            }
+          </label>
+
+          <label class="field">
+            <span i18n>Ngày ký</span>
+            <input nz-input type="date" formControlName="signedDate" />
+            @if (form.controls.signedDate.touched && form.controls.signedDate.invalid) {
+              <small class="error-text" role="alert" i18n>Chọn ngày ký.</small>
+            }
+          </label>
+
+          <label class="field">
+            <span i18n>Hiệu lực từ</span>
+            <input nz-input type="date" formControlName="validFrom" />
+          </label>
+
+          <label class="field">
+            <span i18n>Hiệu lực đến</span>
+            <input nz-input type="date" formControlName="validTo" />
+            @if (form.errors?.['validityOrder'] && form.touched) {
+              <small class="error-text" role="alert" i18n>Ngày hết hiệu lực phải sau ngày bắt đầu.</small>
+            }
+          </label>
+        </div>
+      </form>
+
+      <div class="actions">
+        <a class="ghost-btn" [routerLink]="cancelLink()" i18n>Hủy</a>
+        @if (!readOnly()) {
+          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>Lưu nháp</button>
+        }
+      </div>
+    }
+  `,
+})
+export class ContractFormComponent implements OnInit {
+  /** Có khi mở /hop-dong/:id/sua. Không có khi tạo mới. */
+  readonly id = input<string>();
+
+  private readonly api = inject(TRADE_API);
+  private readonly master = inject(MASTER_DATA_API);
+  private readonly access = inject(AccessContextStore);
+  private readonly working = inject(WorkingBranchStore);
+  private readonly router = inject(Router);
+  private readonly message = inject(NzMessageService);
+  private readonly fb = inject(NonNullableFormBuilder);
+
+  readonly newTitle = $localize`Tạo hợp đồng`;
+  readonly editTitle = $localize`Sửa hợp đồng`;
+  readonly directionOptions = [
+    { label: $localize`Nhập`, value: 'IMPORT' },
+    { label: $localize`Xuất`, value: 'EXPORT' },
+  ];
+  readonly incotermOptions = INCOTERMS.map((t) => ({ label: t, value: t }));
+
+  /** Khóa idempotency giữ nguyên qua các lần lưu lại (api-conventions mục 5). */
+  private readonly idempotencyKey = crypto.randomUUID();
+
+  readonly isEdit = computed(() => this.id() !== undefined);
+  readonly loading = signal(true);
+  readonly loadError = signal(false);
+  readonly saving = signal(false);
+  readonly contractNo = signal('');
+  readonly breadcrumb = computed(() => ['Nghiệp vụ', 'Hợp đồng', this.isEdit() ? this.contractNo() || this.newTitle : this.newTitle]);
+  readonly readOnly = signal(false);
+  readonly cancelLink = computed(() => (this.isEdit() ? ['/hop-dong', this.id()] : ['/hop-dong']));
+
+  readonly partnerOptions = signal<{ label: string; value: string }[]>([]);
+  readonly currencyOptions = signal<{ label: string; value: string }[]>([]);
+  readonly branchOptions = computed(() =>
+    this.working
+      .allowed()
+      .flatMap((b) => (b.id ? [{ label: b.name, value: b.id }] : [])),
+  );
+  readonly thresholds = signal<ApprovalThreshold[]>([]);
+
+  readonly form = this.fb.group(
+    {
+      partnerId: this.fb.control('', Validators.required),
+      branchId: this.fb.control('', Validators.required),
+      direction: this.fb.control<Direction>('IMPORT', Validators.required),
+      incoterm: this.fb.control<Incoterm>('FOB', Validators.required),
+      incotermPlace: this.fb.control(''),
+      currency: this.fb.control('', [Validators.required, Validators.pattern(/^[A-Z]{3}$/)]),
+      totalValue: this.fb.control('', [Validators.required, positiveDecimal]),
+      signedDate: this.fb.control('', Validators.required),
+      validFrom: this.fb.control(''),
+      validTo: this.fb.control(''),
+    },
+    { validators: validityOrder },
+  );
+
+  /**
+   * Giá trị form theo thời gian thực, để cảnh báo ngưỡng cập nhật khi người dùng gõ. Đọc getRawValue() vì
+   * form.value bỏ các trường đã disable (khi chỉ xem); statusChanges báo khi disable.
+   */
+  private readonly formValue = toSignal(
+    merge(this.form.valueChanges, this.form.statusChanges).pipe(map(() => this.form.getRawValue())),
+    { initialValue: this.form.getRawValue() },
+  );
+
+  /** Cảnh báo ngưỡng: chỉ tính khi đủ tiền tệ và giá trị hợp lệ. Ngày so sánh là hôm nay (giờ Việt Nam). */
+  readonly director = computed(() => {
+    const v = this.formValue();
+    const none = { required: false, threshold: null as ApprovalThreshold | null };
+    if (!v.currency || !v.totalValue || parseDecimal(v.totalValue) === null) {
+      return none;
+    }
+    return directorCheck(v.totalValue, v.currency, todayInVietnam(), this.thresholds());
+  });
+
+  readonly thresholdText = computed(() => {
+    const t = this.director().threshold;
+    return t ? `${formatMoney(t.amount)} ${t.currency}` : '';
+  });
+
+  private etag: string | null = null;
+
+  async ngOnInit(): Promise<void> {
+    if (!this.access.hasPermission(this.isEdit() ? 'contract:update' : 'contract:create')) {
+      this.form.disable();
+      this.readOnly.set(true);
+    }
+    try {
+      const [partners, currencies, thresholds] = await Promise.all([
+        firstValueFrom(this.master.listPartners({ limit: 100 }).pipe(catchError(() => of({ items: [], nextCursor: null })))),
+        firstValueFrom(this.master.listCurrencies().pipe(catchError(() => of([])))),
+        firstValueFrom(this.api.listApprovalThresholds().pipe(catchError(() => of([])))),
+      ]);
+      this.partnerOptions.set(partners.items.map((p) => ({ label: `${p.name} (${p.code})`, value: p.id })));
+      this.currencyOptions.set(currencies.map((c) => ({ label: c.code, value: c.code })));
+      this.thresholds.set(thresholds);
+
+      if (this.isEdit()) {
+        const { value, etag } = await firstValueFrom(this.api.getContract(this.id() as string));
+        this.etag = etag;
+        this.contractNo.set(value.no);
+        if (value.status !== 'DRAFT' && value.status !== 'APPROVED') {
+          this.form.disable();
+          this.readOnly.set(true);
+        }
+        this.form.patchValue({
+          partnerId: value.partnerId,
+          branchId: value.branchId,
+          direction: value.direction,
+          incoterm: value.incoterm,
+          incotermPlace: value.incotermPlace ?? '',
+          currency: value.currency,
+          totalValue: value.totalValue,
+          signedDate: value.signedDate,
+          validFrom: value.validFrom ?? '',
+          validTo: value.validTo ?? '',
+        });
+      }
+      this.loading.set(false);
+    } catch {
+      this.loadError.set(true);
+      this.loading.set(false);
+    }
+  }
+
+  async save(): Promise<void> {
+    if (this.saving() || this.readOnly()) {
+      return;
+    }
+    this.form.markAllAsTouched();
+    if (this.form.invalid) {
+      return;
+    }
+    this.saving.set(true);
+    try {
+      const raw = this.form.getRawValue();
+      const body: ContractWriteBody = {
+        partnerId: raw.partnerId,
+        branchId: raw.branchId,
+        direction: raw.direction,
+        incoterm: raw.incoterm,
+        incotermPlace: raw.incotermPlace.trim() || undefined,
+        currency: raw.currency,
+        totalValue: raw.totalValue.trim(),
+        signedDate: raw.signedDate,
+        validFrom: raw.validFrom || undefined,
+        validTo: raw.validTo || undefined,
+      };
+      let savedId: string;
+      if (this.isEdit()) {
+        if (!this.etag) {
+          // PATCH cần If-Match; không có phiên bản thì không sửa để tránh ghi đè.
+          throw new Error('ETAG_MISSING');
+        }
+        const saved = await firstValueFrom(this.api.updateContract(this.id() as string, this.etag, body));
+        savedId = saved.id;
+      } else {
+        const created = await firstValueFrom(this.api.createContract(body, this.idempotencyKey));
+        savedId = created.id;
+      }
+      this.message.success($localize`Đã lưu hợp đồng.`);
+      void this.router.navigate(['/hop-dong', savedId]);
+    } catch (err) {
+      this.message.error(tradeErrorMessage(err));
+    } finally {
+      this.saving.set(false);
+    }
+  }
+}

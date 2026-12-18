@@ -1,0 +1,173 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { CursorPager } from '../../shared/cursor-pager';
+import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
+import { PartnerDirectory } from '../../shared/partner-directory';
+import { LOGISTICS_API } from '../logistics.api';
+import type { DocumentItem, DocumentQuery, DocumentStatus, DocumentType } from '../logistics.models';
+import { documentStatusLabel, documentStatusTone, documentTypeLabel, type LogisticsTone } from '../logistics-labels';
+
+const PAGE_SIZE = 20;
+const DOCUMENT_STATUSES: readonly DocumentStatus[] = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'SUPERSEDED'];
+const DOCUMENT_TYPES: readonly DocumentType[] = [
+  'COMMERCIAL_INVOICE',
+  'PACKING_LIST',
+  'BILL_OF_LADING',
+  'AIR_WAYBILL',
+  'CERTIFICATE_OF_ORIGIN',
+  'CUSTOMS_DECLARATION',
+];
+
+/** Đổi bộ lọc chuỗi sang tham số API. Giá trị lạ bị bỏ, không gửi lên server. */
+export function toDocumentQuery(values: FilterValues): DocumentQuery {
+  const status = DOCUMENT_STATUSES.find((s) => s === values['status']);
+  const type = DOCUMENT_TYPES.find((t) => t === values['type']);
+  return { status, type };
+}
+
+/** Danh sách chứng từ (document:read). Đối tác chỉ thấy chứng từ của mình; backend áp phạm vi. */
+@Component({
+  selector: 'xnk-document-list-page',
+  imports: [RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  styles: [LIST_PAGE_STYLES],
+  template: `
+    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Chứng từ']">
+      <div xnkActions>
+        <a *xnkHasPermission="'document:create'" class="primary-btn" routerLink="/chung-tu/moi" i18n>Tạo chứng từ</a>
+      </div>
+    </xnk-topbar>
+
+    <h1 class="page-title" i18n>Chứng từ</h1>
+    <p class="sub" i18n>Người lập không được tự duyệt chứng từ của mình. Tệp phải được quét sạch trước khi nộp.</p>
+
+    <div class="toolbar">
+      <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
+    </div>
+
+    @if (error()) {
+      <p class="state error" role="alert" i18n>Không tải được danh sách chứng từ. Thử lại sau.</p>
+    }
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col" i18n>Số chứng từ</th>
+            <th scope="col" i18n>Loại</th>
+            <th scope="col" i18n>Đối tác</th>
+            <th scope="col" i18n>Trạng thái</th>
+            <th scope="col" i18n>Số tệp</th>
+            <th scope="col" i18n>Phiên bản</th>
+            <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of rows(); track d.id) {
+            <tr>
+              <td class="mono">{{ d.no }}</td>
+              <td>{{ typeText(d.type) }}</td>
+              <td>{{ partners.name(d.partnerId) }}</td>
+              <td>
+                <span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(d.status)">{{ statusText(d.status) }}</span>
+              </td>
+              <td class="xnk-num">{{ d.files?.length ?? 0 }}</td>
+              <td class="xnk-num">{{ d.currentVersion ?? 1 }}</td>
+              <td><a class="link" [routerLink]="['/chung-tu', d.id]" i18n>Mở</a></td>
+            </tr>
+          } @empty {
+            @if (!loading()) {
+              <tr><td colspan="7" class="state" i18n>Không có chứng từ phù hợp.</td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="pager">
+      <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>Trước</button>
+      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+    </div>
+  `,
+})
+export class DocumentListComponent implements OnInit {
+  private readonly api = inject(LOGISTICS_API);
+  readonly partners = inject(PartnerDirectory);
+
+  readonly pager = new CursorPager();
+  readonly rows = signal<DocumentItem[]>([]);
+  readonly nextCursor = signal<string | null>(null);
+  readonly loading = signal(false);
+  readonly error = signal(false);
+
+  private query: DocumentQuery = {};
+
+  readonly filters: FilterDef[] = [
+    {
+      key: 'status',
+      label: $localize`Trạng thái`,
+      type: 'select',
+      options: DOCUMENT_STATUSES.map((s) => ({ label: documentStatusLabel(s), value: s })),
+    },
+    {
+      key: 'type',
+      label: $localize`Loại chứng từ`,
+      type: 'select',
+      options: DOCUMENT_TYPES.map((t) => ({ label: documentTypeLabel(t), value: t })),
+    },
+  ];
+
+  ngOnInit(): void {
+    this.partners.load();
+    this.load();
+  }
+
+  onFilters(values: FilterValues): void {
+    this.query = toDocumentQuery(values);
+    this.pager.reset();
+    this.load();
+  }
+
+  next(): void {
+    const cursor = this.nextCursor();
+    if (cursor) {
+      this.pager.next(cursor);
+      this.load();
+    }
+  }
+
+  previous(): void {
+    this.pager.previous();
+    this.load();
+  }
+
+  statusText(status: DocumentStatus): string {
+    return documentStatusLabel(status);
+  }
+
+  statusTone(status: DocumentStatus): LogisticsTone {
+    return documentStatusTone(status);
+  }
+
+  typeText(type: DocumentType): string {
+    return documentTypeLabel(type);
+  }
+
+  private load(): void {
+    this.loading.set(true);
+    this.error.set(false);
+    this.api.listDocuments({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: PAGE_SIZE }).subscribe({
+      next: (page) => {
+        this.rows.set(page.items);
+        this.nextCursor.set(page.nextCursor);
+        this.loading.set(false);
+      },
+      error: () => {
+        this.rows.set([]);
+        this.nextCursor.set(null);
+        this.error.set(true);
+        this.loading.set(false);
+      },
+    });
+  }
+}

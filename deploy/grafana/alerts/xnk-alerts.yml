@@ -1,0 +1,176 @@
+# Luật cảnh báo Grafana (unified alerting, provisioning) cho hệ thống XNK (research.md R24, thiết kế mục 11).
+# Nạp tự động từ /etc/grafana/provisioning/alerting (xem docker-compose.observability.yml).
+#
+# Tên metric xnk_* là hợp đồng với service: phải được Micrometer phát ra ở service tương ứng.
+# Chưa có trong mã nguồn hiện tại, cần bổ sung trước khi các luật này có dữ liệu:
+#   xnk_batch_job_runs_total{job,status}, xnk_batch_job_last_success_timestamp_seconds{job},
+#   xnk_exchange_rate_last_success_timestamp_seconds, xnk_outbox_pending_events.
+# Chưa có contact point và notification policy trong file này; cấu hình trong UI hoặc thêm provisioning riêng.
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: xnk-platform
+    folder: XNK
+    interval: 1m
+    rules:
+      - uid: xnk-kafka-lag-high
+        title: Kafka consumer lag cao
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'max by (consumergroup, topic) (kafka_consumergroup_lag)'
+          - refId: B
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings: { mode: dropNN }
+          - refId: C
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [1000] }
+        noDataState: OK
+        execErrState: Error
+        for: 10m
+        labels:
+          severity: warning
+          team: xnk
+        annotations:
+          summary: Consumer group {{ $labels.consumergroup }} bị tồn lag trên topic {{ $labels.topic }}
+          description: Lag hiện tại vượt 1000 message trong 10 phút. Kiểm tra service tiêu thụ và topic .dlt (dashboard xnk-kafka-lag).
+
+      - uid: xnk-batch-job-failed
+        title: Job batch lỗi
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum by (job) (increase(xnk_batch_job_runs_total{status="FAILED"}[1h]))'
+          - refId: B
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings: { mode: dropNN }
+          - refId: C
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: critical
+          team: xnk
+        annotations:
+          summary: Job {{ $labels.job }} lỗi trong giờ qua
+          description: Job batch ghi trạng thái FAILED. Xem log có traceId (dashboard xnk-batch-jobs) và chạy lại từ điểm dừng (FR-037).
+
+      - uid: xnk-exchange-rate-stale
+        title: Tỷ giá không được cập nhật
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'time() - max(xnk_exchange_rate_last_success_timestamp_seconds)'
+          - refId: B
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings: { mode: dropNN }
+          - refId: C
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [93600] }
+        noDataState: Alerting
+        execErrState: Error
+        for: 30m
+        labels:
+          severity: critical
+          team: xnk
+        annotations:
+          summary: Tỷ giá chưa được đồng bộ thành công quá 26 giờ
+          description: Job ExchangeRateSyncJob không ghi thành công gần đây. Ảnh hưởng quy đổi, công nợ và thuế (FR-023). Ngưỡng 93600 giây là đề xuất ban đầu.
+
+      - uid: xnk-login-failures-rising
+        title: Đăng nhập thất bại tăng bất thường
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: A
+              instant: true
+              range: false
+              expr: 'sum(rate(keycloak_failed_login_attempts_total[10m])) > 0.5 and sum(rate(keycloak_failed_login_attempts_total[10m])) > 2 * sum(rate(keycloak_failed_login_attempts_total[10m] offset 1h))'
+          - refId: B
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+              settings: { mode: dropNN }
+          - refId: C
+            relativeTimeRange: { from: 3600, to: 0 }
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+        noDataState: OK
+        execErrState: Error
+        for: 5m
+        labels:
+          severity: warning
+          team: xnk
+        annotations:
+          summary: Số lần đăng nhập thất bại tăng gấp đôi so với một giờ trước
+          description: Có thể là dò mật khẩu. Kiểm tra dashboard xnk-auth-failures và giới hạn tốc độ (FR-034).

@@ -18,6 +18,7 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import tools.jackson.databind.ObjectMapper;
+import vn.xnk.common.security.AccessContextCache;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(RateLimitProperties.class)
@@ -43,11 +44,17 @@ public class RateLimitConfig {
     }
 
     @Bean
+    public PartnerQuotaResolver xnkPartnerQuotaResolver(AccessContextCache cache) {
+        return new PartnerQuotaResolver(cache);
+    }
+
+    @Bean
     @ConditionalOnMissingBean(name = "xnkRateLimitFilterRegistration")
     public FilterRegistrationBean<RateLimitFilter> xnkRateLimitFilterRegistration(RateLimitProperties properties,
-            ProxyManager<String> xnkRateLimitProxyManager, ObjectMapper json) {
+            ProxyManager<String> xnkRateLimitProxyManager, ObjectMapper json,
+            PartnerQuotaResolver xnkPartnerQuotaResolver) {
         FilterRegistrationBean<RateLimitFilter> registration = new FilterRegistrationBean<>(
-                new RateLimitFilter(properties, xnkRateLimitProxyManager, json));
+                new RateLimitFilter(properties, xnkRateLimitProxyManager, json, xnkPartnerQuotaResolver));
         registration.setOrder(SecurityFilterProperties.DEFAULT_FILTER_ORDER + 5);
         return registration;
     }

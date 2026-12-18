@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from 'shared-ui';
+import { modalRoute } from '../../shared/form-modal.component';
 import { resolveMasterDataSource } from '../../master-data/provide-master-data';
 import { provideLogistics } from '../provide-logistics';
 import { StockListComponent } from './stock-list.component';
@@ -21,13 +22,7 @@ export const STOCK_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['stock:read'] },
       },
-      {
-        path: 'nhap-xuat',
-        component: StockMovementFormComponent,
-        title: 'Nhập, xuất kho',
-        canActivate: [permissionGuard],
-        data: { permissions: ['stock:move'] },
-      },
+      modalRoute({ path: 'nhap-xuat', title: 'Nhập, xuất kho', perms: ['stock:move'], listPath: '/ton-kho', list: async () => StockListComponent, form: async () => StockMovementFormComponent, width: 860 }),
     ],
   },
 ];

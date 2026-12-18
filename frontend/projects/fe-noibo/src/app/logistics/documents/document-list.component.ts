@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
@@ -29,7 +29,7 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
 /** Danh sách chứng từ (document:read). Đối tác chỉ thấy chứng từ của mình; backend áp phạm vi. */
 @Component({
   selector: 'xnk-document-list-page',
-  imports: [RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Chứng từ']">
@@ -73,7 +73,7 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
               </td>
               <td class="xnk-num">{{ d.files?.length ?? 0 }}</td>
               <td class="xnk-num">{{ d.currentVersion ?? 1 }}</td>
-              <td><a class="link" [routerLink]="['/chung-tu', d.id]" i18n>Mở</a></td>
+              <td class="actions"><a xnkIconBtn="eye" label="Xem chứng từ" [routerLink]="['/chung-tu', d.id]"></a>@if (d.status === 'DRAFT') {<ng-container *xnkHasPermission="'document:update'"><a xnkIconBtn="edit" label="Sửa chứng từ" [routerLink]="['/chung-tu', d.id, 'sua']"></a></ng-container>}</td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -85,6 +85,7 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
     </div>
 
     <div class="pager">
+      <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
       <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>Trước</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
@@ -95,6 +96,7 @@ export class DocumentListComponent implements OnInit {
   readonly partners = inject(PartnerDirectory);
 
   readonly pager = new CursorPager();
+  readonly pageSize = signal(PAGE_SIZE);
   readonly rows = signal<DocumentItem[]>([]);
   readonly nextCursor = signal<string | null>(null);
   readonly loading = signal(false);
@@ -128,6 +130,12 @@ export class DocumentListComponent implements OnInit {
     this.load();
   }
 
+  onPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.pager.reset();
+    this.load();
+  }
+
   next(): void {
     const cursor = this.nextCursor();
     if (cursor) {
@@ -156,7 +164,7 @@ export class DocumentListComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(false);
-    this.api.listDocuments({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: PAGE_SIZE }).subscribe({
+    this.api.listDocuments({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() }).subscribe({
       next: (page) => {
         this.rows.set(page.items);
         this.nextCursor.set(page.nextCursor);

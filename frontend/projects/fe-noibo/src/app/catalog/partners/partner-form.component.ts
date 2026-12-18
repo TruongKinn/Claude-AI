@@ -6,7 +6,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { catchError, firstValueFrom, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, serverValidationDetail } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { toPartnerWrite } from './partner-payload';
@@ -24,7 +24,7 @@ export function partnerSaveErrorMessage(err: unknown): string {
     case 409:
       return $localize`Đối tác đã được người khác sửa. Tải lại trang rồi thử lại.`;
     case 422:
-      return $localize`Dữ liệu chưa hợp lệ. Kiểm tra mã, quốc gia và loại đối tác.`;
+      return serverValidationDetail(err) ?? $localize`Dữ liệu chưa hợp lệ. Kiểm tra mã, quốc gia và loại đối tác.`;
     default:
       return $localize`Không lưu được. Thử lại sau.`;
   }
@@ -134,13 +134,13 @@ export function partnerSaveErrorMessage(err: unknown): string {
         <label class="field">
           <span i18n>Mã số thuế</span>
           <input nz-input formControlName="taxNo" autocomplete="off" />
-          <small class="hint" i18n>Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.</small>
+          @if (isEdit()) {<small class="hint" i18n>Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.</small>}
         </label>
 
         <label class="field">
           <span i18n>Tài khoản ngân hàng</span>
           <input nz-input formControlName="bankAccount" autocomplete="off" />
-          <small class="hint" i18n>Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.</small>
+          @if (isEdit()) {<small class="hint" i18n>Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.</small>}
         </label>
 
         <div class="field">

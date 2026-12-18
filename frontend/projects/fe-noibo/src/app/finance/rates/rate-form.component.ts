@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -18,7 +18,7 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
  */
 @Component({
   selector: 'xnk-rate-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TopbarComponent],
+  imports: [XnkDatePickerComponent, ReactiveFormsModule, RouterLink, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -88,7 +88,7 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
         </label>
         <label>
           <span i18n>Ngày áp dụng</span>
-          <input class="field" type="date" formControlName="rateDate" aria-required="true" />
+          <xnk-date-picker formControlName="rateDate" ariaLabel="Ngày áp dụng tỷ giá" />
         </label>
         <label style="grid-column: 1 / -1">
           <span i18n>Tỷ giá quy về VND (1 đơn vị ngoại tệ)</span>

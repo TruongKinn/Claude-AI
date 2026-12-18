@@ -1,6 +1,6 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, XnkPageSizeComponent } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import type { BranchItem } from '../../master-data/models';
@@ -13,7 +13,7 @@ const PAGE_SIZE = 20;
  */
 @Component({
   selector: 'xnk-branch-list-page',
-  imports: [TopbarComponent],
+  imports: [XnkPageSizeComponent, TopbarComponent],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Danh mục', 'Chi nhánh']" />
@@ -55,6 +55,7 @@ const PAGE_SIZE = 20;
     </div>
 
     <div class="pager">
+      <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
       <span class="muted">{{ pageLabel() }}</span>
       <button type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>Trước</button>
       <button type="button" [disabled]="!hasNext() || loading()" (click)="go(page() + 1)" i18n>Sau</button>
@@ -70,6 +71,7 @@ export class BranchListComponent implements OnInit {
 
   readonly rows = signal<BranchItem[]>([]);
   readonly page = signal(0);
+  readonly pageSize = signal(PAGE_SIZE);
   readonly totalItems = signal(0);
   readonly loading = signal(false);
   readonly error = signal(false);
@@ -79,12 +81,17 @@ export class BranchListComponent implements OnInit {
   }
 
   hasNext(): boolean {
-    return (this.page() + 1) * PAGE_SIZE < this.totalItems();
+    return (this.page() + 1) * this.pageSize() < this.totalItems();
   }
 
   pageLabel(): string {
-    const pages = Math.max(1, Math.ceil(this.totalItems() / PAGE_SIZE));
+    const pages = Math.max(1, Math.ceil(this.totalItems() / this.pageSize()));
     return $localize`Trang ${this.page() + 1}/${pages}`;
+  }
+
+  onPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.go(0);
   }
 
   go(page: number): void {
@@ -99,7 +106,7 @@ export class BranchListComponent implements OnInit {
     this.loading.set(true);
     this.error.set(false);
     this.api
-      .listBranches(this.page(), PAGE_SIZE)
+      .listBranches(this.page(), this.pageSize())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (res) => {

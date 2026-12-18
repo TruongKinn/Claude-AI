@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkPageSizeComponent } from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { formatDate, formatMoney } from '../../trade/trade-labels';
 import { todayInVietnam } from '../../trade/trade.logic';
@@ -25,7 +25,7 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
  */
 @Component({
   selector: 'xnk-rate-list-page',
-  imports: [RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
+  imports: [XnkPageSizeComponent, RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -101,6 +101,7 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
     </div>
 
     <div class="pager">
+      <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
       <button type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>Trước</button>
       <span class="muted xnk-num" style="align-self: center">{{ page() + 1 }} / {{ pageCount() }}</span>
       <button type="button" [disabled]="page() + 1 >= pageCount() || loading()" (click)="go(page() + 1)" i18n>Sau</button>
@@ -112,12 +113,13 @@ export class RateListComponent implements OnInit {
 
   readonly rows = signal<ExchangeRateItem[]>([]);
   readonly page = signal(0);
+  readonly pageSize = signal(PAGE_SIZE);
   readonly total = signal(0);
   readonly loading = signal(false);
   readonly error = signal(false);
   private filterValues: { currency?: string; rateDateFrom?: string; rateDateTo?: string } = {};
 
-  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / PAGE_SIZE)));
+  readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
   readonly yes = $localize`Có`;
   readonly no = $localize`Không`;
   readonly stale = computed(() => this.isStale());
@@ -136,6 +138,11 @@ export class RateListComponent implements OnInit {
     this.filterValues = toRateFilters(values);
     this.page.set(0);
     this.load();
+  }
+
+  onPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.go(0);
   }
 
   go(page: number): void {
@@ -167,7 +174,7 @@ export class RateListComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(false);
-    this.api.listExchangeRates({ ...this.filterValues, page: this.page(), size: PAGE_SIZE }).subscribe({
+    this.api.listExchangeRates({ ...this.filterValues, page: this.page(), size: this.pageSize() }).subscribe({
       next: (res) => {
         this.rows.set(res.items);
         this.total.set(res.totalItems);

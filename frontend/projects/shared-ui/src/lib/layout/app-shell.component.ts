@@ -1,8 +1,11 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NzDrawerModule } from 'ng-zorro-antd/drawer';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { AccessContextStore } from '../access/access-context.store';
+import { AuthService } from '../auth/auth.service';
+import { XnkHelpGuideComponent } from '../help/help-guide.component';
 import { XnkIconComponent } from './xnk-icon.component';
 
 export interface NavItem {
@@ -41,7 +44,7 @@ interface NavGroup {
  */
 @Component({
   selector: 'xnk-app-shell',
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, NzSelectModule, XnkIconComponent],
+  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, NzDrawerModule, NzSelectModule, XnkHelpGuideComponent, XnkIconComponent],
   template: `
     <div class="xnk-shell">
       <aside class="xnk-shell__rail">
@@ -99,12 +102,23 @@ interface NavGroup {
         }
 
         <div class="xnk-shell__foot">
+          @if (signedIn()) {
+            <div class="xnk-shell__account">
+              <span class="xnk-shell__avatar" aria-hidden="true">{{ initials() }}</span>
+              <span class="xnk-shell__who">
+                <span class="xnk-shell__who-name">{{ fullName() || 'Tài khoản' }}</span>
+                @if (roleLabel()) {
+                  <span class="xnk-shell__who-role">{{ roleLabel() }}</span>
+                }
+              </span>
+              <button type="button" class="xnk-shell__icon-btn" aria-label="Đăng xuất" title="Đăng xuất" (click)="logout()">
+                <xnk-icon name="logout" />
+              </button>
+            </div>
+          }
           <div class="xnk-shell__foot-icons">
-            <button type="button" class="xnk-shell__icon-btn" aria-label="Trợ giúp" title="Trợ giúp">
+            <button type="button" class="xnk-shell__icon-btn" aria-label="Trợ giúp" title="Hướng dẫn sử dụng" (click)="helpOpen.set(true)">
               <xnk-icon name="help" />
-            </button>
-            <button type="button" class="xnk-shell__icon-btn" aria-label="Tài khoản" title="Tài khoản">
-              <xnk-icon name="user" />
             </button>
           </div>
           <nz-select
@@ -121,6 +135,18 @@ interface NavGroup {
         <router-outlet />
       </main>
     </div>
+
+    <nz-drawer
+      [nzVisible]="helpOpen()"
+      nzPlacement="right"
+      [nzWidth]="'min(1560px, 97vw)'"
+      nzTitle="Hướng dẫn sử dụng hệ thống"
+      (nzOnClose)="helpOpen.set(false)"
+    >
+      <ng-container *nzDrawerContent>
+        <xnk-help-guide [audience]="store.isPartner() ? 'partner' : 'internal'" />
+      </ng-container>
+    </nz-drawer>
   `,
   styles: `
     :host {
@@ -338,6 +364,45 @@ interface NavGroup {
       border-top: 1px solid var(--xnk-rule);
     }
 
+    .xnk-shell__account {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 6px 4px 10px;
+    }
+    .xnk-shell__avatar {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--xnk-accent, #0f5c57);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .xnk-shell__who {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+    .xnk-shell__who-name {
+      font-size: 13px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .xnk-shell__who-role {
+      font-size: 12px;
+      color: var(--xnk-text-muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
     .xnk-shell__foot-icons {
       display: flex;
       gap: 2px;
@@ -432,7 +497,25 @@ interface NavGroup {
   `,
 })
 export class AppShellComponent {
-  private readonly store = inject(AccessContextStore);
+  protected readonly store = inject(AccessContextStore);
+  protected readonly helpOpen = signal(false);
+  private readonly auth = inject(AuthService);
+
+  protected readonly signedIn = computed(() => this.store.user() !== null);
+  protected readonly fullName = computed(() => this.store.user()?.fullName?.trim() ?? '');
+  protected readonly initials = computed(() => {
+    const name = this.fullName();
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (!parts.length) {
+      return '?';
+    }
+    return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  });
+  protected readonly roleLabel = computed(() => this.store.user()?.roles?.[0] ?? '');
+
+  protected logout(): void {
+    void this.auth.logout();
+  }
 
   readonly title = input('XNK');
   readonly navItems = input<readonly NavItem[]>([]);

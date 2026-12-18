@@ -1,4 +1,5 @@
 import type { ContractStatus, Direction, OrderStatus } from './models';
+import { serverValidationDetail } from 'shared-ui';
 
 export type TradeTone = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
@@ -106,7 +107,7 @@ export function tradeErrorMessage(err: unknown): string {
     case 409:
       return $localize`Dữ liệu đã được người khác thay đổi. Tải lại trang rồi thử lại.`;
     case 422:
-      return $localize`Dữ liệu chưa hợp lệ. Kiểm tra lại các trường.`;
+      return serverValidationDetail(err) ?? $localize`Dữ liệu chưa hợp lệ. Kiểm tra lại các trường.`;
     default:
       return $localize`Không thực hiện được. Thử lại sau.`;
   }

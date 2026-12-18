@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Subscription, timer, switchMap } from 'rxjs';
-import { AccessContextStore, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, HasPermissionDirective, TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
 import { PLATFORM_API, type ReportJob, type ReportJobType } from '../platform/platform.api';
 import { LIST_PAGE_STYLES } from '../shared/list-page.styles';
 import {
@@ -27,7 +27,7 @@ const REFRESH_MS = 5000;
  */
 @Component({
   selector: 'xnk-report-center-page',
-  imports: [NgClass, DatePipe, FormsModule, HasPermissionDirective, TopbarComponent],
+  imports: [XnkDatePickerComponent, NgClass, DatePipe, FormsModule, HasPermissionDirective, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -125,11 +125,11 @@ const REFRESH_MS = 5000;
         </label>
         <label>
           <span i18n>Từ ngày</span>
-          <input type="date" name="dateFrom" [(ngModel)]="dateFrom" aria-label="Từ ngày" i18n-aria-label />
+          <xnk-date-picker name="dateFrom" [(ngModel)]="dateFrom" ariaLabel="Từ ngày" />
         </label>
         <label>
           <span i18n>Đến ngày</span>
-          <input type="date" name="dateTo" [(ngModel)]="dateTo" aria-label="Đến ngày" i18n-aria-label />
+          <xnk-date-picker name="dateTo" [(ngModel)]="dateTo" ariaLabel="Đến ngày" />
         </label>
         <button type="submit" class="primary-btn" [disabled]="submitting() || !rangeValid()">
           @if (submitting()) {

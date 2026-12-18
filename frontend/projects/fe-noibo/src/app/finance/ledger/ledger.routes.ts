@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from 'shared-ui';
+import { modalRoute } from '../../shared/form-modal.component';
 import { resolveMasterDataSource } from '../../master-data/provide-master-data';
 import { provideFinance } from '../provide-finance';
 import { AccountItemDetailComponent } from './account-item-detail.component';
@@ -23,27 +24,9 @@ export const LEDGER_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['finance:view'] },
       },
-      {
-        path: 'thanh-toan',
-        component: PaymentFormComponent,
-        title: 'Ghi thanh toán',
-        canActivate: [permissionGuard],
-        data: { permissions: ['payment:record'] },
-      },
-      {
-        path: 'doi-soat',
-        component: ReconciliationUploadComponent,
-        title: 'Đối soát',
-        canActivate: [permissionGuard],
-        data: { permissions: ['payment:record'] },
-      },
-      {
-        path: ':id',
-        component: AccountItemDetailComponent,
-        title: 'Chi tiết công nợ',
-        canActivate: [permissionGuard],
-        data: { permissions: ['finance:view'] },
-      },
+      modalRoute({ path: 'thanh-toan', title: 'Ghi thanh toán', perms: ['payment:record'], listPath: '/cong-no', list: async () => AccountItemListComponent, form: async () => PaymentFormComponent, width: 900 }),
+      modalRoute({ path: 'doi-soat', title: 'Đối soát', perms: ['payment:record'], listPath: '/cong-no', list: async () => AccountItemListComponent, form: async () => ReconciliationUploadComponent, width: 760 }),
+      modalRoute({ path: ':id', title: 'Chi tiết công nợ', perms: ['finance:view'], listPath: '/cong-no', list: async () => AccountItemListComponent, form: async () => AccountItemDetailComponent, width: 1000, detail: true }),
     ],
   },
 ];

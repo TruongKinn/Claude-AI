@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { modalRoute } from '../../shared/form-modal.component';
 import { permissionGuard } from 'shared-ui';
 import { resolveMasterDataSource } from '../../master-data/provide-master-data';
 import { provideLogistics } from '../provide-logistics';
@@ -22,27 +23,9 @@ export const DOCUMENT_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['document:read'] },
       },
-      {
-        path: 'moi',
-        component: DocumentFormComponent,
-        title: 'Lập chứng từ',
-        canActivate: [permissionGuard],
-        data: { permissions: ['document:create'] },
-      },
-      {
-        path: ':id/sua',
-        component: DocumentFormComponent,
-        title: 'Sửa chứng từ',
-        canActivate: [permissionGuard],
-        data: { permissions: ['document:update'] },
-      },
-      {
-        path: ':id',
-        component: DocumentDetailComponent,
-        title: 'Chi tiết chứng từ',
-        canActivate: [permissionGuard],
-        data: { permissions: ['document:read'] },
-      },
+      modalRoute({ path: 'moi', title: 'Lập chứng từ', perms: ['document:create'], listPath: '/chung-tu', list: async () => DocumentListComponent, form: async () => DocumentFormComponent, width: 860 }),
+      modalRoute({ path: ':id/sua', title: 'Sửa chứng từ', perms: ['document:update'], listPath: '/chung-tu', list: async () => DocumentListComponent, form: async () => DocumentFormComponent, width: 860 }),
+      modalRoute({ path: ':id', title: 'Chi tiết chứng từ', perms: ['document:read'], listPath: '/chung-tu', list: async () => DocumentListComponent, form: async () => DocumentDetailComponent, width: 1000, detail: true }),
     ],
   },
 ];

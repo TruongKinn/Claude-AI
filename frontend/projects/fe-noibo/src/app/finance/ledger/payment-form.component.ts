@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
 import { WorkingBranchStore } from '../../branch/working-branch.store';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { PartnerDirectory } from '../../shared/partner-directory';
@@ -38,7 +38,7 @@ export function allocationErrorText(error: AllocationError): string {
  */
 @Component({
   selector: 'xnk-payment-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TopbarComponent],
+  imports: [XnkDatePickerComponent, ReactiveFormsModule, RouterLink, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -130,7 +130,7 @@ export function allocationErrorText(error: AllocationError): string {
         </label>
         <label>
           <span i18n>Ngày thanh toán</span>
-          <input class="field" type="date" formControlName="paidAt" aria-required="true" />
+          <xnk-date-picker formControlName="paidAt" ariaLabel="Ngày thanh toán" />
         </label>
         <label>
           <span i18n>Hướng</span>

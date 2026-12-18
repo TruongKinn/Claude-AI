@@ -1,7 +1,9 @@
 import { ApplicationConfig, LOCALE_ID, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideNzNativeDateAdapter } from 'ng-zorro-antd/core/time';
 import { en_US, provideNzI18n, vi_VN } from 'ng-zorro-antd/i18n';
+import { NzModalService } from 'ng-zorro-antd/modal';
 import {
   AUTH_CONFIG,
   authInterceptor,
@@ -18,6 +20,9 @@ import { routes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideNzNativeDateAdapter(),
+    // NzModalService không providedIn root; các trang chi tiết (hợp đồng, đơn hàng, lô hàng, chứng từ) inject trực tiếp.
+    NzModalService,
     provideNzI18n(() => (inject(LOCALE_ID).startsWith('vi') ? vi_VN : en_US)),
     provideRouter(routes, withComponentInputBinding()),
     // Thứ tự theo tài liệu shared-ui: lỗi gốc đến retry, khóa idempotency giữ nguyên khi thử lại.

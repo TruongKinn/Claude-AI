@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, TopbarComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
@@ -33,7 +33,7 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
 /** Danh sách lô hàng (shipment:read). Lô hàng được tạo từ đơn đã duyệt. */
 @Component({
   selector: 'xnk-shipment-list-page',
-  imports: [RouterLink, TopbarComponent, FilterBarComponent],
+  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Lô hàng']" />
@@ -73,7 +73,7 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
               <td class="mono">{{ s.mode === 'SEA' ? (s.blNo || '—') : (s.awbNo || '—') }}</td>
               <td class="xnk-num">{{ dateText(s.eta) }}</td>
               <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(s.status)">{{ statusText(s.status) }}</span></td>
-              <td><a class="link" [routerLink]="['/lo-hang', s.id]" i18n>Mở</a></td>
+              <td class="actions"><a xnkIconBtn="eye" label="Xem lô hàng" [routerLink]="['/lo-hang', s.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -85,6 +85,7 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
     </div>
 
     <div class="pager">
+      <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
       <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>Trước</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
@@ -95,6 +96,7 @@ export class ShipmentListComponent implements OnInit {
   readonly partners = inject(PartnerDirectory);
 
   readonly pager = new CursorPager();
+  readonly pageSize = signal(PAGE_SIZE);
   readonly rows = signal<ShipmentItem[]>([]);
   readonly nextCursor = signal<string | null>(null);
   readonly loading = signal(false);
@@ -123,6 +125,12 @@ export class ShipmentListComponent implements OnInit {
 
   onFilters(values: FilterValues): void {
     this.query = toShipmentQuery(values);
+    this.pager.reset();
+    this.load();
+  }
+
+  onPageSize(size: number): void {
+    this.pageSize.set(size);
     this.pager.reset();
     this.load();
   }
@@ -159,7 +167,7 @@ export class ShipmentListComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(false);
-    this.api.listShipments({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: PAGE_SIZE }).subscribe({
+    this.api.listShipments({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() }).subscribe({
       next: (page) => {
         this.rows.set(page.items);
         this.nextCursor.set(page.nextCursor);

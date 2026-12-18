@@ -2,7 +2,7 @@ import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -25,7 +25,7 @@ export function toContractQuery(values: FilterValues): ContractQuery {
 /** Danh sách hợp đồng (contract:read). Phạm vi chi nhánh, đối tác và đồng tiền do backend áp. */
 @Component({
   selector: 'xnk-contract-list-page',
-  imports: [NgClass, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  imports: [XnkIconButtonComponent, XnkPageSizeComponent, NgClass, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Hợp đồng']">
@@ -71,7 +71,7 @@ export function toContractQuery(values: FilterValues): ContractQuery {
               <td>
                 <span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(c.status)">{{ statusText(c.status) }}</span>
               </td>
-              <td><a class="link" [routerLink]="['/hop-dong', c.id]" i18n>Mở</a></td>
+              <td class="actions"><a xnkIconBtn="eye" label="Xem hợp đồng" [routerLink]="['/hop-dong', c.id]"></a>@if (c.status === 'DRAFT' || c.status === 'APPROVED') {<ng-container *xnkHasPermission="'contract:update'"><a xnkIconBtn="edit" label="Sửa hợp đồng" [routerLink]="['/hop-dong', c.id, 'sua']"></a></ng-container>}</td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -83,6 +83,7 @@ export function toContractQuery(values: FilterValues): ContractQuery {
     </div>
 
     <div class="pager">
+      <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
       <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>Trước</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
@@ -93,6 +94,7 @@ export class ContractListComponent implements OnInit {
   private readonly master = inject(MASTER_DATA_API);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pager = new CursorPager();
+  readonly pageSize = signal(PAGE_SIZE);
 
   readonly rows = signal<ContractItem[]>([]);
   readonly loading = signal(false);
@@ -146,6 +148,12 @@ export class ContractListComponent implements OnInit {
     this.load();
   }
 
+  onPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.pager.reset();
+    this.load();
+  }
+
   next(): void {
     const cursor = this.nextCursor();
     if (cursor) {
@@ -187,7 +195,7 @@ export class ContractListComponent implements OnInit {
     this.loading.set(true);
     this.error.set(false);
     this.api
-      .listContracts({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: PAGE_SIZE })
+      .listContracts({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {

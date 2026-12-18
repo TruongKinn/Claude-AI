@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { modalRoute } from '../../shared/form-modal.component';
 import { permissionGuard } from 'shared-ui';
 import { resolveMasterDataSource } from '../../master-data/provide-master-data';
 import { provideFinance } from '../provide-finance';
@@ -22,20 +23,8 @@ export const RATE_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['finance:view'] },
       },
-      {
-        path: 'moi',
-        component: RateFormComponent,
-        title: 'Nhập tỷ giá',
-        canActivate: [permissionGuard],
-        data: { permissions: ['rate:manage'] },
-      },
-      {
-        path: 'nhap-csv',
-        component: RateCsvImportComponent,
-        title: 'Nhập tỷ giá từ CSV',
-        canActivate: [permissionGuard],
-        data: { permissions: ['rate:manage'] },
-      },
+      modalRoute({ path: 'moi', title: 'Nhập tỷ giá', perms: ['rate:manage'], listPath: '/ty-gia', list: async () => RateListComponent, form: async () => RateFormComponent, width: 860 }),
+      modalRoute({ path: 'nhap-csv', title: 'Nhập tỷ giá từ CSV', perms: ['rate:manage'], listPath: '/ty-gia', list: async () => RateListComponent, form: async () => RateCsvImportComponent, width: 860 }),
     ],
   },
 ];

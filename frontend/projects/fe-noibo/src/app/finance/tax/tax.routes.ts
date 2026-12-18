@@ -1,8 +1,10 @@
 import { Routes } from '@angular/router';
 import { permissionGuard } from 'shared-ui';
 import { resolveMasterDataSource } from '../../master-data/provide-master-data';
+import { modalRoute } from '../../shared/form-modal.component';
 import { provideFinance } from '../provide-finance';
 import { TaxRateAdminComponent } from './tax-rate-admin.component';
+import { TaxRateFormComponent } from './tax-rate-form.component';
 
 /**
  * Khu vực biểu thuế: tải lười cả mã màn hình và cổng dữ liệu (không đưa vào bundle ban đầu).
@@ -20,6 +22,15 @@ export const TAX_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['tax:read'] },
       },
+      modalRoute({
+        path: 'moi',
+        title: 'Biểu thuế mới',
+        perms: ['tax:manage'],
+        listPath: '/ma-hs',
+        list: async () => TaxRateAdminComponent,
+        form: async () => TaxRateFormComponent,
+        width: 760,
+      }),
     ],
   },
 ];

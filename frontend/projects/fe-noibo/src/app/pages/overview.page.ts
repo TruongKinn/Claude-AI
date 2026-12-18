@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent } from 'shared-ui';
 import { ApprovalInboxComponent } from '../dashboard/approval-inbox.component';
 import { RoleDashboardComponent } from '../dashboard/role-dashboard.component';
 import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data';
@@ -147,7 +147,7 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
   template: `
     <xnk-topbar [breadcrumb]="['Tổng quan']" />
 
-    <h1 class="greeting">Chào buổi sáng, Minh Anh</h1>
+    <h1 class="greeting">Xin chào{{ greetingName() }}</h1>
     <p class="sub">Hôm nay bạn có 3 việc cần xử lý tại chi nhánh Hải Phòng.</p>
 
     <xnk-role-dashboard />
@@ -209,6 +209,11 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
   `,
 })
 export class OverviewPageComponent {
+  private readonly store = inject(AccessContextStore);
+  readonly greetingName = computed(() => {
+    const name = this.store.user()?.fullName;
+    return name ? `, ${name}` : '';
+  });
   readonly formatAmount = formatAmount;
   readonly tasks = OVERVIEW_TASKS;
   readonly recentDocs = DOCUMENTS.slice(0, 3);

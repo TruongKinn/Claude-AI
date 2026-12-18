@@ -5,3 +5,31 @@
   outline: 2px solid var(--xnk-harbor);
   outline-offset: 2px;
 }
+
+/* Biểu mẫu mở trong modal: ẩn thanh tiêu đề và tên trang của chính biểu mẫu vì modal đã có tiêu đề. */
+.xnk-form-modal xnk-topbar,
+.xnk-form-modal .page-title,
+.xnk-form-modal .sub {
+  display: none;
+}
+.xnk-form-modal .card {
+  max-width: none;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+/* Chi tiết trong modal: giữ thanh hành động và trạng thái, bỏ đường dẫn và nhãn thẻ. */
+.xnk-detail-modal xnk-topbar {
+  display: block;
+}
+.xnk-detail-modal xnk-topbar nav {
+  display: none;
+}
+.xnk-detail-modal xnk-topbar .xnk-topbar {
+  position: static;
+}
+.xnk-detail-modal .card {
+  border: 1px solid var(--xnk-rule);
+  padding: var(--xnk-space-4) var(--xnk-space-6);
+}

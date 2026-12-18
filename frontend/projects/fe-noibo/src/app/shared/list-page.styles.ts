@@ -40,6 +40,27 @@ export const LIST_PAGE_STYLES = `
     font-size: var(--xnk-text-sm);
     background: #f6f9f8;
   }
+  td.actions > * {
+    vertical-align: middle;
+  }
+  td.actions {
+    position: sticky;
+    right: 0;
+    background: var(--xnk-paper);
+    box-shadow: -1px 0 0 var(--xnk-rule);
+  }
+  td.actions > a,
+  td.actions > button {
+    margin-right: 2px;
+  }
+  table:has(td.actions) th:last-child {
+    position: sticky;
+    right: 0;
+    box-shadow: -1px 0 0 var(--xnk-rule);
+  }
+  .pager {
+    align-items: center;
+  }
   .link {
     font-weight: 500;
     color: var(--xnk-harbor);

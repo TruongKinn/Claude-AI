@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
 import { MASTER_DATA_API, PartnerQuery } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -24,7 +24,7 @@ export function toPartnerQuery(values: FilterValues): PartnerQuery {
  */
 @Component({
   selector: 'xnk-partner-list-page',
-  imports: [RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Danh mục', 'Đối tác']">
@@ -70,7 +70,7 @@ export function toPartnerQuery(values: FilterValues): PartnerQuery {
               </td>
               <td class="mono">{{ p.taxNo || '—' }}</td>
               <td class="mono">{{ p.bankAccount || '—' }}</td>
-              <td><a class="link" [routerLink]="['/doi-tac', p.id]" i18n>Mở</a></td>
+              <td class="actions"><a xnkIconBtn="edit" label="Sửa đối tác" [routerLink]="['/doi-tac', p.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -82,6 +82,7 @@ export function toPartnerQuery(values: FilterValues): PartnerQuery {
     </div>
 
     <div class="pager">
+      <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
       <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>Trước</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
@@ -91,6 +92,7 @@ export class PartnerListComponent implements OnInit {
   private readonly api = inject(MASTER_DATA_API);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pager = new CursorPager();
+  readonly pageSize = signal(PAGE_SIZE);
 
   readonly filters: FilterDef[] = [
     { key: 'q', label: $localize`Tìm theo mã hoặc tên`, type: 'text' },
@@ -121,6 +123,12 @@ export class PartnerListComponent implements OnInit {
 
   onFilters(values: FilterValues): void {
     this.query = toPartnerQuery(values);
+    this.pager.reset();
+    this.load();
+  }
+
+  onPageSize(size: number): void {
+    this.pageSize.set(size);
     this.pager.reset();
     this.load();
   }
@@ -168,7 +176,7 @@ export class PartnerListComponent implements OnInit {
     this.loading.set(true);
     this.error.set(false);
     this.api
-      .listPartners({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: PAGE_SIZE })
+      .listPartners({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {

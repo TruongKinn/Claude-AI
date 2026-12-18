@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
 import { MASTER_DATA_API, ProductQuery } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -20,7 +20,7 @@ export function toProductQuery(values: FilterValues): ProductQuery {
 /** Danh sách sản phẩm (product:read). Nút thêm chỉ hiện khi có product:manage. */
 @Component({
   selector: 'xnk-product-list-page',
-  imports: [RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Danh mục', 'Sản phẩm']">
@@ -62,7 +62,7 @@ export function toProductQuery(values: FilterValues): ProductQuery {
               <td>
                 <span class="xnk-status" [class]="'xnk-status xnk-status--' + (p.status === 'INACTIVE' ? 'cancelled' : 'approved')">{{ p.status === 'INACTIVE' ? inactiveLabel : activeLabel }}</span>
               </td>
-              <td><a class="link" [routerLink]="['/san-pham', p.id]" [state]="{ product: p }" i18n>Mở</a></td>
+              <td class="actions"><a xnkIconBtn="edit" label="Sửa sản phẩm" [routerLink]="['/san-pham', p.id]" [state]="{ product: p }"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -74,6 +74,7 @@ export function toProductQuery(values: FilterValues): ProductQuery {
     </div>
 
     <div class="pager">
+      <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
       <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>Trước</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
@@ -83,6 +84,7 @@ export class ProductListComponent implements OnInit {
   private readonly api = inject(MASTER_DATA_API);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pager = new CursorPager();
+  readonly pageSize = signal(PAGE_SIZE);
 
   readonly activeLabel = $localize`Đang dùng`;
   readonly inactiveLabel = $localize`Ngừng dùng`;
@@ -109,6 +111,12 @@ export class ProductListComponent implements OnInit {
     this.load();
   }
 
+  onPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.pager.reset();
+    this.load();
+  }
+
   next(): void {
     const cursor = this.nextCursor();
     if (cursor) {
@@ -126,7 +134,7 @@ export class ProductListComponent implements OnInit {
     this.loading.set(true);
     this.error.set(false);
     this.api
-      .listProducts({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: PAGE_SIZE })
+      .listProducts({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {

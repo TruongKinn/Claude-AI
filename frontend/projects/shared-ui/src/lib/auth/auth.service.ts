@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Injectable, computed, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, isDevMode, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { AUTH_CONFIG, AuthConfig } from './auth.config';
 import { codeChallengeS256, generateCodeVerifier } from './pkce';
@@ -60,7 +60,9 @@ export function buildAuthorizationUrl(
 
 /**
  * Đăng nhập OIDC Authorization Code với PKCE theo realm (xnk-internal hoặc xnk-partner).
- * Token chỉ giữ trong bộ nhớ; tải lại trang thì đăng nhập lại.
+ * Bản production: token chỉ giữ trong bộ nhớ, tải lại trang thì đi qua Keycloak lại.
+ * Chế độ phát triển (ng serve): phiên giữ thêm trong sessionStorage để F5 không mất đăng nhập khi Keycloak
+ * chạy qua HTTP và cookie SSO không bền.
  */
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -68,7 +70,7 @@ export class AuthService {
   private readonly http = inject(HttpClient);
   private readonly doc = inject(DOCUMENT);
 
-  private readonly session = signal<Session | null>(null);
+  private readonly session = signal<Session | null>(this.restoreDevSession());
   private discovery: Promise<DiscoveryDocument> | null = null;
   private refreshing: Promise<string | null> | null = null;
 
@@ -126,7 +128,7 @@ export class AuthService {
       return current.accessToken;
     }
     if (!current.refreshToken) {
-      this.session.set(null);
+      this.setSessionState(null);
       return null;
     }
     this.refreshing ??= this.refresh().finally(() => (this.refreshing = null));
@@ -135,13 +137,13 @@ export class AuthService {
 
   /** Xóa phiên cục bộ (ví dụ sau 401). */
   expireSession(): void {
-    this.session.set(null);
+    this.setSessionState(null);
   }
 
   /** Đăng xuất cục bộ và tại Keycloak (end_session_endpoint). */
   async logout(): Promise<void> {
     const idToken = this.session()?.idToken;
-    this.session.set(null);
+    this.setSessionState(null);
     let discovery: DiscoveryDocument;
     try {
       discovery = await this.loadDiscovery();
@@ -177,18 +179,50 @@ export class AuthService {
       this.setSession(token);
       return token.access_token;
     } catch {
-      this.session.set(null);
+      this.setSessionState(null);
       return null;
     }
   }
 
   private setSession(token: TokenResponse): void {
-    this.session.set({
+    this.setSessionState({
       accessToken: token.access_token,
       refreshToken: token.refresh_token,
       idToken: token.id_token,
       expiresAt: Date.now() + token.expires_in * 1000,
     });
+  }
+
+  private setSessionState(value: Session | null): void {
+    this.session.set(value);
+    if (!isDevMode()) {
+      return;
+    }
+    try {
+      if (value) {
+        sessionStorage.setItem(this.devSessionKey(), JSON.stringify(value));
+      } else {
+        sessionStorage.removeItem(this.devSessionKey());
+      }
+    } catch {
+      // sessionStorage không dùng được: giữ phiên trong bộ nhớ.
+    }
+  }
+
+  private restoreDevSession(): Session | null {
+    if (!isDevMode()) {
+      return null;
+    }
+    try {
+      const raw = sessionStorage.getItem(this.devSessionKey());
+      return raw ? (JSON.parse(raw) as Session) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private devSessionKey(): string {
+    return `xnk.dev-session.${this.config.clientId}`;
   }
 
   private loadDiscovery(): Promise<DiscoveryDocument> {

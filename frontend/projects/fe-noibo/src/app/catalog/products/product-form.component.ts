@@ -6,7 +6,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { firstValueFrom } from 'rxjs';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, serverValidationDetail } from 'shared-ui';
 import { HsCodeOption, MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import type { ProductItem } from '../../master-data/models';
@@ -20,7 +20,7 @@ export function productSaveErrorMessage(err: unknown): string {
     case 409:
       return $localize`Sản phẩm đã được người khác sửa. Mở lại từ danh sách rồi thử lại.`;
     case 422:
-      return $localize`Dữ liệu chưa hợp lệ. Kiểm tra mã SKU và mã HS.`;
+      return serverValidationDetail(err) ?? $localize`Dữ liệu chưa hợp lệ. Kiểm tra mã SKU và mã HS.`;
     default:
       return $localize`Không lưu được. Thử lại sau.`;
   }

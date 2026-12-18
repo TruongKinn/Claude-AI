@@ -7,7 +7,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { catchError, firstValueFrom, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, serverValidationDetail } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { UserScopeEditorComponent } from './user-scope-editor.component';
@@ -30,7 +30,7 @@ export function userSaveErrorMessage(err: unknown): string {
     case 409:
       return $localize`Dữ liệu đã được người khác thay đổi. Tải lại trang rồi thử lại.`;
     case 422:
-      return $localize`Dữ liệu chưa hợp lệ. Kiểm tra vai trò, phạm vi và hạn mức.`;
+      return serverValidationDetail(err) ?? $localize`Dữ liệu chưa hợp lệ. Kiểm tra vai trò, phạm vi và hạn mức.`;
     default:
       return $localize`Không lưu được. Thử lại sau.`;
   }

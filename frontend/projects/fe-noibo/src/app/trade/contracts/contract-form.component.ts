@@ -7,7 +7,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { firstValueFrom, catchError, map, merge, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
 import { WorkingBranchStore } from '../../branch/working-branch.store';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -39,7 +39,7 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
  */
 @Component({
   selector: 'xnk-contract-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, NzSelectModule],
+  imports: [XnkDatePickerComponent, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, NzSelectModule],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -172,7 +172,7 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
 
           <label class="field">
             <span i18n>Ngày ký</span>
-            <input nz-input type="date" formControlName="signedDate" />
+            <xnk-date-picker formControlName="signedDate" ariaLabel="Ngày ký" />
             @if (form.controls.signedDate.touched && form.controls.signedDate.invalid) {
               <small class="error-text" role="alert" i18n>Chọn ngày ký.</small>
             }
@@ -180,12 +180,12 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
 
           <label class="field">
             <span i18n>Hiệu lực từ</span>
-            <input nz-input type="date" formControlName="validFrom" />
+            <xnk-date-picker formControlName="validFrom" ariaLabel="Hiệu lực từ" />
           </label>
 
           <label class="field">
             <span i18n>Hiệu lực đến</span>
-            <input nz-input type="date" formControlName="validTo" />
+            <xnk-date-picker formControlName="validTo" ariaLabel="Hiệu lực đến" />
             @if (form.errors?.['validityOrder'] && form.touched) {
               <small class="error-text" role="alert" i18n>Ngày hết hiệu lực phải sau ngày bắt đầu.</small>
             }

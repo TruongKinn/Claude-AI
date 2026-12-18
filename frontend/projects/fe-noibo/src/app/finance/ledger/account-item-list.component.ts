@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
@@ -25,7 +25,7 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
 /** Công nợ phải thu (AR) và phải trả (AP) theo từng đồng tiền (finance:view). */
 @Component({
   selector: 'xnk-account-item-list-page',
-  imports: [RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
+  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Quản lý', 'Công nợ']">
@@ -72,7 +72,7 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
               <td class="num xnk-num">{{ money(i.baseAmount) }}</td>
               <td class="xnk-num">{{ dateText(i.dueDate) }}</td>
               <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + tone(i.status)">{{ statusText(i.status) }}</span></td>
-              <td><a class="link" [routerLink]="['/cong-no', i.id]" i18n>Mở</a></td>
+              <td class="actions"><a xnkIconBtn="eye" label="Xem công nợ" [routerLink]="['/cong-no', i.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -84,6 +84,7 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
     </div>
 
     <div class="pager">
+      <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
       <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>Trước</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
@@ -94,6 +95,7 @@ export class AccountItemListComponent implements OnInit {
   readonly partners = inject(PartnerDirectory);
 
   readonly pager = new CursorPager();
+  readonly pageSize = signal(PAGE_SIZE);
   readonly rows = signal<AccountItem[]>([]);
   readonly nextCursor = signal<string | null>(null);
   readonly loading = signal(false);
@@ -136,6 +138,12 @@ export class AccountItemListComponent implements OnInit {
     this.load();
   }
 
+  onPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.pager.reset();
+    this.load();
+  }
+
   next(): void {
     const cursor = this.nextCursor();
     if (cursor) {
@@ -172,7 +180,7 @@ export class AccountItemListComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(false);
-    this.api.listAccountItems({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: PAGE_SIZE }).subscribe({
+    this.api.listAccountItems({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() }).subscribe({
       next: (page) => {
         this.rows.set(page.items);
         this.nextCursor.set(page.nextCursor);

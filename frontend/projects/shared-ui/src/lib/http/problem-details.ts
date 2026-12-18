@@ -32,3 +32,18 @@ export class ApiProblemError extends Error {
     this.fieldErrors = problem.errors ?? [];
   }
 }
+
+/**
+ * Lý do cụ thể do server trả về cho lỗi dữ liệu (422), ví dụ "Mã HS không tồn tại".
+ * Đọc được cả ApiProblemError lẫn HttpErrorResponse; trả về null nếu server không nêu lý do.
+ */
+export function serverValidationDetail(err: unknown): string | null {
+  const e = err as {
+    fieldErrors?: FieldError[];
+    problem?: ProblemDetails;
+    error?: ProblemDetails;
+  } | null;
+  const errors = e?.fieldErrors?.length ? e.fieldErrors : (e?.problem?.errors ?? e?.error?.errors ?? []);
+  const message = errors.find((x) => typeof x?.message === 'string' && x.message.trim() !== '')?.message;
+  return message ? message.trim() : null;
+}

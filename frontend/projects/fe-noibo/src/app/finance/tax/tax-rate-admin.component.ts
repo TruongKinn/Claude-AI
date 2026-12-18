@@ -1,13 +1,12 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { AccessContextStore, FilterBarComponent, FilterDef, FilterValues, TopbarComponent } from 'shared-ui';
-import { NzMessageService } from 'ng-zorro-antd/message';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { formatDate } from '../../trade/trade-labels';
 import { FINANCE_API } from '../finance.api';
 import type { TaxRateItem, TaxType } from '../finance.models';
-import { financeErrorMessage, taxTypeLabel } from '../finance-labels';
-import { TAX_RATE_PATTERN, formatRatePercent, taxRangesOverlap } from './tax.logic';
+import { taxTypeLabel } from '../finance-labels';
+import { formatRatePercent } from './tax.logic';
 
 const PAGE_SIZE = 20;
 const TAX_TYPES: readonly TaxType[] = ['IMPORT_DUTY', 'VAT'];
@@ -26,104 +25,19 @@ export function toTaxRateFilters(values: FilterValues): { hsCode?: string; taxTy
  */
 @Component({
   selector: 'xnk-tax-rate-admin-page',
-  imports: [ReactiveFormsModule, FilterBarComponent, TopbarComponent],
-  styles: [
-    LIST_PAGE_STYLES,
-    `
-      .card {
-        background: var(--xnk-paper);
-        border: 1px solid var(--xnk-rule);
-        border-radius: 8px;
-        padding: var(--xnk-space-4) var(--xnk-space-6);
-        max-width: 880px;
-        margin-bottom: var(--xnk-space-4);
-      }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: var(--xnk-space-3) var(--xnk-space-4);
-      }
-      label {
-        display: flex;
-        flex-direction: column;
-        gap: 4px;
-        font-size: var(--xnk-text-sm);
-        color: var(--xnk-text-muted);
-      }
-      .field {
-        font: inherit;
-        font-size: var(--xnk-text-base);
-        padding: 6px 10px;
-        border: 1px solid var(--xnk-rule);
-        border-radius: 6px;
-        background: var(--xnk-paper);
-        color: var(--xnk-text);
-      }
-      .error-text {
-        color: var(--xnk-status-rejected-fg);
-        font-size: var(--xnk-text-sm);
-      }
-      .wide {
-        grid-column: 1 / -1;
-      }
-      .bar {
-        display: flex;
-        gap: 8px;
-        justify-content: flex-end;
-      }
-    `,
-  ],
+  imports: [RouterLink, FilterBarComponent, TopbarComponent],
+  styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Danh mục', 'Mã HS và biểu thuế']">
       <div xnkActions>
         @if (canManage()) {
-          <button type="button" class="primary-btn" (click)="toggleForm()" i18n>
-            {{ formOpen() ? 'Đóng' : 'Thêm biểu thuế' }}
-          </button>
+          <a class="primary-btn" routerLink="/ma-hs/moi" i18n>Thêm biểu thuế</a>
         }
       </div>
     </xnk-topbar>
 
     <h1 class="page-title" i18n>Mã HS và biểu thuế</h1>
     <p class="sub" i18n>Thuế suất có ngày hiệu lực. Đơn được tính theo biểu có hiệu lực vào ngày tính thuế.</p>
-
-    @if (formOpen()) {
-      <section class="card" aria-labelledby="new-rate-title">
-        <h2 id="new-rate-title" style="font-size: var(--xnk-text-md); font-weight: 600; margin: 0 0 12px" i18n>Biểu thuế mới</h2>
-        <form [formGroup]="form" (ngSubmit)="save()" class="grid">
-          <label>
-            <span i18n>Mã HS</span>
-            <input class="field" formControlName="hsCode" placeholder="8482.10" aria-required="true" />
-          </label>
-          <label>
-            <span i18n>Loại thuế</span>
-            <select class="field" formControlName="taxType">
-              @for (t of taxTypes; track t) {
-                <option [value]="t">{{ taxText(t) }}</option>
-              }
-            </select>
-          </label>
-          <label>
-            <span i18n>Thuế suất (0,1 là 10 %)</span>
-            <input class="field" formControlName="rate" inputmode="decimal" placeholder="0.1" aria-required="true" />
-          </label>
-          <label>
-            <span i18n>Hiệu lực từ</span>
-            <input class="field" type="date" formControlName="effectiveFrom" aria-required="true" />
-          </label>
-          <label>
-            <span i18n>Hiệu lực đến (để trống là không thời hạn)</span>
-            <input class="field" type="date" formControlName="effectiveTo" />
-          </label>
-          @if (formError(); as message) {
-            <p class="error-text wide" role="alert">{{ message }}</p>
-          }
-          <div class="wide bar">
-            <button type="submit" class="primary-btn" [disabled]="busy() || form.invalid" i18n>Lưu biểu thuế</button>
-          </div>
-        </form>
-      </section>
-    }
 
     <div class="toolbar">
       <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
@@ -171,7 +85,6 @@ export function toTaxRateFilters(values: FilterValues): { hsCode?: string; taxTy
 export class TaxRateAdminComponent implements OnInit {
   private readonly api = inject(FINANCE_API);
   private readonly access = inject(AccessContextStore);
-  private readonly message = inject(NzMessageService);
 
   readonly PAGE = PAGE_SIZE;
   readonly taxTypes = TAX_TYPES;
@@ -180,13 +93,7 @@ export class TaxRateAdminComponent implements OnInit {
   readonly page = signal(0);
   readonly loading = signal(false);
   readonly error = signal(false);
-  readonly formOpen = signal(false);
-  readonly busy = signal(false);
-  readonly formError = signal<string | null>(null);
   private filterValues: { hsCode?: string; taxType?: TaxType } = {};
-
-  /** Khóa idempotency cho lần thêm biểu này. */
-  private readonly key = crypto.randomUUID();
 
   readonly canManage = () => this.access.user()?.permissions.includes('tax:manage') ?? false;
 
@@ -199,14 +106,6 @@ export class TaxRateAdminComponent implements OnInit {
       options: TAX_TYPES.map((t) => ({ label: taxTypeLabel(t), value: t })),
     },
   ];
-
-  readonly form = new FormGroup({
-    hsCode: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(16)] }),
-    taxType: new FormControl<TaxType>('IMPORT_DUTY', { nonNullable: true, validators: [Validators.required] }),
-    rate: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(TAX_RATE_PATTERN)] }),
-    effectiveFrom: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    effectiveTo: new FormControl('', { nonNullable: true }),
-  });
 
   ngOnInit(): void {
     this.load();
@@ -223,11 +122,6 @@ export class TaxRateAdminComponent implements OnInit {
     this.load();
   }
 
-  toggleForm(): void {
-    this.formOpen.update((open) => !open);
-    this.formError.set(null);
-  }
-
   taxText(type: TaxType): string {
     return taxTypeLabel(type);
   }
@@ -238,64 +132,6 @@ export class TaxRateAdminComponent implements OnInit {
 
   dateText(value: string): string {
     return formatDate(value);
-  }
-
-  save(): void {
-    const raw = this.form.getRawValue();
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-    if (raw.effectiveTo !== '' && raw.effectiveTo < raw.effectiveFrom) {
-      this.formError.set($localize`Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.`);
-      return;
-    }
-    const candidate = { effectiveFrom: raw.effectiveFrom, effectiveTo: raw.effectiveTo === '' ? null : raw.effectiveTo };
-    this.busy.set(true);
-    this.formError.set(null);
-    // Kiểm trước chồng lấn trên các biểu cùng mã HS và loại thuế; backend vẫn chặn lại.
-    this.api.listTaxRates({ hsCode: raw.hsCode.trim(), taxType: raw.taxType, page: 0, size: 100 }).subscribe({
-      next: (page) => {
-        const clash = page.items.find((t) => t.hsCode === raw.hsCode.trim() && t.taxType === raw.taxType && taxRangesOverlap(t, candidate));
-        if (clash) {
-          this.busy.set(false);
-          this.formError.set(financeErrorMessage({ code: 'TAX_RATE_OVERLAP' }));
-          return;
-        }
-        this.submit(raw);
-      },
-      error: (err: unknown) => {
-        this.busy.set(false);
-        this.formError.set(financeErrorMessage(err));
-      },
-    });
-  }
-
-  private submit(raw: { hsCode: string; taxType: TaxType; rate: string; effectiveFrom: string; effectiveTo: string }): void {
-    this.api
-      .createTaxRate(
-        {
-          hsCode: raw.hsCode.trim(),
-          taxType: raw.taxType,
-          rate: raw.rate.trim(),
-          effectiveFrom: raw.effectiveFrom,
-          effectiveTo: raw.effectiveTo === '' ? null : raw.effectiveTo,
-        },
-        this.key,
-      )
-      .subscribe({
-        next: () => {
-          this.busy.set(false);
-          this.message.success($localize`Đã thêm biểu thuế.`);
-          this.formOpen.set(false);
-          this.form.reset({ hsCode: '', taxType: 'IMPORT_DUTY', rate: '', effectiveFrom: '', effectiveTo: '' });
-          this.load();
-        },
-        error: (err: unknown) => {
-          this.busy.set(false);
-          this.formError.set(financeErrorMessage(err));
-        },
-      });
   }
 
   private load(): void {

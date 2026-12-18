@@ -28,6 +28,13 @@ export const XNK_ICON_NAMES = [
   'download',
   'globe',
   'more',
+  'logout',
+  'edit',
+  'trash',
+  'eye',
+  'close',
+  'refresh',
+  'lock',
 ] as const;
 
 const KNOWN = new Set<string>(XNK_ICON_NAMES);
@@ -155,6 +162,36 @@ const KNOWN = new Set<string>(XNK_ICON_NAMES);
             <circle cx="12" cy="12" r="9" />
             <path d="M3 12h18" />
             <path d="M12 3c2.5 3 2.5 15 0 18M12 3c-2.5 3-2.5 15 0 18" />
+          }
+          @case ('logout') {
+            <path d="M9 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h4" />
+            <path d="M16 8l4 4-4 4M20 12H9" />
+          }
+          @case ('edit') {
+            <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z" />
+            <path d="m14 7 3 3" />
+          }
+          @case ('trash') {
+            <path d="M4 7h16M9 7V4h6v3" />
+            <path d="M6 7l1 13h10l1-13" />
+            <path d="M10 11v6M14 11v6" />
+          }
+          @case ('eye') {
+            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+          }
+          @case ('close') {
+            <path d="m6 6 12 12M18 6 6 18" />
+          }
+          @case ('refresh') {
+            <path d="M20 11a8 8 0 0 0-14.5-3.5L4 9" />
+            <path d="M4 4v5h5" />
+            <path d="M4 13a8 8 0 0 0 14.5 3.5L20 15" />
+            <path d="M20 20v-5h-5" />
+          }
+          @case ('lock') {
+            <rect x="5" y="11" width="14" height="9" rx="2" />
+            <path d="M8 11V8a4 4 0 0 1 8 0v3" />
           }
           @case ('more') {
             <circle cx="5" cy="12" r="1" />

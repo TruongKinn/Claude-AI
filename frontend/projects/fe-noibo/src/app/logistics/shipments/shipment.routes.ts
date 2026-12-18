@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { modalRoute } from '../../shared/form-modal.component';
 import { permissionGuard } from 'shared-ui';
 import { resolveMasterDataSource } from '../../master-data/provide-master-data';
 import { provideLogistics } from '../provide-logistics';
@@ -21,13 +22,7 @@ export const SHIPMENT_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['shipment:read'] },
       },
-      {
-        path: ':id',
-        component: ShipmentDetailComponent,
-        title: 'Chi tiết lô hàng',
-        canActivate: [permissionGuard],
-        data: { permissions: ['shipment:read'] },
-      },
+      modalRoute({ path: ':id', title: 'Chi tiết lô hàng', perms: ['shipment:read'], listPath: '/lo-hang', list: async () => ShipmentListComponent, form: async () => ShipmentDetailComponent, width: 1000, detail: true }),
     ],
   },
 ];

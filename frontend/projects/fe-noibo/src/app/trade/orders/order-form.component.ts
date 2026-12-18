@@ -7,7 +7,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { firstValueFrom, catchError, map, merge, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
@@ -38,7 +38,7 @@ function priceValidator(control: AbstractControl) {
  */
 @Component({
   selector: 'xnk-order-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, NzSelectModule],
+  imports: [XnkDatePickerComponent, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, NzSelectModule],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -139,7 +139,7 @@ function priceValidator(control: AbstractControl) {
 
           <label class="field">
             <span i18n>Ngày đơn</span>
-            <input nz-input type="date" formControlName="orderDate" />
+            <xnk-date-picker formControlName="orderDate" ariaLabel="Ngày đặt hàng" />
             @if (form.controls.orderDate.touched && form.controls.orderDate.invalid) {
               <small class="error-text" role="alert" i18n>Chọn ngày đơn.</small>
             }

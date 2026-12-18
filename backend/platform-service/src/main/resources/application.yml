@@ -17,6 +17,8 @@ spring:
     password: ${DB_PASSWORD}
     hikari:
       maximum-pool-size: ${DB_POOL_MAX_SIZE:10}
+      # Đặt search_path = platform để SQL thuần (processed_event, outbox_event) của xnk-common tìm đúng bảng.
+      schema: platform
 
   flyway:
     enabled: true

@@ -30,7 +30,13 @@
               }
             ],
             "styles": [
-              "node_modules/ng-zorro-antd/ng-zorro-antd.min.css",
+              "node_modules/ng-zorro-antd/ng-zorro-antd.variable.min.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-600.css",
               "projects/fe-noibo/src/styles.scss"
             ],
             "polyfills": [
@@ -46,8 +52,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "1MB",
+                  "maximumError": "1.5MB"
                 },
                 {
                   "type": "anyComponentStyle",
@@ -114,7 +120,13 @@
               }
             ],
             "styles": [
-              "node_modules/ng-zorro-antd/ng-zorro-antd.min.css",
+              "node_modules/ng-zorro-antd/ng-zorro-antd.variable.min.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/latin-600.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-400.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-500.css",
+              "node_modules/@fontsource/be-vietnam-pro/vietnamese-600.css",
               "projects/fe-doitac/src/styles.scss"
             ],
             "polyfills": [
@@ -130,8 +142,8 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
-                  "maximumError": "1MB"
+                  "maximumWarning": "1MB",
+                  "maximumError": "1.5MB"
                 },
                 {
                   "type": "anyComponentStyle",

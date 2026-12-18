@@ -1,0 +1,11 @@
+export * from './catalog.service';
+import { CatalogApi } from './catalog.service';
+export * from './internal.service';
+import { InternalApi } from './internal.service';
+export * from './me.service';
+import { MeApi } from './me.service';
+export * from './tax.service';
+import { TaxApi } from './tax.service';
+export * from './users.service';
+import { UsersApi } from './users.service';
+export const APIS = [CatalogApi, InternalApi, MeApi, TaxApi, UsersApi];

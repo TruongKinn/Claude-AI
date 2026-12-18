@@ -77,7 +77,7 @@ Theo cấu trúc ở [plan.md](./plan.md): `backend/` (Maven đa module), `front
 - [X] T033 [P] Tạo `C/observability/ObservabilityAutoConfig.java` và `backend/xnk-common/src/main/resources/logback-spring.xml` (log JSON có `traceId`, che dữ liệu nhạy cảm, health liveness và readiness tách riêng) (R24)
 - [X] T034 [P] Tạo test hạ tầng `backend/xnk-common/src/test/java/vn/xnk/common/testsupport/InfraContainers.java` (Testcontainers: PostgreSQL, Kafka, Redis, OpenSearch, MinIO, Keycloak, ClamAV) và `TestTokens.java` (JWT cho hai realm)
 - [X] T035 [P] Tạo `backend/xnk-common/src/test/java/vn/xnk/common/testsupport/ContractConformanceSupport.java`: so khớp `operationId`, đường dẫn, phương thức và `x-required-permission` của ứng dụng với `contracts/openapi/<service>.yaml`
-- [ ] T036 [P] Tạo `backend/xnk-common/src/test/java/vn/xnk/common/arch/ArchitectureRulesTest.java` (ArchUnit: controller không gọi repository, repository nghiệp vụ phải qua `AccessContext`, không import chéo service)
+- [X] T036 [P] Tạo `backend/xnk-common/src/test/java/vn/xnk/common/arch/ArchitectureRulesTest.java` (ArchUnit: controller không gọi repository, repository nghiệp vụ phải qua `AccessContext`, không import chéo service)
 
 ### Kiểm thử nền tảng
 
@@ -100,9 +100,9 @@ Theo cấu trúc ở [plan.md](./plan.md): `backend/` (Maven đa module), `front
 ### Đường ống kiểm toán (FR-030, FR-031)
 
 - [X] T049 Tạo `backend/platform-service/src/main/resources/db/migration/V1__audit_log.sql`: bảng `audit_log` chỉ thêm, trigger chặn `UPDATE` và `DELETE`, thu hồi quyền sửa của role ứng dụng; trích [data-model.md](./data-model.md) `audit_log.source_event_id`, `audit_log.kind`
-- [ ] T050 Tạo `P/audit/AuditLogEntry.java`, `AuditLogRepository.java`, `AuditConsumer.java` (tiêu thụ `xnk.audit.v1`, idempotent, che dữ liệu nhạy cảm)
-- [ ] T051 Tạo `P/audit/AuditLogController.java` theo `GET /audit-logs` trong [platform-service.yaml](./contracts/openapi/platform-service.yaml) (quyền `audit:view`, lọc theo phạm vi)
-- [ ] T052 Viết `backend/platform-service/src/test/java/vn/xnk/platform/audit/AuditLogIT.java` (không sửa, không xóa được; bản ghi ACCESS và CHANGE; giá trị nhạy cảm đã che)
+- [X] T050 Tạo `P/audit/AuditLogEntry.java`, `AuditLogRepository.java`, `AuditConsumer.java` (tiêu thụ `xnk.audit.v1`, idempotent, che dữ liệu nhạy cảm)
+- [X] T051 Tạo `P/audit/AuditLogController.java` theo `GET /audit-logs` trong [platform-service.yaml](./contracts/openapi/platform-service.yaml) (quyền `audit:view`, lọc theo phạm vi)
+- [X] T052 Viết `backend/platform-service/src/test/java/vn/xnk/platform/audit/AuditLogIT.java` (không sửa, không xóa được; bản ghi ACCESS và CHANGE; giá trị nhạy cảm đã che)
 
 ### Keycloak
 
@@ -111,13 +111,13 @@ Theo cấu trúc ở [plan.md](./plan.md): `backend/` (Maven đa module), `front
 
 ### Khung frontend
 
-- [ ] T055 Tạo `frontend/scripts/generate-api-client.mjs` và `frontend/openapitools.json` sinh client vào `frontend/projects/api-client/src/lib/<service>/` từ `specs/001-xnk-trade-management/contracts/openapi/*.yaml` (không sửa tay)
-- [ ] T056 [P] Tạo `SU/auth/auth.service.ts` (OIDC Authorization Code với PKCE, cấu hình theo realm) và `SU/auth/auth.interceptor.ts`
-- [ ] T057 [P] Tạo `SU/access/access-context.store.ts` (gọi `GET /me`), `SU/access/permission.guard.ts`, `SU/access/has-permission.directive.ts` (lớp trải nghiệm, FR-005; backend luôn kiểm tra lại)
-- [ ] T058 [P] Tạo `SU/http/problem-details.interceptor.ts`, `SU/http/idempotency-key.interceptor.ts`, `SU/http/rate-limit-retry.interceptor.ts`
-- [ ] T059 [P] Tạo `SU/layout/app-shell.component.ts` (điều hướng theo quyền, chuyển ngôn ngữ, chỗ cho chuông thông báo) và `SU/layout/branch-switcher.component.ts`
-- [ ] T060 [P] Tạo `SU/table/data-table.component.ts` (nz-table, phân trang cursor), `SU/table/filter-bar.component.ts`, `SU/timeline/status-timeline.component.ts`
-- [ ] T061 [P] Tạo `frontend/vitest.config.ts`, `frontend/playwright.config.ts`, `frontend/e2e/support/login.ts`
+- [X] T055 Tạo `frontend/scripts/generate-api-client.mjs` và `frontend/openapitools.json` sinh client vào `frontend/projects/api-client/src/lib/<service>/` từ `specs/001-xnk-trade-management/contracts/openapi/*.yaml` (không sửa tay)
+- [X] T056 [P] Tạo `SU/auth/auth.service.ts` (OIDC Authorization Code với PKCE, cấu hình theo realm) và `SU/auth/auth.interceptor.ts`
+- [X] T057 [P] Tạo `SU/access/access-context.store.ts` (gọi `GET /me`), `SU/access/permission.guard.ts`, `SU/access/has-permission.directive.ts` (lớp trải nghiệm, FR-005; backend luôn kiểm tra lại)
+- [X] T058 [P] Tạo `SU/http/problem-details.interceptor.ts`, `SU/http/idempotency-key.interceptor.ts`, `SU/http/rate-limit-retry.interceptor.ts`
+- [X] T059 [P] Tạo `SU/layout/app-shell.component.ts` (điều hướng theo quyền, chuyển ngôn ngữ, chỗ cho chuông thông báo) và `SU/layout/branch-switcher.component.ts`
+- [X] T060 [P] Tạo `SU/table/data-table.component.ts` (nz-table, phân trang cursor), `SU/table/filter-bar.component.ts`, `SU/timeline/status-timeline.component.ts`
+- [X] T061 [P] Tạo `frontend/vitest.config.ts`, `frontend/playwright.config.ts`, `frontend/e2e/support/login.ts`
 
 **Checkpoint**: Nền tảng sẵn sàng, các user story có thể bắt đầu.
 

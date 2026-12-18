@@ -1,0 +1,125 @@
+// Giao diện chuẩn XNK: màu, chữ và các ghi đè cho ng-zorro-antd.
+// Được import từ styles.scss của mỗi ứng dụng. Chỉ đổi giá trị ở đây, không đổi trong component.
+
+// Font được nạp trong angular.json (styles), không import ở đây.
+
+:root {
+  // Bảng màu gốc
+  --xnk-ink: #13282e; // Biển mực: thanh điều hướng
+  --xnk-harbor: #0e6b66; // Cảng xanh: hành động chính, liên kết
+  --xnk-mist: #eef2f1; // Sương biển: nền trang
+  --xnk-paper: #ffffff; // Mặt bảng và vùng nhập liệu
+  --xnk-rule: #d3dddb; // Vạch kẻ: viền bảng, đường phân cách
+  --xnk-buoy: #e0a526; // Phao đèn: chỉ đánh dấu mục hiện tại
+  --xnk-text: #1b2a2d;
+  --xnk-text-muted: #5b6b6e;
+
+  // Trạng thái chứng từ: luôn đi kèm chữ, không chỉ dựa vào màu
+  --xnk-status-pending-fg: #7a4f00;
+  --xnk-status-pending-bg: #fbf1dc;
+  --xnk-status-approved-fg: #0e6b66;
+  --xnk-status-approved-bg: #dff0ee;
+  --xnk-status-rejected-fg: #a8322d;
+  --xnk-status-rejected-bg: #f8e4e3;
+  --xnk-status-cancelled-fg: #5b6b6e;
+  --xnk-status-cancelled-bg: #eceff0;
+
+  // Thang chữ: 12, 13, 14, 16, 20, 24
+  --xnk-font: 'Be Vietnam Pro', system-ui, sans-serif;
+  --xnk-text-xs: 12px;
+  --xnk-text-sm: 13px;
+  --xnk-text-base: 14px;
+  --xnk-text-md: 16px;
+  --xnk-text-lg: 20px;
+  --xnk-text-xl: 24px;
+
+  // Khoảng cách theo bội số 4
+  --xnk-space-1: 4px;
+  --xnk-space-2: 8px;
+  --xnk-space-3: 12px;
+  --xnk-space-4: 16px;
+  --xnk-space-6: 24px;
+
+  // Ghi đè biến của ng-zorro (ng-zorro-antd.variable.min.css)
+  --ant-primary-color: var(--xnk-harbor);
+  --ant-primary-color-hover: #135f5b;
+  --ant-primary-color-active: #0b5450;
+  --ant-primary-color-outline: rgba(14, 107, 102, 0.2);
+  --ant-primary-1: #eef7f6;
+  --ant-primary-2: #d9ede9;
+  --ant-primary-3: #b9dfda;
+  --ant-primary-4: #8fcbc3;
+  --ant-primary-5: #5fb3a9;
+  --ant-primary-6: var(--xnk-harbor);
+  --ant-primary-7: #0b5450;
+  --ant-error-color: var(--xnk-status-rejected-fg);
+  --ant-warning-color: #b57a12;
+  --ant-success-color: var(--xnk-harbor);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--xnk-mist);
+  color: var(--xnk-text);
+  font-family: var(--xnk-font);
+  font-size: var(--xnk-text-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+// Số liệu căn đều cột, để đọc dọc được
+.xnk-num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+// Nhãn trạng thái: chữ + nền nhạt, không phải chấm màu đơn thuần
+.xnk-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-size: var(--xnk-text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+
+  &--pending {
+    color: var(--xnk-status-pending-fg);
+    background: var(--xnk-status-pending-bg);
+  }
+  &--approved {
+    color: var(--xnk-status-approved-fg);
+    background: var(--xnk-status-approved-bg);
+  }
+  &--rejected {
+    color: var(--xnk-status-rejected-fg);
+    background: var(--xnk-status-rejected-bg);
+  }
+  &--cancelled {
+    color: var(--xnk-status-cancelled-fg);
+    background: var(--xnk-status-cancelled-bg);
+  }
+}
+
+// Vùng nội dung dạng bảng: mặt trắng, vạch kẻ mảnh, không bo góc lớn
+.xnk-surface {
+  background: var(--xnk-paper);
+  border: 1px solid var(--xnk-rule);
+  overflow-x: auto;
+}
+
+.xnk-page-title {
+  margin: 0;
+  font-size: var(--xnk-text-xl);
+  font-weight: 600;
+  color: var(--xnk-text);
+}

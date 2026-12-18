@@ -1,0 +1,11 @@
+export * from './account-items.service';
+import { AccountItemsApi } from './account-items.service';
+export * from './exchange-rates.service';
+import { ExchangeRatesApi } from './exchange-rates.service';
+export * from './payments.service';
+import { PaymentsApi } from './payments.service';
+export * from './revaluations.service';
+import { RevaluationsApi } from './revaluations.service';
+export * from './tax.service';
+import { TaxApi } from './tax.service';
+export const APIS = [AccountItemsApi, ExchangeRatesApi, PaymentsApi, RevaluationsApi, TaxApi];

@@ -4,9 +4,10 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "build:libs": "ng build api-client && ng build shared-ui",
+    "build": "npm run build:libs && ng build fe-noibo && ng build fe-doitac",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test",
+    "test": "npm run build:libs && ng test shared-ui --watch=false && ng test fe-noibo --watch=false && ng test fe-doitac --watch=false",
     "generate:api-client": "node scripts/generate-api-client.mjs",
     "test:unit": "vitest run",
     "test:e2e": "playwright test"

@@ -1,5 +1,6 @@
 import { Component, signal } from '@angular/core';
-import { AppShellComponent, NavItem, UiLocale } from 'shared-ui';
+import { AppShellComponent, UiLocale } from 'shared-ui';
+import { BRANCHES, NAV_ITEMS } from './data/xnk-dummy-data';
 
 @Component({
   selector: 'app-root',
@@ -9,10 +10,6 @@ import { AppShellComponent, NavItem, UiLocale } from 'shared-ui';
 })
 export class App {
   readonly locale = signal<UiLocale>('vi');
-
-  // Tạm thời không lọc theo quyền: chưa có đăng nhập Keycloak trong bản xem trước.
-  readonly navItems: NavItem[] = [
-    { label: 'Tổng quan', route: '/' },
-    { label: 'Chứng từ', route: '/chung-tu' },
-  ];
+  readonly navItems = NAV_ITEMS;
+  readonly branches = BRANCHES;
 }

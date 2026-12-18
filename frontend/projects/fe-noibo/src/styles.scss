@@ -1,1 +1,7 @@
 @import '../../shared-ui/src/styles/theme';
+
+// Viền focus rõ ràng cho bàn phím, dùng cho mọi phần tử tương tác.
+:focus-visible {
+  outline: 2px solid var(--xnk-harbor);
+  outline-offset: 2px;
+}

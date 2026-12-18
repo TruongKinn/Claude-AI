@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>XNK: bản xem trước giao diện (Ant Design)</title>
+<!-- Bộ CSS thật của ng-zorro-antd trong frontend/node_modules, để khớp với bản build. Mở qua server cục bộ từ thư mục gốc repo. -->
+<link rel="stylesheet" href="../../frontend/node_modules/ng-zorro-antd/ng-zorro-antd.min.css" />
+<style>
+  body { margin: 0; background: #f5f7fa; }
+  /* Chỉ các chỉnh nhỏ cho khung xem trước, phần còn lại dùng class chuẩn của Ant Design. */
+  .x-side { width: 232px; min-width: 232px; flex: 0 0 232px; }
+  .x-brand { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 20px; border-bottom: 1px solid rgba(255,255,255,.08); color: #fff; }
+  .x-brand-mark { width: 30px; height: 30px; border-radius: 8px; background: linear-gradient(135deg, #4096ff, #1677ff); display: grid; place-items: center; font-weight: 700; font-size: 14px; }
+  .x-brand-name { font-weight: 600; font-size: 15px; line-height: 1.2; }
+  .x-brand-sub { font-size: 12px; opacity: .55; font-weight: 400; }
+  .x-menu-title { padding: 18px 24px 6px; font-size: 12px; color: rgba(255,255,255,.45); }
+  .x-header { height: 64px; background: #fff; padding: 0 24px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid #f0f0f0; }
+  .x-header .sp { flex: 1; }
+  .x-search { width: 320px; }
+  .x-user { display: flex; align-items: center; gap: 10px; padding: 4px 8px 4px 4px; border-radius: 8px; cursor: pointer; }
+  .x-user:hover { background: #f5f5f5; }
+  .x-user b { display: block; font-weight: 500; font-size: 14px; line-height: 1.2; }
+  .x-user span { font-size: 12px; color: rgba(0,0,0,.45); }
+  .x-content { padding: 24px; }
+  .x-pg { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+  .x-pg .sp { flex: 1; }
+  .x-pg h2 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.3; }
+  .x-pg p { margin: 4px 0 0; color: rgba(0,0,0,.45); }
+  .x-grid { display: grid; gap: 16px; }
+  .x-kpi { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+  .x-two { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+  .x-trend { font-size: 12px; margin-top: 6px; color: rgba(0,0,0,.45); }
+  .x-up { color: #389e0d; } .x-down { color: #cf1322; }
+  .x-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 16px; flex-wrap: wrap; }
+  .x-toolbar .sp { flex: 1; }
+  .x-foot { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-top: 1px solid #f0f0f0; color: rgba(0,0,0,.45); font-size: 13px; }
+  .x-num { text-align: right; font-variant-numeric: tabular-nums; }
+  .x-code { font-weight: 500; color: #1677ff; cursor: pointer; }
+  .x-row { cursor: pointer; }
+  .x-ship { border: 1px solid #f0f0f0; border-radius: 8px; padding: 12px 14px; background: #fff; margin-bottom: 8px; }
+  .x-ship b { font-weight: 600; }
+  .x-ship .r { color: rgba(0,0,0,.55); font-size: 13px; margin: 2px 0 8px; }
+  .x-ship .e { display: flex; justify-content: space-between; font-size: 12px; color: rgba(0,0,0,.45); }
+  .x-col-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; font-weight: 500; }
+  .x-action-bar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #f0f0f0; }
+  .x-login { min-height: 100vh; display: grid; place-items: center; background: linear-gradient(180deg, #f0f5ff 0%, #f5f7fa 60%); padding: 24px; }
+  .x-login-card { width: 400px; }
+  .x-login-logo { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
+  .x-login-logo .x-brand-mark { width: 44px; height: 44px; font-size: 20px; border-radius: 12px; }
+  .x-login-hint { text-align: center; color: rgba(0,0,0,.45); font-size: 13px; margin-top: 14px; }
+  #crumb, .x-user div, .ant-table-cell { white-space: nowrap; }
+  .ant-descriptions table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .ant-descriptions th, .ant-descriptions td { padding: 10px 14px; border: 1px solid #f0f0f0; text-align: left; font-size: 14px; }
+  .ant-descriptions th { background: #fafafa; font-weight: 500; color: rgba(0,0,0,.65); }
+  .ant-table-cell.x-wrap { white-space: normal; }
+  .x-tabs { margin-bottom: 12px; }
+  .x-tabs .ant-tabs-nav { margin-bottom: 0; }
+  .x-switch { position: fixed; right: 16px; bottom: 16px; z-index: 50; box-shadow: 0 8px 24px rgba(0,0,0,.12); background: #fff; border-radius: 8px; }
+  @media (max-width: 1100px) { .x-kpi { grid-template-columns: repeat(2, minmax(0,1fr)); } .x-two { grid-template-columns: minmax(0,1fr); } .x-search { display: none; } }
+  @media (max-width: 800px) { .x-side { display: none; } .x-content { padding: 16px; } }
+</style>
+</head>
+<body>
+
+<!-- Màn đăng nhập -->
+<div id="login" class="x-login" hidden>
+  <div class="ant-card ant-card-bordered x-login-card" style="box-shadow: 0 12px 32px rgba(0,0,0,.06)">
+    <div class="ant-card-body" style="padding: 36px 36px 28px">
+      <div class="x-login-logo"><span class="x-brand-mark" style="color:#fff">X</span>
+        <div style="text-align:center"><div style="font-size:20px; font-weight:600">Đăng nhập XNK</div><div style="color:rgba(0,0,0,.45); font-size:13px">Hệ thống quản lý xuất nhập khẩu</div></div></div>
+      <div class="ant-alert ant-alert-info ant-alert-show-icon" style="margin-bottom:20px"><span class="ant-alert-message">Bạn sẽ được chuyển đến trang đăng nhập công ty và xác thực thêm một bước.</span></div>
+      <button class="ant-btn ant-btn-primary ant-btn-lg ant-btn-block" data-action="login">Tiếp tục với tài khoản công ty</button>
+      <div class="ant-divider ant-divider-horizontal ant-divider-with-text" style="margin:20px 0"><span class="ant-divider-inner-text">hoặc</span></div>
+      <p class="x-login-hint" style="margin:0">Đối tác nước ngoài đăng nhập ở <a href="#" data-portal-link="partner" style="color:#1677ff">Cổng đối tác</a>.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Ứng dụng -->
+<div id="app" class="ant-layout ant-layout-has-sider" style="min-height: 100vh" hidden>
+  <aside class="ant-layout-sider ant-layout-sider-dark x-side">
+    <div class="x-brand"><span class="x-brand-mark">X</span><div><div class="x-brand-name" id="brand">XNK</div><div class="x-brand-sub" id="brandsub">Nội bộ</div></div></div>
+    <div class="x-menu-title" id="grp1">NGHIỆP VỤ</div>
+    <ul class="ant-menu ant-menu-dark ant-menu-root ant-menu-inline" id="nav" role="menu" style="border-inline-end:0"></ul>
+  </aside>
+  <div class="ant-layout" style="min-width:0">
+    <header class="x-header">
+      <nav class="ant-breadcrumb" id="crumb" style="font-size:14px"></nav>
+      <span class="sp"></span>
+      <label class="ant-input-affix-wrapper x-search">
+        <span class="ant-input-prefix"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></span>
+        <input class="ant-input" placeholder="Tìm chứng từ, đối tác, lô hàng" />
+        <span class="ant-input-suffix"><span class="ant-tag" style="margin:0">/</span></span>
+      </label>
+      <select class="ant-input" id="branch" style="width:220px" aria-label="Chi nhánh">
+        <option>Chi nhánh Hải Phòng</option><option>Chi nhánh TP. Hồ Chí Minh</option><option>Chi nhánh Đà Nẵng</option><option>Tất cả chi nhánh</option>
+      </select>
+      <select class="ant-input" id="lang" style="width:140px" aria-label="Ngôn ngữ"><option value="vi">Tiếng Việt</option><option value="en">English</option></select>
+      <span class="ant-badge ant-badge-dot" style="cursor:pointer" title="3 thông báo mới">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="rgba(0,0,0,.65)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg>
+      </span>
+      <div class="x-user">
+        <span class="ant-avatar ant-avatar-circle" id="avatar" style="background:#1677ff; color:#fff; width:32px; height:32px; line-height:32px; font-size:13px">NA</span>
+        <div><b id="uname">Nguyễn Minh Anh</b><span id="urole">Nhân viên chứng từ</span></div>
+      </div>
+    </header>
+    <main class="x-content"><div id="view"></div></main>
+  </div>
+</div>
+
+<!-- Chọn cổng xem trước (không thuộc sản phẩm) -->
+<div class="ant-segmented x-switch" style="padding:4px">
+  <div class="ant-btn-group" role="group">
+    <button class="ant-btn ant-btn-default" data-portal="internal" aria-pressed="true">Cổng nội bộ</button>
+    <button class="ant-btn ant-btn-default" data-portal="partner" aria-pressed="false">Cổng đối tác</button>
+    <button class="ant-btn ant-btn-default" data-portal="login" aria-pressed="false">Đăng nhập</button>
+  </div>
+</div>
+
+<script>
+// Icon SVG nét mảnh, cỡ 16px, đồng bộ với bộ icon của Ant Design.
+const P = {
+  home: '<path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/>',
+  contract: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>',
+  doc: '<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/>',
+  ship: '<path d="M2 16h20l-2.5 4.5h-15z"/><path d="M5 16V9h14v7"/><path d="M9 9V5h6v4"/>',
+  wallet: '<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/>',
+  upload: '<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+  shield: '<path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6z"/><path d="m9 12 2 2 4-4"/>',
+  receipt: '<path d="M5 3h14v18l-2.3-1.5L14.5 21l-2.5-1.5L9.5 21l-2.2-1.5L5 21z"/><path d="M9 8h6M9 12h6"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  download: '<path d="M12 4v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alert: '<circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/>',
+  left: '<path d="m15 6-6 6 6 6"/>',
+  right: '<path d="m9 6 6 6-6 6"/>',
+};
+const icon = (k, size = 16, color = 'currentColor') =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px">${P[k]}</svg>`;
+
+const money = (n) => n.toLocaleString('vi-VN');
+const usd = (n) => 'USD ' + n.toLocaleString('en-US', { minimumFractionDigits: 2 });
+// Tag: gold = chờ duyệt, green = đã duyệt, red = từ chối, default = đã hủy
+const TAG = { pending: 'ant-tag-gold', ok: 'ant-tag-green', bad: 'ant-tag-red', off: '' };
+const tag = (t, label) => `<span class="ant-tag ${TAG[t]}" style="margin-inline-end:0">${label}</span>`;
+
+const PORTALS = {
+  internal: {
+    brand: 'XNK', sub: 'Nội bộ', lang: 'vi', home: 'overview', user: 'Nguyễn Minh Anh', role: 'Nhân viên chứng từ · Hải Phòng', initials: 'NA',
+    groups: [
+      { title: 'NGHIỆP VỤ', items: [['overview', 'Tổng quan', 'home'], ['contracts', 'Hợp đồng và đơn hàng', 'contract'], ['documents', 'Chứng từ', 'doc'], ['shipments', 'Lô hàng và kho', 'ship']] },
+      { title: 'QUẢN LÝ', items: [['finance', 'Tài chính', 'wallet'], ['import', 'Nhập dữ liệu', 'upload'], ['audit', 'Nhật ký kiểm toán', 'shield']] },
+    ],
+  },
+  partner: {
+    brand: 'XNK', sub: 'Partner Portal', lang: 'en', home: 'p-overview', user: 'Shenzhen Lotus Trading', role: 'Partner user', initials: 'SL',
+    groups: [
+      { title: 'MY ACCOUNT', items: [['p-overview', 'Overview', 'home'], ['p-documents', 'Documents', 'doc'], ['p-shipments', 'Shipments', 'ship'], ['p-statements', 'Statements', 'receipt']] },
+    ],
+  },
+};
+
+const docs = [
+  { code: 'CT-2026-0412', partner: 'Shenzhen Lotus Trading', branch: 'Hải Phòng', amount: 186400, t: 'pending', label: 'Chờ duyệt', at: '17/12/2026 14:20', by: 'Nguyễn Minh Anh' },
+  { code: 'CT-2026-0411', partner: 'Kyoto Precision Parts', branch: 'Hải Phòng', amount: 92150, t: 'ok', label: 'Đã duyệt', at: '17/12/2026 09:05', by: 'Trần Quốc Bảo' },
+  { code: 'CT-2026-0409', partner: 'Busan Marine Supply', branch: 'Hải Phòng', amount: 310780, t: 'bad', label: 'Từ chối', at: '16/12/2026 16:48', by: 'Lê Thu Hà' },
+  { code: 'CT-2026-0405', partner: 'Rotterdam Freight Co.', branch: 'Đà Nẵng', amount: 54020, t: 'off', label: 'Đã hủy', at: '15/12/2026 11:30', by: 'Phạm Đức Long' },
+];
+const contracts = [
+  { code: 'HD-2026-031', partner: 'Shenzhen Lotus Trading', items: 'Linh kiện điện tử', value: 1240000, t: 'ok', label: 'Đang thực hiện' },
+  { code: 'HD-2026-029', partner: 'Kyoto Precision Parts', items: 'Chi tiết cơ khí', value: 368000, t: 'pending', label: 'Chờ duyệt' },
+  { code: 'DH-2026-118', partner: 'Busan Marine Supply', items: 'Thiết bị hàng hải', value: 96500, t: 'ok', label: 'Đã xuất kho' },
+];
+const shipments = [
+  { code: 'LH-0871', route: 'Osaka → TP. Hồ Chí Minh', eta: '18/12', col: 'customs' },
+  { code: 'LH-0873', route: 'Thâm Quyến → Hải Phòng', eta: '19/12', col: 'transit' },
+  { code: 'LH-0875', route: 'Rotterdam → Đà Nẵng', eta: '24/12', col: 'transit' },
+  { code: 'LH-0866', route: 'Busan → Hải Phòng', eta: 'Đã đến 14/12', col: 'stored' },
+];
+const audit = [
+  { at: '17/12/2026 14:20:31', actor: 'Nguyễn Minh Anh', action: 'Cập nhật', entity: 'CT-2026-0412', detail: 'Tài khoản ngân hàng ****6411' },
+  { at: '17/12/2026 14:02:09', actor: 'Lê Thu Hà', action: 'Xem', entity: 'CT-2026-0409', detail: 'Mở chi tiết chứng từ' },
+  { at: '17/12/2026 09:05:44', actor: 'Trần Quốc Bảo', action: 'Duyệt', entity: 'CT-2026-0411', detail: 'Chờ duyệt → Đã duyệt' },
+];
+
+const pgHead = (title, sub, actions = '') =>
+  `<div class="x-pg"><div><h2>${title}</h2>${sub ? `<p>${sub}</p>` : ''}</div><span class="sp"></span>${actions}</div>`;
+
+const kpi = (label, value, extra = '', trend = '') =>
+  `<div class="ant-card ant-card-bordered"><div class="ant-card-body">
+     <div style="color:rgba(0,0,0,.45); font-size:14px">${label}</div>
+     <div style="font-size:28px; font-weight:600; margin-top:6px; font-variant-numeric:tabular-nums; line-height:1.2">${value}<span style="font-size:14px; font-weight:400; color:rgba(0,0,0,.45); margin-left:4px">${extra}</span></div>
+     ${trend ? `<div class="x-trend">${trend}</div>` : ''}
+   </div></div>`;
+
+const card = (title, body, extra = '', bodyStyle = '') =>
+  `<div class="ant-card ant-card-bordered"><div class="ant-card-head"><div class="ant-card-head-wrapper"><div class="ant-card-head-title">${title}</div>${extra ? `<div class="ant-card-extra">${extra}</div>` : ''}</div></div><div class="ant-card-body" style="${bodyStyle}">${body}</div></div>`;
+
+function pagination(from, to, total, label) {
+  return `<div class="x-foot"><span>${label.replace('{from}', from).replace('{to}', to).replace('{total}', total)}</span>
+    <span style="display:flex; gap:8px"><button class="ant-btn ant-btn-default ant-btn-sm" disabled>${icon('left', 14)}</button><button class="ant-btn ant-btn-default ant-btn-sm">${icon('right', 14)}</button></span></div>`;
+}
+
+function table(headers, rows, opts = {}) {
+  const ths = headers.map(h => `<th class="ant-table-cell ${h.num ? 'x-num' : ''}" style="white-space:nowrap">${h.title}</th>`).join('');
+  return `<div class="ant-table-wrapper"><div class="ant-table ant-table-small"><div class="ant-table-container"><div class="ant-table-content"><table style="width:100%">
+    <thead class="ant-table-thead"><tr>${ths}</tr></thead><tbody class="ant-table-tbody">${rows}</tbody></table></div></div></div>${opts.foot || ''}</div>`;
+}
+
+const docRow = (d) => `<tr class="ant-table-row x-row" data-go="documents">
+  <td class="ant-table-cell x-code">${d.code}</td><td class="ant-table-cell x-wrap">${d.partner}</td><td class="ant-table-cell">${d.branch}</td>
+  <td class="ant-table-cell x-num">${money(d.amount)} USD</td><td class="ant-table-cell">${tag(d.t, d.label)}</td><td class="ant-table-cell" style="color:rgba(0,0,0,.45)">${d.at}</td></tr>`;
+
+const docHeaders = [{ title: 'Mã chứng từ' }, { title: 'Đối tác' }, { title: 'Chi nhánh' }, { title: 'Giá trị', num: true }, { title: 'Trạng thái' }, { title: 'Cập nhật' }];
+
+function steps(current, names) {
+  return `<div class="ant-steps ant-steps-horizontal ant-steps-label-horizontal" style="margin-bottom:4px">${names.map((n, i) => {
+    const st = i < current ? 'finish' : i === current ? 'process' : 'wait';
+    return `<div class="ant-steps-item ant-steps-item-${st}"><div class="ant-steps-item-container"><div class="ant-steps-item-icon">${st === 'finish' ? icon('check', 12, '#fff') : i + 1}</div><div class="ant-steps-item-content"><div class="ant-steps-item-title">${n}</div></div></div></div>`;
+  }).join('')}</div>`;
+}
+
+function timeline(items) {
+  return `<ul class="ant-timeline">${items.map(([label, at, who, state]) => `
+    <li class="ant-timeline-item"><div class="ant-timeline-item-tail"></div>
+      <div class="ant-timeline-item-head ${state === 'cur' ? 'ant-timeline-item-head-blue' : state === 'bad' ? 'ant-timeline-item-head-red' : 'ant-timeline-item-head-green'}"></div>
+      <div class="ant-timeline-item-content"><div style="font-weight:500">${label}</div><div style="font-size:12px; color:rgba(0,0,0,.45)">${at}${who ? ' · ' + who : ''}</div></div></li>`).join('')}</ul>`;
+}
+
+const views = {
+  overview() {
+    const tasks = [
+      { code: 'CT-2026-0412', text: 'Duyệt hóa đơn thương mại lô 18', age: 'Chờ 2 giờ', cls: 'ant-tag-gold' },
+      { code: 'HD-2026-029', text: 'Duyệt hợp đồng chi tiết cơ khí', age: 'Chờ 1 ngày', cls: 'ant-tag-red' },
+      { code: 'LH-0871', text: 'Cập nhật ngày thông quan', age: 'Hạn hôm nay', cls: 'ant-tag-gold' },
+    ];
+    return `
+      ${pgHead('Chào buổi sáng, Minh Anh', 'Hôm nay bạn có 3 việc cần xử lý tại chi nhánh Hải Phòng.', '<button class="ant-btn ant-btn-default" data-action="toast" data-msg="Xuất báo cáo tổng quan">' + icon('download') + ' Xuất báo cáo</button>')}
+      <div class="x-grid x-kpi">
+        ${kpi('Chứng từ chờ duyệt', '14', 'chứng từ', '<span class="x-down">▲ 4</span> so với hôm qua')}
+        ${kpi('Lô hàng đang vận chuyển', '7', 'lô', '<span class="x-up">▼ 1</span> đã đến cảng tuần này')}
+        ${kpi('Công nợ phải thu', '2,48', 'tỷ ₫', '<span class="x-up">▼ 6,2%</span> so với tháng trước')}
+        ${kpi('Tỷ giá cần cập nhật', '3', 'cặp tiền', 'Cập nhật trước 16:00 để chốt ngày')}
+      </div>
+      <div class="x-grid x-two">
+        <div style="display:grid; gap:16px">
+          ${card('Luồng chứng từ tuần này', steps(1, ['Lập', 'Gửi duyệt', 'Duyệt', 'Hoàn tất']) + `<div class="x-grid" style="grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:16px; text-align:center">
+              <div><div style="font-size:20px; font-weight:600">9</div><div style="color:rgba(0,0,0,.45); font-size:12px">Đã lập</div></div>
+              <div><div style="font-size:20px; font-weight:600; color:#1677ff">14</div><div style="color:rgba(0,0,0,.45); font-size:12px">Đang chờ</div></div>
+              <div><div style="font-size:20px; font-weight:600">5</div><div style="color:rgba(0,0,0,.45); font-size:12px">Đã duyệt</div></div>
+              <div><div style="font-size:20px; font-weight:600">22</div><div style="color:rgba(0,0,0,.45); font-size:12px">Hoàn tất</div></div></div>`)}
+          ${card('Chứng từ gần đây', table(docHeaders, docs.slice(0, 3).map(docRow).join(''), { foot: pagination(1, 3, 14, 'Hiển thị {from}–{to} trong {total} chứng từ') }), '<button class="ant-btn ant-btn-link" data-go="documents">Xem tất cả</button>', 'padding:0')}
+        </div>
+        ${card('Việc cần xử lý', `<ul class="ant-list ant-list-split" style="margin:-4px -4px 0">${tasks.map(t => `
+          <li class="ant-list-item" style="padding:12px 4px"><div class="ant-list-item-meta" style="width:100%">
+            <div class="ant-list-item-meta-content"><div class="ant-list-item-meta-title" style="margin:0"><span class="x-code">${t.code}</span></div>
+            <div class="ant-list-item-meta-description">${t.text}</div></div>
+            <div style="text-align:right"><span class="ant-tag ${t.cls}" style="margin-inline-end:0">${t.age}</span></div></div></li>`).join('')}</ul>`)}
+      </div>`;
+  },
+  contracts() {
+    return `
+      ${pgHead('Hợp đồng và đơn hàng', 'Hợp đồng và đơn hàng trong phạm vi chi nhánh của bạn.', `<button class="ant-btn ant-btn-primary" data-action="toast" data-msg="Mở biểu mẫu hợp đồng mới">${icon('plus', 14, '#fff')} Tạo hợp đồng</button>`)}
+      <div class="x-toolbar"><div class="ant-input-affix-wrapper" style="width:300px"><span class="ant-input-prefix">${icon('doc', 14, 'rgba(0,0,0,.45)')}</span><input class="ant-input" placeholder="Tìm theo mã hoặc đối tác" /></div>
+        <select class="ant-input" style="width:200px"><option>Mọi trạng thái</option><option>Chờ duyệt</option><option>Đang thực hiện</option></select><span class="sp"></span></div>
+      ${table([{ title: 'Mã' }, { title: 'Đối tác' }, { title: 'Hàng hóa' }, { title: 'Giá trị', num: true }, { title: 'Trạng thái' }],
+        contracts.map(c => `<tr class="ant-table-row x-row" data-go="documents"><td class="ant-table-cell x-code">${c.code}</td><td class="ant-table-cell">${c.partner}</td><td class="ant-table-cell">${c.items}</td><td class="ant-table-cell x-num">${money(c.value)} USD</td><td class="ant-table-cell">${tag(c.t, c.label)}</td></tr>`).join(''),
+        { foot: pagination(1, 3, 3, 'Hiển thị {from}–{to} trong {total} hợp đồng') })}`;
+  },
+  documents() {
+    const tabs = [['Tất cả', 14, true], ['Chờ duyệt', 9], ['Đã duyệt', 3], ['Từ chối', 1], ['Đã hủy', 1]];
+    return `
+      ${pgHead('Chứng từ', 'Người lập không được tự duyệt chứng từ của mình.', `<button class="ant-btn ant-btn-primary" data-action="toast" data-msg="Mở biểu mẫu chứng từ mới">${icon('plus', 14, '#fff')} Lập chứng từ</button>`)}
+      <div class="ant-tabs ant-tabs-top x-tabs"><div class="ant-tabs-nav"><div class="ant-tabs-nav-wrap"><div class="ant-tabs-nav-list" style="display:flex; gap:28px">
+        ${tabs.map(([name, n, on]) => `<div class="ant-tabs-tab ${on ? 'ant-tabs-tab-active' : ''}" style="cursor:pointer; padding:0 0 12px" data-action="toast" data-msg="Lọc theo: ${name}"><span style="color:${on ? '#1677ff' : 'rgba(0,0,0,.65)'}">${name}</span> <span style="color:rgba(0,0,0,.45); margin-left:4px">${n}</span></div>`).join('')}
+      </div></div></div></div>
+      <div class="x-toolbar"><div class="ant-input-affix-wrapper" style="width:300px"><span class="ant-input-prefix">${icon('doc', 14, 'rgba(0,0,0,.45)')}</span><input class="ant-input" placeholder="Tìm mã chứng từ" /></div>
+        <select class="ant-input" style="width:200px"><option>Mọi trạng thái</option><option>Chờ duyệt</option><option>Đã duyệt</option><option>Từ chối</option></select><span class="sp"></span>
+        <button class="ant-btn ant-btn-default" data-action="toast" data-msg="Xuất danh sách ra Excel">${icon('download', 14)} Xuất Excel</button></div>
+      ${table(docHeaders, docs.map(docRow).join(''), { foot: pagination(1, 4, 14, 'Hiển thị {from}–{to} trong {total} chứng từ') })}
+      <div style="height:16px"></div>
+      ${docDetail()}`;
+  },
+  shipments() {
+    const col = (key, title, tone) => {
+      const items = shipments.filter(s => s.col === key);
+      return `<div class="ant-card ant-card-bordered"><div class="ant-card-body" style="padding:14px">
+        <div class="x-col-head"><span>${title}</span><span class="ant-badge ant-badge-count" style="position:static; background:${tone}">${items.length}</span></div>
+        ${items.map(s => `<div class="x-ship"><b>${s.code}</b><div class="r">${s.route}</div><div class="e"><span>Dự kiến</span><span>${s.eta}</span></div></div>`).join('') || `<div class="ant-empty ant-empty-small"><div class="ant-empty-description">Không có lô nào</div></div>`}
+      </div></div>`;
+    };
+    return `
+      ${pgHead('Lô hàng và kho', 'Theo dõi từ lúc đi đến lúc nhập kho.')}
+      <div class="x-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">${col('customs', 'Chờ thông quan', '#faad14')}${col('transit', 'Đang vận chuyển', '#1677ff')}${col('stored', 'Đã nhập kho', '#52c41a')}</div>`;
+  },
+  finance() {
+    return `
+      ${pgHead('Tài chính', 'Công nợ, thuế và tỷ giá. Ngày hiệu lực tính theo giờ Việt Nam.')}
+      <div class="x-grid x-kpi">
+        ${kpi('Công nợ phải thu', '2.480.000.000', '₫')}
+        ${kpi('Công nợ phải trả', '1.120.000.000', '₫')}
+        ${kpi('Tỷ giá USD/VND hôm nay', '25.420', '₫')}
+        ${kpi('Tỷ giá cần cập nhật', '3', 'cặp tiền')}
+      </div>
+      <div class="ant-alert ant-alert-info ant-alert-show-icon"><span class="ant-alert-message">Tỷ giá cuối ngày sẽ dùng cho chứng từ có ngày hiệu lực hôm nay.</span></div>`;
+  },
+  import() {
+    return `
+      ${pgHead('Nhập dữ liệu', 'Nhập danh sách từ Excel. Hệ thống kiểm tra trước khi ghi.')}
+      <div class="ant-card ant-card-bordered" style="margin-bottom:16px"><div class="ant-card-body">${steps(1, ['Tải tệp mẫu', 'Tải tệp lên', 'Xem lỗi', 'Xác nhận'])}</div></div>
+      <div class="ant-card ant-card-bordered"><div class="ant-card-body" style="text-align:center; padding:56px 20px">
+        <div style="font-size:40px; color:#1677ff; line-height:1">${icon('upload', 40, '#1677ff')}</div>
+        <div style="font-size:16px; font-weight:500; margin-top:12px">Kéo tệp .xlsx vào đây hoặc chọn tệp</div>
+        <p style="color:rgba(0,0,0,.45); margin:6px 0 18px">Tối đa 5.000 dòng mỗi tệp. Tải tệp mẫu nếu chưa có.</p>
+        <button class="ant-btn ant-btn-primary" data-action="toast" data-msg="Mở hộp chọn tệp">Chọn tệp</button>
+      </div></div>`;
+  },
+  audit() {
+    return `
+      ${pgHead('Nhật ký kiểm toán', 'Ghi lại mọi truy cập và thay đổi. Chỉ thêm, không sửa, không xóa. Dữ liệu nhạy cảm đã che.')}
+      ${table([{ title: 'Thời điểm' }, { title: 'Người thực hiện' }, { title: 'Hành động' }, { title: 'Đối tượng' }, { title: 'Chi tiết' }],
+        audit.map(a => `<tr class="ant-table-row"><td class="ant-table-cell" style="color:rgba(0,0,0,.45)">${a.at}</td><td class="ant-table-cell">${a.actor}</td><td class="ant-table-cell">${a.action}</td><td class="ant-table-cell x-code" style="cursor:default">${a.entity}</td><td class="ant-table-cell">${a.detail}</td></tr>`).join(''),
+        { foot: pagination(1, 3, 128, 'Hiển thị {from}–{to} trong {total} bản ghi') })}`;
+  },
+
+  'p-overview'() {
+    return `
+      ${pgHead('Hello, Shenzhen Lotus Trading', 'Two documents are waiting for your review.')}
+      <div class="x-grid x-kpi" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        ${kpi('Documents awaiting review', '2', 'documents', '<span class="x-down">Action needed</span>')}
+        ${kpi('Shipments in transit', '3', 'shipments')}
+        ${kpi('Open balance', usd(12480), '')}
+      </div>
+      ${card('Your document flow', steps(1, ['Created', 'Submitted', 'Approved', 'Completed']))}`;
+  },
+  'p-documents'() {
+    const rows = [
+      ['CT-2026-0412', 'Commercial invoice, lot 18', '186,400.00', 'pending', 'Pending approval', '17 Dec 2026 14:20'],
+      ['CT-2026-0411', 'Packing list, lot 17', '92,150.00', 'ok', 'Approved', '17 Dec 2026 09:05'],
+      ['CT-2026-0409', 'Purchase order amendment', '310,780.00', 'bad', 'Rejected', '16 Dec 2026 16:48'],
+    ];
+    return `
+      ${pgHead('Documents', 'Shared with your company account.')}
+      ${table([{ title: 'Document' }, { title: 'Description' }, { title: 'Amount', num: true }, { title: 'Status' }, { title: 'Updated' }],
+        rows.map(r => `<tr class="ant-table-row x-row" data-go="p-documents"><td class="ant-table-cell x-code">${r[0]}</td><td class="ant-table-cell">${r[1]}</td><td class="ant-table-cell x-num">${r[2]} USD</td><td class="ant-table-cell">${tag(r[3], r[4])}</td><td class="ant-table-cell" style="color:rgba(0,0,0,.45)">${r[5]}</td></tr>`).join(''),
+        { foot: pagination(1, 3, 3, 'Showing {from}–{to} of {total} documents') })}
+      <div style="height:16px"></div>
+      <div class="x-grid x-two">
+        ${card('CT-2026-0412', `<div class="ant-descriptions ant-descriptions-bordered ant-descriptions-small"><table><tbody>
+          <tr><th class="ant-descriptions-item-label" style="width:40%">Amount</th><td class="ant-descriptions-item-content">USD 186,400.00</td></tr>
+          <tr><th class="ant-descriptions-item-label">Prepared by</th><td class="ant-descriptions-item-content">Minh Anh Nguyen, Hai Phong</td></tr>
+          <tr><th class="ant-descriptions-item-label">Effective date</th><td class="ant-descriptions-item-content">17 Dec 2026</td></tr></tbody></table></div>`)}
+        ${card('Status history', timeline([['Created', '17 Dec 14:10', 'Minh Anh Nguyen', ''], ['Submitted for review', '17 Dec 14:42', 'Minh Anh Nguyen', ''], ['Awaiting branch director', '17 Dec 14:43', '', 'cur']]))}
+      </div>`;
+  },
+  'p-shipments'() {
+    return `
+      ${pgHead('Shipments', 'Shipments linked to your orders.')}
+      <div class="x-grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        ${card('In transit', `<div class="x-ship"><b>LH-0873</b><div class="r">Shenzhen → Hai Phong</div><div class="e"><span>Expected</span><span>19 Dec</span></div></div>`)}
+        ${card('Customs', `<div class="ant-empty ant-empty-small"><div class="ant-empty-description">Nothing here</div></div>`)}
+        ${card('Received', `<div class="x-ship"><b>LH-0866</b><div class="r">Busan → Hai Phong</div><div class="e"><span>Arrived</span><span>14 Dec</span></div></div>`)}
+      </div>`;
+  },
+  'p-statements'() {
+    return `
+      ${pgHead('Statements', 'Issued monthly. Download a copy below.')}
+      ${table([{ title: 'Period' }, { title: 'Opening', num: true }, { title: 'Closing', num: true }, { title: '' }],
+        `<tr class="ant-table-row"><td class="ant-table-cell">November 2026</td><td class="ant-table-cell x-num">8,200.00 USD</td><td class="ant-table-cell x-num">12,480.00 USD</td><td class="ant-table-cell" style="text-align:right"><button class="ant-btn ant-btn-default ant-btn-sm" data-action="toast" data-msg="Downloading statement">${icon('download', 14)} Download</button></td></tr>`)}`;
+  },
+};
+
+function docDetail() {
+  return `<div class="x-grid x-two">
+    ${card('CT-2026-0412', `
+      <div class="ant-descriptions ant-descriptions-bordered ant-descriptions-small"><table><tbody>
+        <tr><th class="ant-descriptions-item-label" style="width:32%">Đối tác</th><td class="ant-descriptions-item-content">Shenzhen Lotus Trading</td><th class="ant-descriptions-item-label" style="width:20%">Trạng thái</th><td class="ant-descriptions-item-content">${tag('pending', 'Chờ duyệt')}</td></tr>
+        <tr><th class="ant-descriptions-item-label">Giá trị</th><td class="ant-descriptions-item-content x-num">186.400 USD</td><th class="ant-descriptions-item-label">Ngày hiệu lực</th><td class="ant-descriptions-item-content">17/12/2026</td></tr>
+        <tr><th class="ant-descriptions-item-label">Người lập</th><td class="ant-descriptions-item-content" colspan="3">Nguyễn Minh Anh</td></tr>
+      </tbody></table></div>
+      <div class="ant-alert ant-alert-info ant-alert-show-icon" style="margin-top:16px"><span class="ant-alert-message">Bạn là người lập chứng từ này, nên không thể tự duyệt. Chuyển cho giám đốc chi nhánh để duyệt.</span></div>
+      <div class="x-action-bar">
+        <button class="ant-btn ant-btn-primary" data-action="toast" data-msg="Đã gửi chứng từ để duyệt">Gửi duyệt</button>
+        <button class="ant-btn" disabled title="Chỉ người duyệt khác với người lập mới được duyệt">Duyệt</button>
+        <button class="ant-btn ant-btn-dangerous" data-action="toast" data-msg="Mở hộp nhập lý do hủy">Hủy chứng từ</button>
+        <span style="flex:1"></span>
+        <button class="ant-btn ant-btn-text" data-action="toast" data-msg="Đã lưu bản nháp">Lưu nháp</button>
+      </div>`)}
+    ${card('Lịch sử trạng thái', timeline([['Đã lập', '17/12 14:10', 'Nguyễn Minh Anh', ''], ['Đã gửi duyệt', '17/12 14:42', 'Nguyễn Minh Anh', ''], ['Chờ giám đốc chi nhánh duyệt', '17/12 14:43', '', 'cur']]))}
+  </div>`;
+}
+
+let portal = 'internal';
+
+function render() {
+  const cfg = PORTALS[portal];
+  document.getElementById('brand').textContent = cfg.brand;
+  document.getElementById('brandsub').textContent = cfg.sub;
+  document.getElementById('avatar').textContent = cfg.initials;
+  document.getElementById('uname').textContent = cfg.user;
+  document.getElementById('urole').textContent = cfg.role;
+  document.getElementById('branch').style.display = portal === 'partner' ? 'none' : '';
+  document.getElementById('lang').value = cfg.lang;
+  const all = cfg.groups.flatMap(g => g.items);
+  const current = location.hash.replace('#', '') || cfg.home;
+  const key = all.some(([k]) => k === current) ? current : cfg.home;
+  const found = all.find(([k]) => k === key);
+  document.getElementById('nav').innerHTML = cfg.groups.map(g => `
+    <li class="ant-menu-item-group"><div class="ant-menu-item-group-title" style="display:none"></div>
+      <ul class="ant-menu-item-group-list" style="list-style:none; padding:0; margin:0">${g.items.map(([k, label, ic]) =>
+        `<li class="ant-menu-item ${k === key ? 'ant-menu-item-selected' : ''}" role="menuitem" style="margin:2px 8px; width:calc(100% - 16px)"><a href="#${k}" style="color:inherit; display:flex; align-items:center; gap:10px">${icon(ic, 16, 'currentColor')}<span>${label}</span></a></li>`).join('')}</ul></li>`).join('');
+  document.getElementById('crumb').innerHTML = `<ol class="ant-breadcrumb-list" style="list-style:none; display:flex; gap:8px; margin:0; padding:0; color:rgba(0,0,0,.45)"><li>${cfg.brand}</li><li>/</li><li style="color:rgba(0,0,0,.88)">${found ? found[1] : ''}</li></ol>`;
+  document.getElementById('view').innerHTML = views[key]();
+}
+
+function showLogin() {
+  document.getElementById('login').hidden = false;
+  document.getElementById('app').hidden = true;
+}
+
+function showApp(p) {
+  portal = p;
+  document.getElementById('login').hidden = true;
+  document.getElementById('app').hidden = false;
+  if (!location.hash) location.hash = '#' + PORTALS[p].home;
+  render();
+}
+
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'toast';
+    t.className = 'ant-message';
+    t.style.cssText = 'position:fixed; top:16px; left:50%; transform:translateX(-50%); z-index:100';
+    document.body.appendChild(t);
+  }
+  t.innerHTML = `<div class="ant-message-notice"><div class="ant-message-notice-content" style="display:flex;gap:8px;align-items:center;background:#fff;padding:10px 16px;border-radius:8px;box-shadow:0 6px 16px rgba(0,0,0,.12)">${icon('check', 16, '#52c41a')}<span>${msg}</span></div></div>`;
+  clearTimeout(window.__t);
+  window.__t = setTimeout(() => (t.innerHTML = ''), 2400);
+}
+
+document.addEventListener('click', (e) => {
+  const act = e.target.closest('[data-action]');
+  if (act) {
+    if (act.dataset.action === 'toast') toast(act.dataset.msg);
+    if (act.dataset.action === 'login') { location.hash = '#overview'; showApp('internal'); }
+    return;
+  }
+  const pl = e.target.closest('[data-portal-link]');
+  if (pl) { e.preventDefault(); location.hash = ''; showApp(pl.dataset.portalLink); return; }
+  const go = e.target.closest('[data-go]');
+  if (go) location.hash = '#' + go.dataset.go;
+});
+
+document.querySelectorAll('[data-portal]').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('[data-portal]').forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+  const p = b.dataset.portal;
+  location.hash = '';
+  if (p === 'login') { showLogin(); return; }
+  showApp(p);
+}));
+
+window.addEventListener('hashchange', () => { if (!document.getElementById('app').hidden) render(); });
+
+showApp('internal');
+</script>
+</body>
+</html>

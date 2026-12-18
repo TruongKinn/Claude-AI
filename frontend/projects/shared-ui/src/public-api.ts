@@ -15,6 +15,8 @@ export * from './lib/http/idempotency-key.interceptor';
 export * from './lib/http/rate-limit-retry.interceptor';
 export * from './lib/layout/app-shell.component';
 export * from './lib/layout/branch-switcher.component';
+export * from './lib/layout/xnk-icon.component';
+export * from './lib/layout/topbar.component';
 export * from './lib/table/data-table.component';
 export * from './lib/table/filter-bar.component';
 export * from './lib/timeline/status-timeline.component';

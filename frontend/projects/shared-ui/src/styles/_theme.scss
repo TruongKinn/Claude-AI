@@ -4,34 +4,43 @@
 // Font được nạp trong angular.json (styles), không import ở đây.
 
 :root {
-  // Bảng màu gốc
-  --xnk-ink: #13282e; // Biển mực: thanh điều hướng
-  --xnk-harbor: #0e6b66; // Cảng xanh: hành động chính, liên kết
-  --xnk-mist: #eef2f1; // Sương biển: nền trang
-  --xnk-paper: #ffffff; // Mặt bảng và vùng nhập liệu
-  --xnk-rule: #d3dddb; // Vạch kẻ: viền bảng, đường phân cách
-  --xnk-buoy: #e0a526; // Phao đèn: chỉ đánh dấu mục hiện tại
-  --xnk-text: #1b2a2d;
-  --xnk-text-muted: #5b6b6e;
+  // Bảng màu gốc (giữ nguyên tên biến để các trang cũ vẫn biên dịch)
+  --xnk-ink: #1d2329; // Mực đậm: nút chính, mục đang chọn, gạch chân tab
+  --xnk-harbor: #0f5c57; // Xanh cảng: chữ thành công/đã duyệt, liên kết
+  --xnk-mist: #f5f6f8; // Nền trang
+  --xnk-paper: #ffffff; // Mặt thẻ, thanh bên, thanh tiêu đề trang
+  --xnk-rule: #e5e7eb; // Vạch kẻ: viền thẻ, bảng, đường phân cách
+  --xnk-buoy: #b45309; // Hổ phách: chỉ dấu cần chú ý
+  --xnk-text: #1d2329;
+  --xnk-text-muted: #6b7280;
 
-  // Trạng thái chứng từ: luôn đi kèm chữ, không chỉ dựa vào màu
-  --xnk-status-pending-fg: #7a4f00;
-  --xnk-status-pending-bg: #fbf1dc;
-  --xnk-status-approved-fg: #0e6b66;
-  --xnk-status-approved-bg: #dff0ee;
-  --xnk-status-rejected-fg: #a8322d;
-  --xnk-status-rejected-bg: #f8e4e3;
-  --xnk-status-cancelled-fg: #5b6b6e;
-  --xnk-status-cancelled-bg: #eceff0;
+  // Trạng thái: luôn đi kèm chữ, không chỉ dựa vào màu
+  --xnk-status-pending-fg: #b45309; // Chờ duyệt (hổ phách)
+  --xnk-status-pending-bg: #fdf3e1;
+  --xnk-status-approved-fg: #0f5c57; // Đã duyệt (xanh cảng)
+  --xnk-status-approved-bg: #e3f1ef;
+  --xnk-status-rejected-fg: #b42318; // Từ chối (đỏ)
+  --xnk-status-rejected-bg: #fde8e6;
+  --xnk-status-cancelled-fg: #6b7280; // Đã hủy (xám)
+  --xnk-status-cancelled-bg: #eef0f2;
 
-  // Thang chữ: 12, 13, 14, 16, 20, 24
+  // Màu tương tác
+  --xnk-hover: #f3f4f6; // Nền khi rê chuột
+  --xnk-selected: #eceef1; // Nền mục đang mở ở thanh bên (xám nhạt)
+  --xnk-badge: #d92d20; // Nhãn đỏ nhỏ như "MỚI"
+  --xnk-focus: #0f5c57; // Vòng focus hiển thị rõ cho bàn phím
+  --xnk-radius: 8px;
+  --xnk-radius-sm: 6px;
+  --xnk-shell-width: 240px;
+
+  // Thang chữ: 11, 12, 13, 14, 16, 20, 22
   --xnk-font: 'Be Vietnam Pro', system-ui, sans-serif;
   --xnk-text-xs: 12px;
   --xnk-text-sm: 13px;
   --xnk-text-base: 14px;
   --xnk-text-md: 16px;
   --xnk-text-lg: 20px;
-  --xnk-text-xl: 24px;
+  --xnk-text-xl: 22px;
 
   // Khoảng cách theo bội số 4
   --xnk-space-1: 4px;
@@ -40,20 +49,25 @@
   --xnk-space-4: 16px;
   --xnk-space-6: 24px;
 
-  // Ghi đè biến của ng-zorro (ng-zorro-antd.variable.min.css)
-  --ant-primary-color: var(--xnk-harbor);
-  --ant-primary-color-hover: #135f5b;
-  --ant-primary-color-active: #0b5450;
-  --ant-primary-color-outline: rgba(14, 107, 102, 0.2);
-  --ant-primary-1: #eef7f6;
-  --ant-primary-2: #d9ede9;
-  --ant-primary-3: #b9dfda;
-  --ant-primary-4: #8fcbc3;
-  --ant-primary-5: #5fb3a9;
-  --ant-primary-6: var(--xnk-harbor);
-  --ant-primary-7: #0b5450;
+  // Ghi đè biến của ng-zorro (ng-zorro-antd.variable.min.css).
+  // Nút chính là mực đậm, không phải xanh dương.
+  --ant-primary-color: var(--xnk-ink);
+  --ant-primary-color-hover: #343d46;
+  --ant-primary-color-active: #151b20;
+  --ant-primary-color-outline: rgba(29, 35, 41, 0.2);
+  --ant-primary-1: #f3f4f6;
+  --ant-primary-2: #e5e7eb;
+  --ant-primary-3: #d1d5db;
+  --ant-primary-4: #9ca3af;
+  --ant-primary-5: #6b7280;
+  --ant-primary-6: var(--xnk-ink);
+  --ant-primary-7: #151b20;
+  // Liên kết dùng xanh cảng để đọc rõ trên nền trắng
+  --ant-link-color: var(--xnk-harbor);
+  --ant-link-hover-color: #0b4a46;
+  --ant-link-active-color: #083b38;
   --ant-error-color: var(--xnk-status-rejected-fg);
-  --ant-warning-color: #b57a12;
+  --ant-warning-color: var(--xnk-status-pending-fg);
   --ant-success-color: var(--xnk-harbor);
 }
 
@@ -64,6 +78,12 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+// Vòng focus hiển thị rõ cho bàn phím (không hiện khi bấm chuột)
+:focus-visible {
+  outline: 2px solid var(--xnk-focus);
+  outline-offset: 2px;
 }
 
 html,
@@ -83,13 +103,20 @@ body {
   text-align: right;
 }
 
-// Nhãn trạng thái: chữ + nền nhạt, không phải chấm màu đơn thuần
-.xnk-status {
+// Chữ phụ, nhạt hơn
+.xnk-muted {
+  color: var(--xnk-text-muted);
+}
+
+// Nhãn trạng thái: chữ + nền nhạt. .xnk-tag dùng cùng kiểu với .xnk-status.
+.xnk-status,
+.xnk-tag {
   display: inline-block;
   padding: 2px 8px;
-  border-radius: 2px;
+  border-radius: 4px;
   font-size: var(--xnk-text-xs);
   font-weight: 500;
+  line-height: 18px;
   white-space: nowrap;
 
   &--pending {
@@ -110,10 +137,19 @@ body {
   }
 }
 
-// Vùng nội dung dạng bảng: mặt trắng, vạch kẻ mảnh, không bo góc lớn
+// Thẻ nội dung: mặt trắng, viền mảnh, bo góc 8px
+.xnk-card {
+  background: var(--xnk-paper);
+  border: 1px solid var(--xnk-rule);
+  border-radius: var(--xnk-radius);
+  padding: 16px 20px;
+}
+
+// Vùng nội dung dạng bảng: mặt trắng, vạch kẻ mảnh
 .xnk-surface {
   background: var(--xnk-paper);
   border: 1px solid var(--xnk-rule);
+  border-radius: var(--xnk-radius);
   overflow-x: auto;
 }
 
@@ -121,5 +157,6 @@ body {
   margin: 0;
   font-size: var(--xnk-text-xl);
   font-weight: 600;
+  line-height: 1.3;
   color: var(--xnk-text);
 }

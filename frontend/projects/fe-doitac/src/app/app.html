@@ -2,5 +2,15 @@
   title="XNK Partner Portal"
   [navItems]="navItems"
   [locale]="locale()"
+  [texts]="shellTexts"
   (localeChange)="locale.set($event)"
-/>
+>
+  <ng-container xnkSidebarFooter>
+    <button type="button" class="xnk-icon-btn" aria-label="Help">
+      <xnk-icon name="help" [size]="17" />
+    </button>
+    <button type="button" class="xnk-icon-btn" aria-label="Account">
+      <xnk-icon name="user" [size]="17" />
+    </button>
+  </ng-container>
+</xnk-app-shell>

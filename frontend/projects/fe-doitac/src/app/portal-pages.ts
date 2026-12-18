@@ -1,5 +1,13 @@
 import { Component } from '@angular/core';
-import { DataTableColumn, DataTableComponent, StatusEvent, StatusTimelineComponent, StatusTone } from 'shared-ui';
+import {
+  Crumb,
+  DataTableColumn,
+  DataTableComponent,
+  PageHeaderComponent,
+  StatusEvent,
+  StatusTimelineComponent,
+  StatusTone,
+} from 'shared-ui';
 
 // Partner portal preview: sample data, English copy, no API calls yet.
 
@@ -29,28 +37,34 @@ const columns: DataTableColumn<PartnerDocument>[] = [
 
 @Component({
   selector: 'xnk-portal-documents',
-  imports: [DataTableComponent],
+  imports: [PageHeaderComponent, DataTableComponent],
   template: `
-    <h1 class="xnk-page-title">Documents</h1>
-    <p style="color: var(--xnk-text-muted); margin: var(--xnk-space-2) 0 var(--xnk-space-4)">
-      Documents shared with your company account.
-    </p>
-    <xnk-data-table [columns]="columns" [rows]="rows" [nextCursor]="null" previousLabel="Previous" nextLabel="Next" />
+    <xnk-page-header [breadcrumbs]="crumbs" />
+    <div class="xnk-page-body">
+      <h1 class="xnk-page-title">Documents</h1>
+      <p style="color: var(--xnk-text-muted); margin: var(--xnk-space-2) 0 var(--xnk-space-4)">
+        Documents shared with your company account.
+      </p>
+      <xnk-data-table [columns]="columns" [rows]="rows" [nextCursor]="null" previousLabel="Previous" nextLabel="Next" />
+    </div>
   `,
 })
 export class PortalDocumentsComponent {
+  readonly crumbs: Crumb[] = [{ label: 'Documents', icon: 'document' }];
   readonly columns = columns;
   readonly rows = documents;
 }
 
 @Component({
   selector: 'xnk-portal-overview',
+  imports: [PageHeaderComponent],
   styles: `
     .figures {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      border-top: 1px solid var(--xnk-rule);
-      border-bottom: 1px solid var(--xnk-rule);
+      border: 1px solid var(--xnk-rule);
+      border-radius: var(--xnk-radius-md);
+      overflow: hidden;
       background: var(--xnk-paper);
       margin: var(--xnk-space-6) 0;
     }
@@ -82,28 +96,33 @@ export class PortalDocumentsComponent {
     }
   `,
   template: `
-    <h1 class="xnk-page-title">Overview</h1>
-    <div class="figures">
-      <div class="figure figure--attention">
-        <div class="figure__value">2</div>
-        <div class="figure__label">Documents awaiting review</div>
-      </div>
-      <div class="figure">
-        <div class="figure__value">3 shipments</div>
-        <div class="figure__label">In transit</div>
-      </div>
-      <div class="figure">
-        <div class="figure__value">USD 12,480.00</div>
-        <div class="figure__label">Open balance</div>
+    <xnk-page-header [breadcrumbs]="crumbs" />
+    <div class="xnk-page-body">
+      <h1 class="xnk-page-title">Overview</h1>
+      <div class="figures">
+        <div class="figure figure--attention">
+          <div class="figure__value">2</div>
+          <div class="figure__label">Documents awaiting review</div>
+        </div>
+        <div class="figure">
+          <div class="figure__value">3 shipments</div>
+          <div class="figure__label">In transit</div>
+        </div>
+        <div class="figure">
+          <div class="figure__value">USD 12,480.00</div>
+          <div class="figure__label">Open balance</div>
+        </div>
       </div>
     </div>
   `,
 })
-export class PortalOverviewComponent {}
+export class PortalOverviewComponent {
+  readonly crumbs: Crumb[] = [{ label: 'Overview', icon: 'overview' }];
+}
 
 @Component({
   selector: 'xnk-portal-document-detail',
-  imports: [StatusTimelineComponent],
+  imports: [PageHeaderComponent, StatusTimelineComponent],
   styles: `
     .detail {
       display: grid;
@@ -114,6 +133,7 @@ export class PortalOverviewComponent {}
     .detail__panel {
       background: var(--xnk-paper);
       border: 1px solid var(--xnk-rule);
+      border-radius: var(--xnk-radius-md);
       padding: var(--xnk-space-4) var(--xnk-space-6);
     }
     .detail__panel h2 {
@@ -141,30 +161,37 @@ export class PortalOverviewComponent {}
     }
   `,
   template: `
-    <h1 class="xnk-page-title">CT-2026-0412</h1>
-    <p style="color: var(--xnk-text-muted); margin: var(--xnk-space-2) 0 var(--xnk-space-4)">
-      Commercial invoice, lot 18
-    </p>
-    <div class="detail">
-      <section class="detail__panel">
-        <h2>Document details</h2>
-        <dl class="facts">
-          <dt>Amount</dt>
-          <dd style="font-variant-numeric: tabular-nums">USD 186,400.00</dd>
-          <dt>Prepared by</dt>
-          <dd>Minh Anh Nguyen, Hai Phong branch</dd>
-          <dt>Effective date</dt>
-          <dd>17 Dec 2026</dd>
-        </dl>
-      </section>
-      <section class="detail__panel">
-        <h2>Status history</h2>
-        <xnk-status-timeline [current]="'pending'" [events]="events" />
-      </section>
+    <xnk-page-header [breadcrumbs]="crumbs" />
+    <div class="xnk-page-body">
+      <h1 class="xnk-page-title">CT-2026-0412</h1>
+      <p style="color: var(--xnk-text-muted); margin: var(--xnk-space-2) 0 var(--xnk-space-4)">
+        Commercial invoice, lot 18
+      </p>
+      <div class="detail">
+        <section class="detail__panel">
+          <h2>Document details</h2>
+          <dl class="facts">
+            <dt>Amount</dt>
+            <dd style="font-variant-numeric: tabular-nums">USD 186,400.00</dd>
+            <dt>Prepared by</dt>
+            <dd>Minh Anh Nguyen, Hai Phong branch</dd>
+            <dt>Effective date</dt>
+            <dd>17 Dec 2026</dd>
+          </dl>
+        </section>
+        <section class="detail__panel">
+          <h2>Status history</h2>
+          <xnk-status-timeline [current]="'pending'" [events]="events" />
+        </section>
+      </div>
     </div>
   `,
 })
 export class PortalDocumentDetailComponent {
+  readonly crumbs: Crumb[] = [
+    { label: 'Documents', route: '/documents', icon: 'document' },
+    { label: 'CT-2026-0412' },
+  ];
   readonly events: StatusEvent[] = [
     { status: 'created', label: 'Created', at: '2026-12-17T07:10:00Z', actor: 'Minh Anh Nguyen' },
     { status: 'submitted', label: 'Submitted for review', at: '2026-12-17T07:42:00Z', actor: 'Minh Anh Nguyen' },

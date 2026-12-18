@@ -40,12 +40,12 @@ import { AuthService } from 'shared-ui';
   template: `
     <section class="box" aria-live="polite">
       @if (failed()) {
-        <h1 i18n>Sign-in failed</h1>
-        <p i18n>Your sign-in session is invalid or has expired. Please sign in again.</p>
-        <button type="button" (click)="retry()" i18n>Sign in again</button>
+        <h1>Đăng nhập không thành công</h1>
+        <p>Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.</p>
+        <button type="button" (click)="retry()">Đăng nhập lại</button>
       } @else {
-        <h1 i18n>Completing sign-in</h1>
-        <p i18n>Please wait a moment.</p>
+        <h1>Đang hoàn tất đăng nhập</h1>
+        <p>Vui lòng chờ trong giây lát.</p>
       }
     </section>
   `,

@@ -28,6 +28,7 @@ export interface PartnerOrder {
   currency: string;
   orderDate?: string;
   totalAmount?: string;
+  rejectReason?: string | null;
   status: TradeService.OrderStatus;
   lines?: PartnerOrderLine[];
   version?: number;
@@ -63,11 +64,13 @@ export interface PartnerPage<T> {
 
 export interface PartnerOrderQuery {
   cursor?: string | null;
+  limit?: number;
   status?: TradeService.OrderStatus;
 }
 
 export interface PartnerDocumentQuery {
   cursor?: string | null;
+  limit?: number;
   status?: LogisticsService.DocumentStatus;
 }
 

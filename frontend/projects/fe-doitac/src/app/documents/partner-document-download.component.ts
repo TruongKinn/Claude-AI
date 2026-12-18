@@ -1,70 +1,40 @@
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { LogisticsService } from 'api-client';
-import type { PartnerDocumentFile } from '../partner-api/partner.api';
-import { AccessContextStore } from 'shared-ui';
+import { AccessContextStore, XnkIconButtonComponent } from 'shared-ui';
 import { fileDownloadAccess } from '../access/partner-access';
+import { formatBytes, scanStatusLabel } from '../partner-api/labels';
 import { PARTNER_API } from '../partner-api/partner.api';
-import { scanStatusLabel } from '../partner-api/labels';
+import type { PartnerDocumentFile } from '../partner-api/partner.api';
 
 /**
- * Một tệp của chứng từ kèm hành động tải. Nút tải chỉ hiện khi tệp đã quét xong và sạch (CLEAN)
- * và người dùng có document:download. Với tệp đang quét, hoặc bị chặn, chỉ hiện trạng thái.
+ * Một tệp của chứng từ kèm hành động tải. Nút tải (icon) chỉ hiện khi tệp đã quét xong và sạch (CLEAN)
+ * và người dùng có document:download. Tệp đang quét hoặc bị chặn chỉ hiện trạng thái.
  */
 @Component({
   selector: 'xnk-partner-document-download',
+  imports: [XnkIconButtonComponent],
   styles: `
-    :host {
-      display: flex;
-      align-items: center;
-      gap: var(--xnk-space-2);
-      flex-wrap: wrap;
-    }
-    .name {
-      font-weight: 500;
-    }
-    .status {
-      color: var(--xnk-text-muted);
-      font-size: var(--xnk-text-sm);
-    }
-    button {
-      padding: 4px 12px;
-      border: 1px solid var(--xnk-rule);
-      border-radius: var(--xnk-radius-sm);
-      background: #ffffff;
-      font: inherit;
-      cursor: pointer;
-    }
-    button:disabled {
-      opacity: 0.5;
-      cursor: default;
-    }
-    .error {
-      color: var(--xnk-status-rejected-fg, #b42318);
-      font-size: var(--xnk-text-sm);
-    }
+    :host { display: flex; align-items: center; gap: 8px; }
+    .name { font-weight: 500; }
+    .meta, .status { color: var(--xnk-text-muted); font-size: var(--xnk-text-sm); }
+    .error { color: var(--xnk-status-rejected-fg, #b42318); font-size: var(--xnk-text-sm); }
   `,
   template: `
     <span class="name">{{ file().fileName }}</span>
+    <span class="meta">{{ size() }}</span>
     @switch (access()) {
       @case ('downloadable') {
-        <button type="button" [disabled]="busy()" (click)="download()">
-          @if (busy()) {
-            <ng-container i18n>Preparing…</ng-container>
-          } @else {
-            <ng-container i18n>Download</ng-container>
-          }
-        </button>
+        <button type="button" xnkIconBtn="download" [label]="busy() ? 'Đang chuẩn bị tệp…' : 'Tải tệp xuống'" [disabled]="busy()" (click)="download()"></button>
       }
       @case ('scanning') {
         <span class="status">{{ scanLabel() }}</span>
       }
       @case ('blocked') {
-        <span class="status" i18n>Not available for download</span>
+        <span class="status">Không thể tải xuống</span>
       }
     }
     @if (failed()) {
-      <span class="error" role="alert" i18n>Download could not start. Please try again.</span>
+      <span class="error" role="alert">Chưa tải được tệp. Vui lòng thử lại.</span>
     }
   `,
 })
@@ -80,9 +50,9 @@ export class PartnerDocumentDownloadComponent {
   readonly failed = signal(false);
 
   private readonly permissions = computed(() => this.store.user()?.permissions ?? []);
-  /** Quyết định hiện nút tải: chỉ 'downloadable' mới có nút. */
   readonly access = computed(() => fileDownloadAccess(this.file(), this.permissions()));
   readonly scanLabel = computed(() => scanStatusLabel(this.file().scanStatus));
+  readonly size = computed(() => formatBytes(this.file().sizeBytes));
 
   download(): void {
     if (this.access() !== 'downloadable' || this.busy()) {

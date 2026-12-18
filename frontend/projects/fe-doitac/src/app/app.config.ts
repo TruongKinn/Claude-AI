@@ -1,6 +1,7 @@
 import { ApplicationConfig, LOCALE_ID, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
+import { provideNzNativeDateAdapter } from 'ng-zorro-antd/core/time';
 import { en_US, provideNzI18n, vi_VN } from 'ng-zorro-antd/i18n';
 import {
   AUTH_CONFIG,
@@ -16,6 +17,7 @@ import { routes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    provideNzNativeDateAdapter(),
     provideNzI18n(() => (inject(LOCALE_ID).startsWith('vi') ? vi_VN : en_US)),
     provideRouter(routes),
     // Cùng thứ tự với fe-noibo: retry thấy lỗi 429 gốc, khóa idempotency giữ nguyên khi thử lại.

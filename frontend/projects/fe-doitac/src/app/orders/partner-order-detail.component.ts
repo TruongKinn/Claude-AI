@@ -1,145 +1,100 @@
-import { DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { NgClass } from '@angular/common';
+import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { NzTableModule } from 'ng-zorro-antd/table';
 import { TradeService } from 'api-client';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore } from 'shared-ui';
 import type { StatusTone } from 'shared-ui';
 import { isOwnedByPartner } from '../access/partner-access';
-import { PARTNER_LIST_STYLES } from '../layout/list-styles';
+import { directionLabel, formatDate, formatMoney, orderStatusLabel, orderStatusTone } from '../partner-api/labels';
 import { PARTNER_API } from '../partner-api/partner.api';
 import type { PartnerOrder } from '../partner-api/partner.api';
-import { orderStatusLabel, orderStatusTone } from '../partner-api/labels';
 
 /**
- * Chi tiết một đơn hàng của đối tác (chỉ đọc). Đơn không thuộc đối tác này hoặc không tồn tại
- * đều hiện cùng một thông báo "không tìm thấy", để không lộ sự tồn tại của đơn khác (FR-025).
+ * Chi tiết một đơn hàng (chỉ đọc), mở trong modal đè lên danh sách (route /orders/:id qua modalRoute).
+ * Đơn không thuộc đối tác này hoặc không tồn tại đều hiện cùng một thông báo, để không lộ sự tồn tại của đơn khác (FR-025).
  */
 @Component({
   selector: 'xnk-partner-order-detail',
-  imports: [DecimalPipe, RouterLink, TopbarComponent],
-  styles: [
-    PARTNER_LIST_STYLES,
-    `
-    .facts {
-      display: grid;
-      grid-template-columns: 180px minmax(0, 1fr);
-      gap: var(--xnk-space-3) var(--xnk-space-4);
-      margin: 0;
-      padding: var(--xnk-space-5);
-      background: #ffffff;
-      border: 1px solid var(--xnk-rule);
-      border-radius: 8px;
-    }
-    .facts dt {
-      color: var(--xnk-text-muted);
-    }
-    .facts dd {
-      margin: 0;
-    }
-    .section {
-      margin-top: var(--xnk-space-5);
-    }
-    .section h2 {
-      margin: 0 0 var(--xnk-space-3);
-      font-size: var(--xnk-text-md);
-      font-weight: 600;
-    }
-    `,
-  ],
+  imports: [NgClass, NzTableModule],
+  styles: `
+    :host { display: block; }
+    .head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .head .no { font-size: var(--xnk-text-lg); font-weight: 600; font-family: ui-monospace, Consolas, monospace; }
+    .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin: 0 0 20px; }
+    .facts div { display: flex; flex-direction: column; gap: 2px; }
+    .facts dt { color: var(--xnk-text-muted); font-size: var(--xnk-text-sm); }
+    .facts dd { margin: 0; font-weight: 500; }
+    h3 { margin: 0 0 8px; font-size: var(--xnk-text-base); font-weight: 600; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .reason { margin: 0 0 16px; padding: 10px 12px; border-radius: 6px; background: #fdeceb; color: #b42318; }
+    .state { padding: 24px; text-align: center; color: var(--xnk-text-muted); }
+  `,
   template: `
     @if (order(); as o) {
-      <xnk-topbar [breadcrumb]="['Orders', o.no]" [status]="{ label: statusLabel(o.status), tone: tone(o.status) }" />
-
-      <h1 class="page-title">{{ o.no }}</h1>
-      <p class="sub" i18n>Read-only view. Contact your Vietnam office to change an order.</p>
-
+      <div class="head">
+        <span class="no">{{ o.no }}</span>
+        <span class="xnk-status" [ngClass]="'xnk-status--' + tone(o.status)">{{ statusLabel(o.status) }}</span>
+      </div>
+      @if (o.rejectReason) {
+        <p class="reason">Lý do từ chối: {{ o.rejectReason }}</p>
+      }
       <dl class="facts">
-        <dt i18n>Order no.</dt>
-        <dd>{{ o.no }}</dd>
-        <dt i18n>Order date</dt>
-        <dd>{{ o.orderDate }}</dd>
-        <dt i18n>Currency</dt>
-        <dd>{{ o.currency }}</dd>
-        <dt i18n>Total</dt>
-        <dd>{{ o.currency }} {{ o.totalAmount | number: '1.2-2' }}</dd>
-        <dt i18n>Status</dt>
-        <dd>{{ statusLabel(o.status) }}</dd>
+        <div><dt>Hướng</dt><dd>{{ direction(o.direction) }}</dd></div>
+        <div><dt>Ngày đặt</dt><dd>{{ date(o.orderDate) }}</dd></div>
+        <div><dt>Đồng tiền</dt><dd>{{ o.currency }}</dd></div>
+        <div><dt>Tổng tiền</dt><dd>{{ o.currency }} {{ money(o.totalAmount) }}</dd></div>
       </dl>
 
-      <section class="section" aria-labelledby="lines-title">
-        <h2 id="lines-title" i18n>Lines</h2>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col" i18n>No.</th>
-                <th scope="col" i18n>Product code</th>
-                <th scope="col" i18n>HS code</th>
-                <th scope="col" class="num" i18n>Quantity</th>
-                <th scope="col" class="num" i18n>Unit price</th>
-                <th scope="col" class="num" i18n>Line total</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (line of o.lines ?? []; track line.productId) {
-                <tr>
-                  <td>{{ line.lineNo }}</td>
-                  <td>{{ line.productSku }}</td>
-                  <td>{{ line.hsCode }}</td>
-                  <td class="num">{{ line.quantity }} {{ line.unit }}</td>
-                  <td class="num">{{ line.unitPrice | number: '1.2-4' }}</td>
-                  <td class="num">{{ line.lineTotal | number: '1.2-2' }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <p class="sub" style="margin-top: var(--xnk-space-4)"><a routerLink="/orders" i18n>Back to orders</a></p>
+      <h3>Các dòng hàng</h3>
+      <nz-table #t [nzData]="o.lines ?? []" [nzFrontPagination]="false" [nzShowPagination]="false" nzSize="small">
+        <thead>
+          <tr>
+            <th>STT</th><th>Mã hàng</th><th>Mã HS</th><th class="num">Số lượng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (line of t.data; track line.productId) {
+            <tr>
+              <td>{{ line.lineNo }}</td>
+              <td>{{ line.productSku }}</td>
+              <td>{{ line.hsCode }}</td>
+              <td class="num">{{ money(line.quantity, 0) }} {{ line.unit }}</td>
+              <td class="num">{{ money(line.unitPrice, 2) }}</td>
+              <td class="num">{{ money(line.lineTotal, 2) }}</td>
+            </tr>
+          }
+        </tbody>
+      </nz-table>
     } @else if (loading()) {
-      <p class="state" i18n>Loading order…</p>
+      <p class="state">Đang tải đơn hàng…</p>
     } @else {
-      <xnk-topbar [breadcrumb]="['Orders']" />
-      <section class="section">
-        <h2 i18n>Order not found</h2>
-        <p class="muted" i18n>This order is not in your list.</p>
-        <a routerLink="/orders" i18n>Back to orders</a>
-      </section>
+      <p class="state"><strong>Không tìm thấy đơn hàng</strong><br />Đơn này không nằm trong danh sách của công ty bạn.</p>
     }
   `,
 })
 export class PartnerOrderDetailComponent implements OnInit {
   private readonly api = inject(PARTNER_API);
   private readonly access = inject(AccessContextStore);
-  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Nhận từ tham số :id của route modal. */
+  readonly id = input.required<string>();
 
   readonly order = signal<PartnerOrder | null>(null);
   readonly loading = signal(true);
 
   private readonly partnerId = computed(() => this.access.user()?.partnerId ?? null);
 
+  readonly statusLabel = orderStatusLabel;
+  readonly tone = (s: TradeService.OrderStatus): StatusTone => orderStatusTone(s);
+  readonly direction = directionLabel;
+  readonly date = formatDate;
+  readonly money = (v: string | undefined, digits = 2) => formatMoney(v, digits);
+
   ngOnInit(): void {
-    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
-      this.loadOrder(params.get('id') ?? '');
-    });
-  }
-
-  statusLabel(s: TradeService.OrderStatus): string {
-    return orderStatusLabel(s);
-  }
-
-  tone(s: TradeService.OrderStatus): StatusTone {
-    return orderStatusTone(s);
-  }
-
-  private loadOrder(id: string): void {
-    this.loading.set(true);
-    this.order.set(null);
     this.api
-      .getOrder(id)
+      .getOrder(this.id())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (o) => {

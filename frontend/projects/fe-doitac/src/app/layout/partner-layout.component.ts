@@ -2,10 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { AccessContextStore, AppShellComponent, UiLocale } from 'shared-ui';
 import { partnerNavFor } from './partner-nav';
 
-/**
- * Khung cổng đối tác: dùng khung xnk-app-shell chung với menu riêng của đối tác.
- * Trang con hiển thị trong vùng nội dung của khung. Giao diện mặc định tiếng Anh.
- */
+/** Khung cổng đối tác: dùng khung xnk-app-shell chung với menu riêng của đối tác. Giao diện tiếng Việt. */
 @Component({
   selector: 'xnk-partner-layout',
   imports: [AppShellComponent],
@@ -21,7 +18,7 @@ import { partnerNavFor } from './partner-nav';
 export class PartnerLayoutComponent {
   private readonly access = inject(AccessContextStore);
 
-  readonly title = 'XNK Partner Portal';
-  readonly locale = signal<UiLocale>('en');
+  readonly title = 'Cổng đối tác XNK';
+  readonly locale = signal<UiLocale>('vi');
   readonly navItems = computed(() => partnerNavFor(this.access.user()));
 }

@@ -5,6 +5,7 @@ import { partnerAuthGuard } from './auth/partner-auth.guard';
 import { PartnerForbiddenComponent } from './auth/partner-forbidden.component';
 import { PartnerLoginCallbackComponent } from './auth/partner-login-callback.component';
 import { PartnerLayoutComponent } from './layout/partner-layout.component';
+import { modalRoute } from './layout/form-modal.component';
 
 /**
  * Cổng đối tác (realm xnk-partner). Mọi màn hình, trừ callback và forbidden, nằm trong khung đối tác và cần đăng nhập.
@@ -12,8 +13,8 @@ import { PartnerLayoutComponent } from './layout/partner-layout.component';
  * Các màn hình tải lười để giữ bundle ban đầu nhỏ.
  */
 export const routes: Routes = [
-  { path: 'callback', component: PartnerLoginCallbackComponent, title: 'Signing in' },
-  { path: 'forbidden', component: PartnerForbiddenComponent, title: 'No access' },
+  { path: 'callback', component: PartnerLoginCallbackComponent, title: 'Đang đăng nhập' },
+  { path: 'forbidden', component: PartnerForbiddenComponent, title: 'Không có quyền truy cập' },
   {
     path: '',
     component: PartnerLayoutComponent,
@@ -22,27 +23,29 @@ export const routes: Routes = [
       {
         path: '',
         loadComponent: () => import('./pages/overview.component').then((m) => m.OverviewComponent),
-        title: 'Overview',
+        title: 'Tổng quan',
       },
       {
         path: 'orders',
         loadComponent: () => import('./orders/partner-order-list.component').then((m) => m.PartnerOrderListComponent),
-        title: 'Orders',
+        title: 'Đơn hàng',
         canActivate: [permissionGuard],
         data: { permissions: [PARTNER_PERMISSIONS.orderRead] },
       },
-      {
+      modalRoute({
         path: 'orders/:id',
-        loadComponent: () => import('./orders/partner-order-detail.component').then((m) => m.PartnerOrderDetailComponent),
-        title: 'Order details',
-        canActivate: [permissionGuard],
-        data: { permissions: [PARTNER_PERMISSIONS.orderRead] },
-      },
+        title: 'Chi tiết đơn hàng',
+        perms: [PARTNER_PERMISSIONS.orderRead],
+        listPath: '/orders',
+        list: () => import('./orders/partner-order-list.component').then((m) => m.PartnerOrderListComponent),
+        form: () => import('./orders/partner-order-detail.component').then((m) => m.PartnerOrderDetailComponent),
+        width: 820,
+      }),
       {
         path: 'documents',
         loadComponent: () =>
           import('./documents/partner-document-list.component').then((m) => m.PartnerDocumentListComponent),
-        title: 'Documents',
+        title: 'Chứng từ',
         canActivate: [permissionGuard],
         data: { permissions: [PARTNER_PERMISSIONS.documentRead] },
       },

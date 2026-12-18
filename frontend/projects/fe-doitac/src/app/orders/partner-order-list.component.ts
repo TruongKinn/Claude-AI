@@ -1,16 +1,17 @@
-import { DecimalPipe, NgClass } from '@angular/common';
+import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { NzTableModule } from 'ng-zorro-antd/table';
 import { TradeService } from 'api-client';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
 import type { StatusTone } from 'shared-ui';
 import { isOwnedByPartner } from '../access/partner-access';
+import { PARTNER_LIST_STYLES } from '../layout/list-styles';
 import { CursorStack } from '../partner-api/cursor-stack';
+import { directionLabel, formatDate, formatMoney, orderStatusLabel, orderStatusTone } from '../partner-api/labels';
 import { PARTNER_API } from '../partner-api/partner.api';
 import type { PartnerOrder } from '../partner-api/partner.api';
-import { PARTNER_LIST_STYLES } from '../layout/list-styles';
-import { orderStatusLabel, orderStatusTone } from '../partner-api/labels';
 
 const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
   TradeService.OrderStatus.Submitted,
@@ -24,18 +25,18 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
 /** Đơn hàng của đối tác (chỉ đọc). Backend chỉ trả đơn thuộc đối tác đang đăng nhập; giao diện lọc lại để chắc chắn. */
 @Component({
   selector: 'xnk-partner-order-list',
-  imports: [DecimalPipe, NgClass, RouterLink, TopbarComponent],
+  imports: [NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent],
   styles: [PARTNER_LIST_STYLES],
   template: `
-    <xnk-topbar [breadcrumb]="['Orders']" />
+    <xnk-topbar [breadcrumb]="['Đơn hàng']" />
 
-    <h1 class="page-title" i18n>Orders</h1>
-    <p class="sub" i18n>Orders for your company. This list is read-only.</p>
+    <h1 class="page-title">Đơn hàng</h1>
+    <p class="sub">Các đơn hàng của công ty bạn với chúng tôi. Danh sách chỉ để xem; cần thay đổi đơn, vui lòng liên hệ đầu mối tại Việt Nam.</p>
 
     <div class="toolbar">
-      <label class="muted" for="order-status" i18n>Status</label>
+      <label for="order-status">Trạng thái</label>
       <select id="order-status" [value]="status()" (change)="onStatus($any($event.target).value)">
-        <option value="" i18n>All statuses</option>
+        <option value="">Tất cả trạng thái</option>
         @for (s of statuses; track s) {
           <option [value]="s">{{ statusLabel(s) }}</option>
         }
@@ -43,46 +44,51 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
     </div>
 
     @if (error()) {
-      <p class="error" role="alert" i18n>Orders could not be loaded. Please try again.</p>
+      <p class="error" role="alert">Không tải được danh sách đơn hàng. Vui lòng thử lại.</p>
     }
 
     <div class="table-wrap">
-      <table>
-        <caption class="visually-hidden" i18n>Orders</caption>
+      <nz-table #t [nzData]="rows()" [nzFrontPagination]="false" [nzShowPagination]="false" [nzLoading]="loading()" nzSize="middle" [nzNoResult]="noResult">
         <thead>
           <tr>
-            <th scope="col" i18n>Order no.</th>
-            <th scope="col" i18n>Direction</th>
-            <th scope="col" i18n>Order date</th>
-            <th scope="col" class="num" i18n>Total</th>
-            <th scope="col" i18n>Status</th>
-            <th scope="col"><span class="visually-hidden" i18n>Open</span></th>
+            <th>Số đơn</th>
+            <th>Hướng</th>
+            <th>Ngày đặt</th>
+            <th class="num">Tổng tiền</th>
+            <th>Trạng thái</th>
+            <th>Thao tác</th>
           </tr>
         </thead>
         <tbody>
-          @for (o of rows(); track o.id) {
+          @for (o of t.data; track o.id) {
             <tr>
-              <td>{{ o.no }}</td>
-              <td>{{ o.direction === directionImportValue ? directionImport : directionExport }}</td>
-              <td>{{ o.orderDate }}</td>
-              <td class="num">{{ o.currency }} {{ o.totalAmount | number: '1.2-2' }}</td>
-              <td>
-                <span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{ statusLabel(o.status) }}</span>
-              </td>
-              <td><a class="link" [routerLink]="['/orders', o.id]" i18n>Open</a></td>
+              <td class="mono">{{ o.no }}</td>
+              <td>{{ direction(o.direction) }}</td>
+              <td>{{ date(o.orderDate) }}</td>
+              <td class="num">{{ o.currency }} {{ money(o.totalAmount) }}</td>
+              <td><span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{ statusLabel(o.status) }}</span></td>
+              <td class="actions"><a xnkIconBtn="eye" label="Xem chi tiết đơn hàng" [routerLink]="['/orders', o.id]"></a></td>
             </tr>
-          } @empty {
-            @if (!loading()) {
-              <tr><td colspan="6" class="state" i18n>No orders match this filter.</td></tr>
-            }
           }
         </tbody>
-      </table>
+      </nz-table>
+      <ng-template #noResult>
+        <div class="empty">
+          @if (status()) {
+            <strong>Không có đơn hàng nào ở trạng thái này</strong>
+            Hãy chọn "Tất cả trạng thái" để xem lại toàn bộ đơn.
+          } @else {
+            <strong>Chưa có đơn hàng nào</strong>
+            Khi chúng tôi tạo đơn hàng cho công ty bạn, đơn sẽ xuất hiện ở đây. Cần hỗ trợ, hãy liên hệ đầu mối tại Việt Nam.
+          }
+        </div>
+      </ng-template>
     </div>
 
     <div class="pager">
-      <button type="button" [disabled]="!canGoBack() || loading()" (click)="back()" i18n>Previous</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Next</button>
+      <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
+      <button type="button" [disabled]="!canGoBack() || loading()" (click)="back()">Trước</button>
+      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()">Sau</button>
     </div>
   `,
 })
@@ -93,11 +99,8 @@ export class PartnerOrderListComponent implements OnInit {
   private readonly cursors = new CursorStack();
 
   readonly statuses = ORDER_STATUSES;
-  readonly directionImport = $localize`Import`;
-  readonly directionExport = $localize`Export`;
-  readonly directionImportValue = TradeService.Direction.Import;
-
   readonly status = signal<string>('');
+  readonly pageSize = signal(20);
   readonly rows = signal<PartnerOrder[]>([]);
   readonly loading = signal(false);
   readonly error = signal(false);
@@ -106,12 +109,24 @@ export class PartnerOrderListComponent implements OnInit {
 
   private readonly partnerId = computed(() => this.access.user()?.partnerId ?? null);
 
+  readonly statusLabel = orderStatusLabel;
+  readonly statusTone = (s: TradeService.OrderStatus): StatusTone => orderStatusTone(s);
+  readonly direction = directionLabel;
+  readonly date = formatDate;
+  readonly money = (v: string | undefined) => formatMoney(v);
+
   ngOnInit(): void {
     this.load();
   }
 
   onStatus(value: string): void {
     this.status.set(value);
+    this.cursors.reset();
+    this.load();
+  }
+
+  onPageSize(size: number): void {
+    this.pageSize.set(size);
     this.cursors.reset();
     this.load();
   }
@@ -129,14 +144,6 @@ export class PartnerOrderListComponent implements OnInit {
     this.load();
   }
 
-  statusLabel(s: TradeService.OrderStatus): string {
-    return orderStatusLabel(s);
-  }
-
-  statusTone(s: TradeService.OrderStatus): StatusTone {
-    return orderStatusTone(s);
-  }
-
   private load(): void {
     const value = this.status();
     this.loading.set(true);
@@ -144,6 +151,7 @@ export class PartnerOrderListComponent implements OnInit {
     this.api
       .listOrders({
         cursor: this.cursors.cursor,
+        limit: this.pageSize(),
         status: value ? (value as TradeService.OrderStatus) : undefined,
       })
       .pipe(takeUntilDestroyed(this.destroyRef))

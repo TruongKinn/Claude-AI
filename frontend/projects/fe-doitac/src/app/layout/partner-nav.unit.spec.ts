@@ -11,7 +11,7 @@ function user(realm: string, permissions: string[]): CurrentUser {
 describe('partnerNavFor', () => {
   it('shows every partner entry to a partner with the order and document permissions', () => {
     const labels = partnerNavFor(user('PARTNER', ['order:read', 'document:read', 'document:download'])).map((i) => i.label);
-    expect(labels).toEqual(['Overview', 'Orders', 'Documents']);
+    expect(labels).toEqual(['Tổng quan', 'Đơn hàng', 'Chứng từ']);
   });
 
   it('hides orders and documents when the partner lacks their read permissions', () => {
@@ -32,7 +32,7 @@ describe('partnerNavFor', () => {
     const routes = PARTNER_NAV_ENTRIES.map((e) => e.route);
     expect(routes.every((r) => allowed.includes(r))).toBe(true);
     const labels = PARTNER_NAV_ENTRIES.map((e) => e.label.toLowerCase()).join(' ');
-    for (const internal of ['admin', 'user', 'catalog', 'partner list', 'approval', 'branch', 'product', 'tax', 'statement']) {
+    for (const internal of ['quản trị', 'người dùng', 'danh mục', 'duyệt', 'chi nhánh', 'sản phẩm', 'thuế', 'công nợ']) {
       expect(labels).not.toContain(internal);
     }
   });

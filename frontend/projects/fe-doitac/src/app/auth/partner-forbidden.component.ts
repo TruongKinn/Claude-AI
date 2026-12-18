@@ -27,9 +27,9 @@ import { RouterLink } from '@angular/router';
   `,
   template: `
     <section class="box">
-      <h1 i18n>You do not have access</h1>
-      <p i18n>This page is not available for your account. Contact your Vietnam office if you think this is a mistake.</p>
-      <a routerLink="/" i18n>Back to overview</a>
+      <h1>Bạn không có quyền truy cập</h1>
+      <p>Trang này không dành cho tài khoản của bạn. Nếu cho rằng đây là nhầm lẫn, hãy liên hệ đầu mối tại Việt Nam.</p>
+      <a routerLink="/">Về trang tổng quan</a>
     </section>
   `,
 })

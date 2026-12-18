@@ -23,7 +23,7 @@ export class GeneratedPartnerApi implements PartnerPortalApi {
 
   listOrders(query: PartnerOrderQuery): Observable<PartnerPage<PartnerOrder>> {
     return this.orders
-      .listOrders({ cursor: query.cursor ?? undefined, status: query.status, limit: 20 })
+      .listOrders({ cursor: query.cursor ?? undefined, status: query.status, limit: query.limit ?? 20 })
       .pipe(map((page) => ({ items: page.items as unknown as PartnerOrder[], nextCursor: page.nextCursor ?? null })));
   }
 
@@ -33,7 +33,7 @@ export class GeneratedPartnerApi implements PartnerPortalApi {
 
   listDocuments(query: PartnerDocumentQuery): Observable<PartnerPage<PartnerDocument>> {
     return this.documents
-      .listDocuments({ cursor: query.cursor ?? undefined, status: query.status, limit: 20 })
+      .listDocuments({ cursor: query.cursor ?? undefined, status: query.status, limit: query.limit ?? 20 })
       .pipe(
         map((page) => ({ items: page.items as unknown as PartnerDocument[], nextCursor: page.nextCursor ?? null })),
       );

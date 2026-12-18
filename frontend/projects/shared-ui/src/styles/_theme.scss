@@ -4,15 +4,22 @@
 // Font được nạp trong angular.json (styles), không import ở đây.
 
 :root {
-  // Bảng màu gốc
-  --xnk-ink: #13282e; // Biển mực: thanh điều hướng
-  --xnk-harbor: #0e6b66; // Cảng xanh: hành động chính, liên kết
-  --xnk-mist: #eef2f1; // Sương biển: nền trang
-  --xnk-paper: #ffffff; // Mặt bảng và vùng nhập liệu
-  --xnk-rule: #d3dddb; // Vạch kẻ: viền bảng, đường phân cách
-  --xnk-buoy: #e0a526; // Phao đèn: chỉ đánh dấu mục hiện tại
-  --xnk-text: #1b2a2d;
-  --xnk-text-muted: #5b6b6e;
+  // Bảng màu gốc: nền trung tính, mực đen cho hành động chính, màu chỉ dùng cho trạng thái.
+  --xnk-ink: #1c1c1a; // Mực: nút chính, chữ đậm, mục đang chọn
+  --xnk-ink-hover: #33332f;
+  --xnk-harbor: #0e6b66; // Cảng xanh: nhãn nhập khẩu, trạng thái tốt
+  --xnk-mist: #f4f4f2; // Nền khung: thanh bên và nền ứng dụng
+  --xnk-paper: #ffffff; // Mặt nội dung, thẻ, vùng nhập liệu
+  --xnk-rule: #e3e3df; // Viền thẻ, đường phân cách chính
+  --xnk-rule-soft: #ecece8; // Đường phân cách bên trong thẻ
+  --xnk-hover: #ebebe8; // Nền khi rê chuột lên mục điều hướng
+  --xnk-selected: #e6e6e2; // Nền mục điều hướng và tab đang chọn
+  --xnk-subtle: #fafaf8; // Nền nhạt cho hàng phụ, minh họa
+  --xnk-buoy: #e0a526; // Phao đèn: điểm nhấn nhỏ (vị trí tàu, điểm mới)
+  --xnk-new: #b4410f; // Nhãn MỚI trên điều hướng
+  --xnk-text: #1c1c1a;
+  --xnk-text-muted: #55554f; // Chữ phụ, đạt 7:1 trên nền trắng
+  --xnk-text-subtle: #6b6b64; // Nhãn trường, tiêu đề nhóm, đạt 5:1 trên nền trắng
 
   // Trạng thái chứng từ: luôn đi kèm chữ, không chỉ dựa vào màu
   --xnk-status-pending-fg: #7a4f00;
@@ -26,6 +33,7 @@
 
   // Thang chữ: 12, 13, 14, 16, 20, 24
   --xnk-font: 'Be Vietnam Pro', system-ui, sans-serif;
+  --xnk-font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
   --xnk-text-xs: 12px;
   --xnk-text-sm: 13px;
   --xnk-text-base: 14px;
@@ -39,22 +47,30 @@
   --xnk-space-3: 12px;
   --xnk-space-4: 16px;
   --xnk-space-6: 24px;
+  --xnk-space-8: 32px;
+  --xnk-space-10: 40px;
 
-  // Ghi đè biến của ng-zorro (ng-zorro-antd.variable.min.css)
-  --ant-primary-color: var(--xnk-harbor);
-  --ant-primary-color-hover: #135f5b;
-  --ant-primary-color-active: #0b5450;
-  --ant-primary-color-outline: rgba(14, 107, 102, 0.2);
-  --ant-primary-1: #eef7f6;
-  --ant-primary-2: #d9ede9;
-  --ant-primary-3: #b9dfda;
-  --ant-primary-4: #8fcbc3;
-  --ant-primary-5: #5fb3a9;
-  --ant-primary-6: var(--xnk-harbor);
-  --ant-primary-7: #0b5450;
+  // Bo góc: nút và mục điều hướng 6, thẻ 10, khung nội dung 12
+  --xnk-radius-sm: 6px;
+  --xnk-radius-md: 10px;
+  --xnk-radius-lg: 12px;
+
+  // Ghi đè biến của ng-zorro (ng-zorro-antd.variable.min.css): màu chính là mực đen
+  --ant-primary-color: var(--xnk-ink);
+  --ant-primary-color-hover: var(--xnk-ink-hover);
+  --ant-primary-color-active: #000000;
+  --ant-primary-color-outline: rgba(28, 28, 26, 0.16);
+  --ant-primary-1: #f4f4f2;
+  --ant-primary-2: #ebebe8;
+  --ant-primary-3: #dcdcd7;
+  --ant-primary-4: #b8b8b2;
+  --ant-primary-5: #55554f;
+  --ant-primary-6: var(--xnk-ink);
+  --ant-primary-7: #000000;
   --ant-error-color: var(--xnk-status-rejected-fg);
   --ant-warning-color: #b57a12;
   --ant-success-color: var(--xnk-harbor);
+  --ant-info-color: var(--xnk-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -110,10 +126,11 @@ body {
   }
 }
 
-// Vùng nội dung dạng bảng: mặt trắng, vạch kẻ mảnh, không bo góc lớn
+// Vùng nội dung dạng bảng: mặt trắng, vạch kẻ mảnh, bo góc như thẻ
 .xnk-surface {
   background: var(--xnk-paper);
   border: 1px solid var(--xnk-rule);
+  border-radius: var(--xnk-radius-md);
   overflow-x: auto;
 }
 
@@ -122,4 +139,152 @@ body {
   font-size: var(--xnk-text-xl);
   font-weight: 600;
   color: var(--xnk-text);
+}
+
+// Nhãn nhỏ chữ hoa, phông đơn cách (CHỜ DUYỆT, NHẬP KHẨU). Thêm .xnk-status--<tone> để có màu.
+.xnk-badge {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-family: var(--xnk-font-mono);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  line-height: 1.5;
+}
+
+// Thẻ nội dung: mặt trắng, viền mảnh, bo 10px
+.xnk-card {
+  background: var(--xnk-paper);
+  border: 1px solid var(--xnk-rule);
+  border-radius: var(--xnk-radius-md);
+}
+
+// Đầu một khối: tiêu đề bên trái, liên kết hoặc số liệu bên phải
+.xnk-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--xnk-space-3);
+  margin-bottom: 10px;
+
+  h2,
+  h3 {
+    margin: 0;
+    font-size: var(--xnk-text-base);
+    font-weight: 600;
+  }
+}
+
+.xnk-section-head__meta {
+  margin-left: 6px;
+  font-weight: 400;
+  font-size: var(--xnk-text-sm);
+  color: var(--xnk-text-subtle);
+}
+
+.xnk-link {
+  color: var(--xnk-text-muted);
+  font-size: var(--xnk-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    color: var(--xnk-ink);
+  }
+}
+
+// Lưới thông tin dạng nhãn trên, giá trị dưới
+.xnk-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 16px;
+  margin: 0;
+  font-size: var(--xnk-text-sm);
+
+  dt {
+    color: var(--xnk-text-subtle);
+  }
+
+  dd {
+    margin: 3px 0 0;
+    font-weight: 500;
+  }
+}
+
+// Bố cục trang tổng quan theo mẫu: thẻ hồ sơ hẹp bên trái, cột việc bên phải
+.xnk-overview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28px;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.xnk-overview__aside {
+  flex: 1 1 280px;
+  max-width: 320px;
+}
+
+.xnk-overview__main {
+  flex: 1 1 420px;
+  max-width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 30px;
+}
+
+// Phần thân trang, ngay dưới xnk-page-header
+.xnk-page-body {
+  flex: 1;
+  padding: var(--xnk-space-10) var(--xnk-space-8) 48px;
+
+  @media (max-width: 900px) {
+    padding: var(--xnk-space-6) var(--xnk-space-4) var(--xnk-space-8);
+  }
+}
+
+// Nút chỉ có biểu tượng (36x36): luôn đặt aria-label
+.xnk-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--xnk-radius-sm);
+  background: transparent;
+  color: var(--xnk-text-muted);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--xnk-hover);
+    color: var(--xnk-text);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--xnk-ink);
+    outline-offset: -2px;
+  }
+}
+
+// Ghi đè nhỏ cho ng-zorro để khớp dáng phẳng của khung
+.ant-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--xnk-radius-sm);
+  box-shadow: none;
+  font-weight: 500;
+}
+
+.ant-btn-primary {
+  text-shadow: none;
+}
+
+.ant-table-wrapper .ant-table {
+  border-radius: var(--xnk-radius-md);
 }

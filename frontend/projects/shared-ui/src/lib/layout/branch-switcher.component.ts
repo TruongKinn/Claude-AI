@@ -8,7 +8,8 @@ export interface BranchOption {
 }
 
 /**
- * Chọn chi nhánh đang làm việc. Chỉ có một chi nhánh thì khóa lựa chọn.
+ * Chọn chi nhánh đang làm việc, đặt ở đầu thanh bên (vùng [xnkWorkspace] của xnk-app-shell).
+ * Chỉ có một chi nhánh thì khóa lựa chọn.
  * Danh sách chi nhánh lấy từ quyền và phạm vi của người dùng (scopes.branchIds).
  */
 @Component({
@@ -16,7 +17,8 @@ export interface BranchOption {
   imports: [FormsModule, NzSelectModule],
   template: `
     <nz-select
-      style="min-width: 200px"
+      class="xnk-branch-switcher"
+      nzBorderless
       [ngModel]="value()"
       (ngModelChange)="branchChange.emit($event)"
       [nzOptions]="options()"
@@ -24,6 +26,16 @@ export interface BranchOption {
       nzPlaceHolder="Chi nhánh"
       aria-label="Branch"
     />
+  `,
+  styles: `
+    :host {
+      display: block;
+    }
+
+    .xnk-branch-switcher {
+      width: 100%;
+      font-weight: 600;
+    }
   `,
 })
 export class BranchSwitcherComponent {

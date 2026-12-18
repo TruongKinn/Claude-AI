@@ -1,5 +1,13 @@
 import { Component } from '@angular/core';
-import { DataTableColumn, DataTableComponent, StatusEvent, StatusTimelineComponent, StatusTone } from 'shared-ui';
+import {
+  Crumb,
+  DataTableColumn,
+  DataTableComponent,
+  PageHeaderComponent,
+  StatusEvent,
+  StatusTimelineComponent,
+  StatusTone,
+} from 'shared-ui';
 
 // Trang xem trước giao diện chuẩn, dữ liệu mẫu. Không gọi API.
 
@@ -31,13 +39,14 @@ const columns: DataTableColumn<DocumentRow>[] = [
 
 @Component({
   selector: 'xnk-preview-dashboard',
-  imports: [],
+  imports: [PageHeaderComponent],
   styles: `
     .figures {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      border-top: 1px solid var(--xnk-rule);
-      border-bottom: 1px solid var(--xnk-rule);
+      border: 1px solid var(--xnk-rule);
+      border-radius: var(--xnk-radius-md);
+      overflow: hidden;
       background: var(--xnk-paper);
       margin: var(--xnk-space-6) 0;
     }
@@ -71,48 +80,57 @@ const columns: DataTableColumn<DocumentRow>[] = [
     }
   `,
   template: `
-    <h1 class="xnk-page-title">Tổng quan</h1>
-    <div class="figures">
-      <div class="figure figure--attention">
-        <div class="figure__value">14</div>
-        <div class="figure__label">Chứng từ chờ duyệt</div>
-      </div>
-      <div class="figure">
-        <div class="figure__value">7</div>
-        <div class="figure__label">Lô hàng đang vận chuyển</div>
-      </div>
-      <div class="figure">
-        <div class="figure__value">2.480.000.000 ₫</div>
-        <div class="figure__label">Công nợ phải thu</div>
-      </div>
-      <div class="figure">
-        <div class="figure__value">3</div>
-        <div class="figure__label">Tỷ giá cần cập nhật</div>
+    <xnk-page-header [breadcrumbs]="crumbs" />
+    <div class="xnk-page-body">
+      <h1 class="xnk-page-title">Tổng quan</h1>
+      <div class="figures">
+        <div class="figure figure--attention">
+          <div class="figure__value">14</div>
+          <div class="figure__label">Chứng từ chờ duyệt</div>
+        </div>
+        <div class="figure">
+          <div class="figure__value">7</div>
+          <div class="figure__label">Lô hàng đang vận chuyển</div>
+        </div>
+        <div class="figure">
+          <div class="figure__value">2.480.000.000 ₫</div>
+          <div class="figure__label">Công nợ phải thu</div>
+        </div>
+        <div class="figure">
+          <div class="figure__value">3</div>
+          <div class="figure__label">Tỷ giá cần cập nhật</div>
+        </div>
       </div>
     </div>
   `,
 })
-export class PreviewDashboardComponent {}
+export class PreviewDashboardComponent {
+  readonly crumbs: Crumb[] = [{ label: 'Tổng quan', icon: 'overview' }];
+}
 
 @Component({
   selector: 'xnk-preview-documents',
-  imports: [DataTableComponent],
+  imports: [PageHeaderComponent, DataTableComponent],
   template: `
-    <h1 class="xnk-page-title">Chứng từ</h1>
-    <p style="color: var(--xnk-text-muted); margin: var(--xnk-space-2) 0 var(--xnk-space-4)">
-      Danh sách chứng từ trong phạm vi chi nhánh của bạn.
-    </p>
-    <xnk-data-table [columns]="columns" [rows]="rows" [nextCursor]="null" previousLabel="Trước" nextLabel="Sau" />
+    <xnk-page-header [breadcrumbs]="crumbs" />
+    <div class="xnk-page-body">
+      <h1 class="xnk-page-title">Chứng từ</h1>
+      <p style="color: var(--xnk-text-muted); margin: var(--xnk-space-2) 0 var(--xnk-space-4)">
+        Danh sách chứng từ trong phạm vi chi nhánh của bạn.
+      </p>
+      <xnk-data-table [columns]="columns" [rows]="rows" [nextCursor]="null" previousLabel="Trước" nextLabel="Sau" />
+    </div>
   `,
 })
 export class PreviewDocumentsComponent {
+  readonly crumbs: Crumb[] = [{ label: 'Chứng từ', icon: 'document' }];
   readonly columns = columns;
   readonly rows = documents;
 }
 
 @Component({
   selector: 'xnk-preview-document-detail',
-  imports: [StatusTimelineComponent],
+  imports: [PageHeaderComponent, StatusTimelineComponent],
   styles: `
     .detail {
       display: grid;
@@ -123,6 +141,7 @@ export class PreviewDocumentsComponent {
     .detail__panel {
       background: var(--xnk-paper);
       border: 1px solid var(--xnk-rule);
+      border-radius: var(--xnk-radius-md);
       padding: var(--xnk-space-4) var(--xnk-space-6);
     }
     .detail__panel h2 {
@@ -150,32 +169,39 @@ export class PreviewDocumentsComponent {
     }
   `,
   template: `
-    <h1 class="xnk-page-title">CT-2026-0412</h1>
-    <p style="color: var(--xnk-text-muted); margin: var(--xnk-space-2) 0 var(--xnk-space-4)">
-      Shenzhen Lotus Trading, chi nhánh Hải Phòng
-    </p>
-    <div class="detail">
-      <section class="detail__panel">
-        <h2>Thông tin chứng từ</h2>
-        <dl class="facts">
-          <dt>Đối tác</dt>
-          <dd>Shenzhen Lotus Trading</dd>
-          <dt>Giá trị</dt>
-          <dd style="font-variant-numeric: tabular-nums">186.400 USD</dd>
-          <dt>Người lập</dt>
-          <dd>Nguyễn Minh Anh</dd>
-          <dt>Ngày hiệu lực</dt>
-          <dd>17/12/2026</dd>
-        </dl>
-      </section>
-      <section class="detail__panel">
-        <h2>Lịch sử trạng thái</h2>
-        <xnk-status-timeline [current]="'pending'" [events]="events" />
-      </section>
+    <xnk-page-header [breadcrumbs]="crumbs" />
+    <div class="xnk-page-body">
+      <h1 class="xnk-page-title">CT-2026-0412</h1>
+      <p style="color: var(--xnk-text-muted); margin: var(--xnk-space-2) 0 var(--xnk-space-4)">
+        Shenzhen Lotus Trading, chi nhánh Hải Phòng
+      </p>
+      <div class="detail">
+        <section class="detail__panel">
+          <h2>Thông tin chứng từ</h2>
+          <dl class="facts">
+            <dt>Đối tác</dt>
+            <dd>Shenzhen Lotus Trading</dd>
+            <dt>Giá trị</dt>
+            <dd style="font-variant-numeric: tabular-nums">186.400 USD</dd>
+            <dt>Người lập</dt>
+            <dd>Nguyễn Minh Anh</dd>
+            <dt>Ngày hiệu lực</dt>
+            <dd>17/12/2026</dd>
+          </dl>
+        </section>
+        <section class="detail__panel">
+          <h2>Lịch sử trạng thái</h2>
+          <xnk-status-timeline [current]="'pending'" [events]="events" />
+        </section>
+      </div>
     </div>
   `,
 })
 export class PreviewDocumentDetailComponent {
+  readonly crumbs: Crumb[] = [
+    { label: 'Chứng từ', route: '/chung-tu', icon: 'document' },
+    { label: 'CT-2026-0412' },
+  ];
   readonly events: StatusEvent[] = [
     { status: 'created', label: 'Đã lập', at: '2026-12-17T07:10:00Z', actor: 'Nguyễn Minh Anh' },
     { status: 'submitted', label: 'Đã gửi duyệt', at: '2026-12-17T07:42:00Z', actor: 'Nguyễn Minh Anh' },

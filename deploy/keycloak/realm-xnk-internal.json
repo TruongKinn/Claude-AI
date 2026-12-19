@@ -196,7 +196,7 @@
     {
       "clientId": "svc-internal",
       "name": "XNK - Dịch vụ gọi /internal",
-      "description": "Client credentials cho giao tiếp giữa các service (ví dụ master-service /internal/users/{sub}/access-context). Secret do Keycloak sinh khi import, lấy từ admin console và đặt vào biến môi trường của service. Không ghi secret vào file này.",
+      "description": "Client credentials cho giao tiếp giữa các service (ví dụ master-service /internal/users/{sub}/access-context). Secret không nằm trong file này: chạy deploy/keycloak/bootstrap-service-clients.mjs để đặt secret theo SVC_INTERNAL_CLIENT_SECRET trong deploy/.env.",
       "enabled": true,
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",

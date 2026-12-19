@@ -100,4 +100,5 @@ Các service Spring chạy riêng bằng `backend\mvnw.cmd` (cổng 8081 đến 
 
 - Realm Keycloak được nạp từ `deploy/keycloak/*.json` khi khởi động. CI kiểm tra JSON hợp lệ.
 - Keycloak dùng PostgreSQL (database `keycloak`, role `xnk_keycloak`), tạo bởi `postgres/init/02-keycloak.sql` khi volume PostgreSQL trống. Volume đã có sẵn thì chạy script đó thủ công (xem mục Keycloak trong báo cáo thay đổi).
+- Sau khi Keycloak nạp realm lần đầu (hoặc dựng lại), chạy `node deploy/keycloak/bootstrap-service-clients.mjs` với biến từ `deploy/.env` (cần `KEYCLOAK_ADMIN_CLIENT_SECRET` và `SVC_INTERNAL_CLIENT_SECRET`). Script tạo client `xnk-master-admin` (realm master) và đặt secret cho `svc-internal`; thiếu bước này, master-service không đọc được quyền người dùng và nhiều màn hình báo lỗi tải. Chạy lại nhiều lần không gây hại.
 - OpenSearch và MinIO trong file này dành cho phát triển. Triển khai thật cần bật bảo mật và cấu hình lưu trữ riêng.

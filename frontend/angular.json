@@ -73,6 +73,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "projects/fe-noibo/proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "fe-noibo:build:production"

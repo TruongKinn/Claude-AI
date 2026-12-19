@@ -39,7 +39,7 @@ const STYLES = `
   .grid { display: grid; grid-template-columns: 1.1fr 1.6fr 160px; gap: 16px; margin-bottom: 16px; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
   textarea.sql { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; line-height: 1.55; min-height: 240px; background: #fafafa; }
-  textarea.count { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; background: #fafafa; }
+  textarea.sql-count { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; background: #fafafa; }
   .pane { padding: 4px 24px 20px; max-height: 66vh; overflow-y: auto; }
   .box { border: 1px solid rgba(0,0,0,0.08); background: #fafafa; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; }
   .box-title { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
@@ -69,8 +69,22 @@ const STYLES = `
   .m-title { display: flex; align-items: center; gap: 10px; }
   .m-code { background: #f0f0f0; border-radius: 4px; padding: 1px 8px; font-weight: 400; }
   .m-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-  :host ::ng-deep .api-builder-modal .m-tabs .ant-tabs-nav { margin: 0; padding: 0 24px; }
-  :host ::ng-deep .api-builder-modal .ant-modal-body { padding: 0; }
+  .hint code { margin-right: 8px; }
+  /* Mọi ô nhập trong popup dùng cùng một độ bo góc. */
+  ::ng-deep .api-builder-modal .ant-input,
+  ::ng-deep .api-builder-modal .ant-input-affix-wrapper,
+  ::ng-deep .api-builder-modal .ant-input-number,
+  ::ng-deep .api-builder-modal .ant-select .ant-select-selector,
+  ::ng-deep .api-builder-modal textarea.ant-input,
+  ::ng-deep .api-builder-modal .ant-btn { border-radius: var(--xnk-radius-sm); }
+  /* Popup render trong overlay ngoài :host nên cần ::ng-deep không kèm :host. */
+  ::ng-deep .api-builder-modal .ant-modal-body { padding: 0; }
+  ::ng-deep .api-builder-modal .ant-modal-header { padding: 16px 24px; }
+  ::ng-deep .api-builder-modal .ant-modal-footer { padding: 12px 24px; }
+  ::ng-deep .api-builder-modal .m-tabs > .ant-tabs-nav { margin: 0; padding: 0 24px; }
+  ::ng-deep .api-builder-modal .m-tabs .ant-tabs-tab { padding: 12px 2px; }
+  ::ng-deep .api-builder-modal .m-tabs .ant-tabs-tab + .ant-tabs-tab { margin-left: 28px; }
+  ::ng-deep .api-builder-modal .m-tabs .ant-tabs-content-holder { padding-top: 20px; }
 `;
 
 /**
@@ -198,7 +212,7 @@ const STYLES = `
               <div class="two">
                 <div class="field">
                   <label for="b-count">SQL count <span class="opt">(không bắt buộc)</span></label>
-                  <textarea nz-input class="count" id="b-count" spellcheck="false" rows="4" placeholder="Để trống để tự đếm từ SQL dữ liệu" [ngModel]="sqlCount()" (ngModelChange)="sqlCount.set($event)"></textarea>
+                  <textarea nz-input class="sql-count" id="b-count" spellcheck="false" rows="4" placeholder="Để trống để tự đếm từ SQL dữ liệu" [ngModel]="sqlCount()" (ngModelChange)="sqlCount.set($event)"></textarea>
                   <div class="hint">Dùng chung tham số với SQL dữ liệu và phải trả đúng một số.</div>
                 </div>
                 <div class="field">

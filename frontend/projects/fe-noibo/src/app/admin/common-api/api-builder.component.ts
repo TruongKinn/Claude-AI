@@ -15,6 +15,21 @@ import type { CommonApiEndpoint, CommonApiTable, CommonApiTestResult } from './c
 import { commonApiErrorDetail, isSelectSql, isValidApiCode, postmanGuide, selectTemplate, sqlParamNames } from './common-api.logic';
 
 const STYLES = `
+  .panel { background: var(--xnk-paper); border: 1px solid var(--xnk-rule); border-radius: var(--xnk-radius); overflow: hidden; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--xnk-rule); }
+  .panel-title { font-weight: 600; }
+  .panel-note { color: var(--xnk-text-muted); font-size: var(--xnk-text-sm); margin: 2px 0 0; }
+  .count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--xnk-selected); color: var(--xnk-text-muted); font-size: 12px; line-height: 20px; text-align: center; font-weight: 400; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--xnk-status-cancelled-fg); }
+  .dot.ok { background: var(--xnk-status-approved-fg); }
+  .path { display: inline-flex; align-items: center; gap: 6px; }
+  .copy { border: 0; background: transparent; color: var(--xnk-harbor); cursor: pointer; font: inherit; font-size: var(--xnk-text-sm); padding: 0 4px; }
+  .copy:hover { text-decoration: underline; }
+  .copy:focus-visible { outline: 2px solid var(--xnk-focus); outline-offset: 2px; border-radius: 3px; }
+  .empty { padding: 28px 16px; text-align: center; color: var(--xnk-text-muted); }
+  .empty b { display: block; color: var(--xnk-text); margin-bottom: 2px; }
+  :host ::ng-deep .panel .ant-table { background: transparent; }
+  :host ::ng-deep .panel .ant-table-thead > tr > th { background: var(--xnk-paper); color: var(--xnk-text-muted); font-weight: 500; font-size: var(--xnk-text-sm); }
   .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
   .hint { color: var(--xnk-text-muted, #6b7280); font-size: 13px; margin: 6px 0 0; }
   .muted { color: var(--xnk-text-muted, #6b7280); font-size: 13px; }
@@ -67,49 +82,51 @@ const STYLES = `
   imports: [FormsModule, NzSelectModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzModalModule, NzTableModule, NzTabsModule, NzTagModule],
   styles: [STYLES],
   template: `
-    <p class="hint">
-      Mọi API động đều gọi bằng <b>POST</b> tới <code>/api/common/v1/&#123;uuid&#125;</code>; UUID của cấu hình là khóa của API. Điều kiện tìm kiếm nằm
-      trong body JSON <code>&#123; "page": 0, "size": 50, "params": &#123; ... &#125; &#125;</code> và trả về <code>&#123; data, page, size, total &#125;</code>.
-      Viết tham số là <code>:ten</code>; tham số không gửi lên sẽ là null nên lọc tùy chọn viết dạng
-      <code>(:status::text IS NULL OR status = :status)</code>, tìm gần đúng <code>name ILIKE :q</code> (gửi <code>"%abc%"</code>), khoảng ngày
-      <code>created_at BETWEEN :from::timestamptz AND :to::timestamptz</code>.
-    </p>
-
-    <div class="actions">
-      <button nz-button nzType="primary" (click)="startNew()">Thêm API</button>
-    </div>
-
-    <nz-table [nzData]="customs()" [nzShowPagination]="false" nzSize="middle" nzBordered style="margin-top: 12px">
-      <thead>
-        <tr>
-          <th>Mã API</th>
-          <th>UUID (khóa gọi)</th>
-          <th>Tham số</th>
-          <th>Mô tả</th>
-          <th nzWidth="90px">Trạng thái</th>
-          <th nzWidth="230px">Thao tác</th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (e of customs(); track e.code) {
+    <div class="panel">
+      <div class="panel-head">
+        <div>
+          <div class="panel-title">API động <span class="count">{{ customs().length }}</span></div>
+          <p class="panel-note">Mỗi API chạy một câu SELECT và gọi bằng <b>POST</b> tới <code class="mono">/api/common/v1/&#123;uuid&#125;</code>. UUID là khóa của API.</p>
+        </div>
+        <button nz-button nzType="primary" (click)="startNew()">Thêm API</button>
+      </div>
+      <nz-table [nzData]="customs()" [nzShowPagination]="false" nzSize="middle">
+        <thead>
           <tr>
-            <td class="mono">{{ e.code }}</td>
-            <td class="mono">{{ e.id }}</td>
-            <td class="mono">{{ e.params.join(', ') || '—' }}</td>
-            <td>{{ e.description }}</td>
-            <td><nz-tag [nzColor]="e.enabled ? 'green' : 'default'">{{ e.enabled ? 'Bật' : 'Tắt' }}</nz-tag></td>
-            <td>
-              <div class="actions">
-                <button nz-button nzSize="small" (click)="edit(e)">Sửa</button>
-                <button nz-button nzSize="small" nzDanger [disabled]="busy()" (click)="remove(e)">Xóa</button>
-              </div>
-            </td>
+            <th>Mã API</th>
+            <th>UUID (khóa gọi)</th>
+            <th>Tham số</th>
+            <th>Mô tả</th>
+            <th nzWidth="100px">Trạng thái</th>
+            <th nzWidth="150px">Thao tác</th>
           </tr>
-        } @empty {
-          <tr><td colspan="6" class="hint">Chưa có API động nào. Bấm "Thêm API" để tạo.</td></tr>
-        }
-      </tbody>
-    </nz-table>
+        </thead>
+        <tbody>
+          @for (e of customs(); track e.code) {
+            <tr>
+              <td class="mono">{{ e.code }}</td>
+              <td>
+                <span class="path">
+                  <code class="mono">{{ e.id }}</code>
+                  <button type="button" class="copy" (click)="copy(e.id)">Sao chép</button>
+                </span>
+              </td>
+              <td class="mono">{{ e.params.join(', ') || '—' }}</td>
+              <td>{{ e.description }}</td>
+              <td><span class="dot" [class.ok]="e.enabled"></span>{{ e.enabled ? 'Bật' : 'Tắt' }}</td>
+              <td>
+                <div class="actions">
+                  <button nz-button nzSize="small" (click)="edit(e)">Sửa</button>
+                  <button nz-button nzSize="small" nzDanger [disabled]="busy()" (click)="remove(e)">Xóa</button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6"><div class="empty"><b>Chưa có API động nào</b>Bấm "Thêm API", chọn bảng, viết SELECT rồi chạy thử.</div></td></tr>
+          }
+        </tbody>
+      </nz-table>
+    </div>
 
     <nz-modal
       [nzVisible]="editing()"

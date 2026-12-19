@@ -13,7 +13,6 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
-import { NzTagModule } from 'ng-zorro-antd/tag';
 import { TopbarComponent } from 'shared-ui';
 import { ApiBuilderComponent } from './api-builder.component';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -39,15 +38,46 @@ import {
 } from './common-api.logic';
 
 const COMMON_API_STYLES = `
-  .muted { color: var(--xnk-text-muted, #6b7280); }
-  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
-  .row > * { min-width: 180px; }
-  .hint { color: var(--xnk-text-muted, #6b7280); font-size: 13px; margin: 8px 0 16px; }
-  .key { display: block; word-break: break-all; margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(0,0,0,0.04); }
-  .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-  .section-title { margin: 24px 0 8px; font-size: 16px; font-weight: 600; }
-  .alert-gap { margin-bottom: 16px; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: var(--xnk-text-sm); }
+  .muted { color: var(--xnk-text-muted); }
+  .head { margin-bottom: var(--xnk-space-4); max-width: 78ch; }
+  .alert-gap { margin-bottom: var(--xnk-space-4); }
+  .count { display: inline-block; min-width: 20px; margin-left: 6px; padding: 0 6px; border-radius: 10px; background: var(--xnk-selected); color: var(--xnk-text-muted); font-size: 12px; line-height: 20px; text-align: center; }
+  .panel { background: var(--xnk-paper); border: 1px solid var(--xnk-rule); border-radius: var(--xnk-radius); overflow: hidden; margin-bottom: var(--xnk-space-4); }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-bottom: 1px solid var(--xnk-rule); }
+  .panel-title { font-weight: 600; }
+  .panel-note { color: var(--xnk-text-muted); font-size: var(--xnk-text-sm); margin: 2px 0 0; }
+  .form-row { display: grid; grid-template-columns: minmax(180px, 240px) minmax(200px, 1fr) auto; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--xnk-rule); background: var(--xnk-mist); }
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--xnk-rule); background: var(--xnk-mist); }
+  .filters > * { min-width: 170px; }
+  .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--xnk-status-cancelled-fg); }
+  .dot.ok { background: var(--xnk-status-approved-fg); }
+  .dot.warn { background: var(--xnk-status-pending-fg); }
+  .dot.error { background: var(--xnk-badge); }
+  .method { display: inline-block; padding: 0 7px; border-radius: 4px; font: 600 11.5px/20px ui-monospace, Consolas, monospace; background: var(--xnk-status-cancelled-bg); color: var(--xnk-status-cancelled-fg); }
+  .method.post { background: var(--xnk-status-approved-bg); color: var(--xnk-status-approved-fg); }
+  .path { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+  .path code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
+  .copy { border: 0; background: transparent; color: var(--xnk-harbor); cursor: pointer; font: inherit; font-size: var(--xnk-text-sm); padding: 0 4px; }
+  .copy:hover { text-decoration: underline; }
+  .copy:focus-visible { outline: 2px solid var(--xnk-focus); outline-offset: 2px; border-radius: 3px; }
+  .empty { padding: 28px 16px; text-align: center; color: var(--xnk-text-muted); }
+  .empty b { display: block; color: var(--xnk-text); margin-bottom: 2px; }
+  .keybox { background: var(--xnk-ink); color: #fff; border-radius: var(--xnk-radius); padding: 16px 18px; margin-bottom: var(--xnk-space-4); display: grid; gap: 10px; }
+  .keybox-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .keybox-title { font-weight: 600; }
+  .keybox-note { margin: 0; font-size: var(--xnk-text-sm); opacity: 0.8; }
+  .keybox code { display: block; word-break: break-all; padding: 10px 12px; border-radius: 6px; background: rgba(255,255,255,0.1); font: 14px/1.5 ui-monospace, Consolas, monospace; user-select: all; }
+  .keybox .ghost { border: 1px solid rgba(255,255,255,0.4); background: transparent; color: #fff; padding: 4px 12px; border-radius: var(--xnk-radius-sm); cursor: pointer; font: inherit; font-size: var(--xnk-text-sm); }
+  .keybox .ghost:hover { background: rgba(255,255,255,0.12); }
+  .num-bad { color: var(--xnk-badge); font-weight: 600; }
+  .col-api { max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  :host ::ng-deep .panel .ant-table { background: transparent; }
+  :host ::ng-deep .panel .ant-table-thead > tr > th { background: var(--xnk-paper); color: var(--xnk-text-muted); font-weight: 500; font-size: var(--xnk-text-sm); }
+  :host ::ng-deep .panel .ant-table-tbody > tr > td { vertical-align: middle; }
+  :host ::ng-deep .ant-tabs-nav { margin-bottom: var(--xnk-space-4); }
+  @media (max-width: 720px) { .form-row { grid-template-columns: 1fr; } }
 `;
 
 /**
@@ -69,176 +99,219 @@ const COMMON_API_STYLES = `
     NzSwitchModule,
     NzTableModule,
     NzTabsModule,
-    NzTagModule,
   ],
   providers: [{ provide: COMMON_API_ADMIN_API, useClass: HttpCommonApiAdminApi }],
   styles: [LIST_PAGE_STYLES, COMMON_API_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Quản trị', 'API common']" />
 
-    <h1 class="page-title">API common</h1>
-    <p class="sub">Đối tác gọi API bằng x-api-key hoặc Basic (tên người dùng là mã client, mật khẩu là khóa). Mỗi lần gọi đều được ghi nhật ký.</p>
+    <div class="head">
+      <h1 class="page-title">API common</h1>
+      <p class="sub">Đối tác gọi API động bằng POST tới <code class="mono">/api/common/v1/&#123;uuid&#125;</code>, xác thực bằng x-api-key hoặc Basic (tên người dùng là mã client, mật khẩu là khóa). Mỗi lần gọi đều được ghi nhật ký.</p>
+    </div>
 
     @if (loadError(); as e) {
       <nz-alert class="alert-gap" nzType="error" nzShowIcon [nzMessage]="e" />
     }
 
     @if (lastKey(); as k) {
-      <nz-alert class="alert-gap" nzType="warning" nzShowIcon nzCloseable [nzMessage]="'Khóa mới của ' + k.client.code" [nzDescription]="keyTpl" (nzOnClose)="lastKey.set(null)" />
+      <section class="keybox" role="alert">
+        <div class="keybox-top">
+          <span class="keybox-title">Khóa mới của {{ k.client.code }}</span>
+          <span class="actions">
+            <button type="button" class="ghost" (click)="copy(k.apiKey)">Sao chép khóa</button>
+            <button type="button" class="ghost" (click)="lastKey.set(null)">Đã lưu, ẩn đi</button>
+          </span>
+        </div>
+        <code>{{ k.apiKey }}</code>
+        <p class="keybox-note">Gửi khóa này cho đối tác ngay. Khóa không hiện lại sau khi rời trang.</p>
+      </section>
     }
-    <ng-template #keyTpl>
-      <div>Sao chép và gửi cho đối tác ngay. Khóa không hiển thị lại sau khi rời trang.</div>
-      <code class="key">{{ lastKey()?.apiKey }}</code>
-    </ng-template>
 
     <nz-tabs [nzSelectedIndex]="tabIndex()" (nzSelectedIndexChange)="tabIndex.set($event)">
-      <nz-tab nzTitle="Client và khóa">
-        <div class="row">
-          <input nz-input name="newCode" maxlength="64" placeholder="Mã client, vd: doi-tac-abc" [ngModel]="newCode()" (ngModelChange)="newCode.set($event)" />
-          <input nz-input name="newName" maxlength="255" placeholder="Tên đối tác" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
-          <button nz-button nzType="primary" [disabled]="busy() || !canCreate()" (click)="createClient()">Tạo client</button>
-        </div>
-        <p class="hint">Mã client gồm chữ thường, số và dấu gạch ngang, từ 3 đến 64 ký tự.</p>
-
-        <nz-table [nzData]="clients()" [nzShowPagination]="false" nzSize="middle" nzBordered>
-          <thead>
-            <tr>
-              <th>Mã</th>
-              <th>Tên</th>
-              <th>Trạng thái</th>
-              <th>Khóa xoay lần cuối</th>
-              <th nzWidth="220px">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (c of clients(); track c.id) {
+      <nz-tab [nzTitle]="tClients">
+        <ng-template #tClients>Client và khóa <span class="count">{{ clients().length }}</span></ng-template>
+        <div class="panel">
+          <div class="form-row">
+            <input nz-input name="newCode" maxlength="64" placeholder="Mã client, vd: doi-tac-abc" [ngModel]="newCode()" (ngModelChange)="newCode.set($event)" />
+            <input nz-input name="newName" maxlength="255" placeholder="Tên đối tác" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
+            <button nz-button nzType="primary" [disabled]="busy() || !canCreate()" (click)="createClient()">Tạo client</button>
+          </div>
+          <p class="panel-note" style="padding: 8px 16px 0">Mã client gồm chữ thường, số và dấu gạch ngang, từ 3 đến 64 ký tự.</p>
+          <nz-table [nzData]="clients()" [nzShowPagination]="false" nzSize="middle">
+            <thead>
               <tr>
-                <td class="mono">{{ c.code }}</td>
-                <td>{{ c.name }}</td>
-                <td><nz-tag [nzColor]="c.enabled ? 'green' : 'default'">{{ c.enabled ? 'Đang bật' : 'Đã tắt' }}</nz-tag></td>
-                <td>{{ c.rotatedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
-                <td>
-                  <div class="actions">
-                    <button nz-button nzSize="small" [disabled]="busy()" (click)="toggleClient(c)">{{ c.enabled ? 'Tắt' : 'Bật' }}</button>
-                    <button nz-button nzSize="small" [disabled]="busy()" (click)="requestRotate(c)">Xoay khóa</button>
-                  </div>
-                </td>
+                <th>Mã</th>
+                <th>Tên</th>
+                <th>Trạng thái</th>
+                <th>Khóa xoay lần cuối</th>
+                <th nzWidth="190px">Thao tác</th>
               </tr>
-            }
-          </tbody>
-        </nz-table>
+            </thead>
+            <tbody>
+              @for (c of clients(); track c.id) {
+                <tr>
+                  <td class="mono">{{ c.code }}</td>
+                  <td>{{ c.name }}</td>
+                  <td><span class="dot" [class.ok]="c.enabled"></span>{{ c.enabled ? 'Đang bật' : 'Đã tắt' }}</td>
+                  <td class="muted">{{ c.rotatedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
+                  <td>
+                    <div class="actions">
+                      <button nz-button nzSize="small" [disabled]="busy()" (click)="toggleClient(c)">{{ c.enabled ? 'Tắt' : 'Bật' }}</button>
+                      <button nz-button nzSize="small" [disabled]="busy()" (click)="requestRotate(c)">Xoay khóa</button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5"><div class="empty"><b>Chưa có client nào</b>Nhập mã và tên đối tác ở trên rồi bấm "Tạo client" để cấp khóa.</div></td></tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
       </nz-tab>
 
       <nz-tab nzTitle="Cấu hình API (SQL)">
         <xnk-api-builder [endpoints]="endpoints()" (changed)="loadEndpoints()" />
       </nz-tab>
 
-      <nz-tab nzTitle="API và giới hạn">
-        <p class="hint">Chỉ những API trong danh sách này mới mở ra ngoài. Giới hạn tốc độ tính theo từng client và từng API, mỗi 60 giây.</p>
-        <nz-table [nzData]="endpoints()" [nzShowPagination]="false" nzSize="middle" nzBordered>
-          <thead>
-            <tr>
-              <th>API</th>
-              <th>Đường dẫn</th>
-              <th>Mô tả</th>
-              <th nzWidth="110px">Bật</th>
-              <th nzWidth="260px">Giới hạn / phút</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (e of endpoints(); track e.code) {
+      <nz-tab [nzTitle]="tApis">
+        <ng-template #tApis>API và giới hạn <span class="count">{{ endpoints().length }}</span></ng-template>
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="panel-title">API đang mở ra ngoài</div>
+              <p class="panel-note">Chỉ API trong danh sách này mới gọi được. Giới hạn tính theo từng client và từng API, mỗi 60 giây.</p>
+            </div>
+          </div>
+          <nz-table [nzData]="endpoints()" [nzShowPagination]="false" nzSize="middle">
+            <thead>
               <tr>
-                <td class="mono">{{ e.code }}</td>
-                <td class="mono">{{ e.method }} {{ e.path }}</td>
-                <td>{{ e.description }}</td>
-                <td><nz-switch [ngModel]="e.enabled" [nzDisabled]="busy()" (ngModelChange)="toggleEndpoint(e)" [attr.aria-label]="'Bật ' + e.code" /></td>
-                <td>
-                  <div class="actions">
-                    <nz-input-number [ngModel]="rateDraft(e)" (ngModelChange)="setRateDraft(e.code, $event)" [nzMin]="1" [nzMax]="10000" [nzStep]="10" [nzPrecision]="0" name="rate-{{ e.code }}" />
-                    <button nz-button nzSize="small" [disabled]="busy() || !rateChanged(e)" (click)="saveRate(e)">Lưu</button>
-                  </div>
-                </td>
+                <th>API</th>
+                <th>Đường dẫn</th>
+                <th>Mô tả</th>
+                <th nzWidth="90px">Bật</th>
+                <th nzWidth="240px">Giới hạn / phút</th>
               </tr>
-            }
-          </tbody>
-        </nz-table>
+            </thead>
+            <tbody>
+              @for (e of endpoints(); track e.code) {
+                <tr>
+                  <td class="mono">{{ e.code }}</td>
+                  <td>
+                    <span class="path">
+                      <span class="method" [class.post]="e.method === 'POST'">{{ e.method }}</span>
+                      <code class="mono" [title]="e.path">{{ e.path }}</code>
+                      <button type="button" class="copy" (click)="copy(e.path)">Sao chép</button>
+                    </span>
+                  </td>
+                  <td>{{ e.description }}</td>
+                  <td><nz-switch [ngModel]="e.enabled" [nzDisabled]="busy()" (ngModelChange)="toggleEndpoint(e)" [attr.aria-label]="'Bật ' + e.code" /></td>
+                  <td>
+                    <div class="actions">
+                      <nz-input-number [ngModel]="rateDraft(e)" (ngModelChange)="setRateDraft(e.code, $event)" [nzMin]="1" [nzMax]="10000" [nzStep]="10" [nzPrecision]="0" name="rate-{{ e.code }}" />
+                      <button nz-button nzSize="small" [disabled]="busy() || !rateChanged(e)" (click)="saveRate(e)">Lưu</button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5"><div class="empty"><b>Chưa có API nào</b>Tạo API ở tab "Cấu hình API (SQL)".</div></td></tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
       </nz-tab>
 
       <nz-tab nzTitle="Nhật ký">
-        <div class="section-title">Tổng hợp theo API</div>
-        <nz-table [nzData]="summary()" [nzShowPagination]="false" nzSize="middle" nzBordered>
-          <thead>
-            <tr>
-              <th>API</th>
-              <th>Số lần gọi</th>
-              <th>Không thành công</th>
-              <th>Gọi gần nhất</th>
-              <th nzWidth="220px">Thao tác</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (s of summary(); track s.apiCode) {
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Tổng hợp theo API</div>
+          </div>
+          <nz-table [nzData]="summary()" [nzShowPagination]="false" nzSize="middle">
+            <thead>
               <tr>
-                <td class="mono">{{ s.apiCode }}</td>
-                <td>{{ s.total }}</td>
-                <td>{{ s.failed }}</td>
-                <td>{{ s.lastCalledAt ? (s.lastCalledAt | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}</td>
-                <td>
-                  <div class="actions">
-                    <button nz-button nzSize="small" (click)="filterApi(s.apiCode)">Xem</button>
-                    <button nz-button nzSize="small" nzDanger [disabled]="busy()" (click)="requestPurge(s)">Xóa nhật ký</button>
-                  </div>
-                </td>
+                <th>API</th>
+                <th>Số lần gọi</th>
+                <th>Không thành công</th>
+                <th>Gọi gần nhất</th>
+                <th nzWidth="190px">Thao tác</th>
               </tr>
-            }
-          </tbody>
-        </nz-table>
-
-        <div class="section-title">Nhật ký gọi API</div>
-        <div class="row">
-          <nz-select [ngModel]="fApi()" (ngModelChange)="fApi.set($event)" name="fApi" style="min-width: 200px">
-            <nz-option nzValue="" nzLabel="Tất cả API" />
-            @for (e of endpoints(); track e.code) {
-              <nz-option [nzValue]="e.code" [nzLabel]="e.code" />
-            }
-          </nz-select>
-          <input nz-input name="fClient" maxlength="64" placeholder="Mã client" [ngModel]="fClient()" (ngModelChange)="fClient.set($event)" />
-          <nz-select [ngModel]="fOutcome()" (ngModelChange)="fOutcome.set($event)" name="fOutcome" style="min-width: 200px">
-            @for (o of outcomes; track o.value) {
-              <nz-option [nzValue]="o.value" [nzLabel]="o.label" />
-            }
-          </nz-select>
-          <button nz-button nzType="primary" [disabled]="busy()" (click)="loadLogs()">Tìm</button>
+            </thead>
+            <tbody>
+              @for (s of summary(); track s.apiCode) {
+                <tr>
+                  <td class="mono">{{ s.apiCode }}</td>
+                  <td>{{ s.total }}</td>
+                  <td [class.num-bad]="s.failed > 0">{{ s.failed }}</td>
+                  <td class="muted">{{ s.lastCalledAt ? (s.lastCalledAt | date: 'dd/MM/yyyy HH:mm:ss') : 'Chưa có lần gọi' }}</td>
+                  <td>
+                    <div class="actions">
+                      <button nz-button nzSize="small" (click)="filterApi(s.apiCode)">Xem</button>
+                      <button nz-button nzSize="small" nzDanger [disabled]="busy()" (click)="requestPurge(s)">Xóa nhật ký</button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr><td colspan="5"><div class="empty"><b>Chưa có dữ liệu</b>Nhật ký xuất hiện sau lần gọi API đầu tiên.</div></td></tr>
+              }
+            </tbody>
+          </nz-table>
         </div>
 
-        <nz-table [nzData]="logs()" [nzShowPagination]="false" nzSize="small" nzBordered [nzScroll]="{ x: '1000px' }">
-          <thead>
-            <tr>
-              <th nzWidth="160px">Thời điểm</th>
-              <th>API</th>
-              <th>Client</th>
-              <th>Yêu cầu</th>
-              <th>HTTP</th>
-              <th>Kết quả</th>
-              <th>ms</th>
-              <th>IP</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (l of logs(); track l.id) {
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Nhật ký gọi API <span class="count">{{ logs().length }}</span></div>
+          </div>
+          <div class="filters">
+            <nz-select [ngModel]="fApi()" (ngModelChange)="fApi.set($event)" name="fApi">
+              <nz-option nzValue="" nzLabel="Tất cả API" />
+              @for (e of endpoints(); track e.code) {
+                <nz-option [nzValue]="e.code" [nzLabel]="e.code" />
+              }
+            </nz-select>
+            <input nz-input name="fClient" maxlength="64" placeholder="Mã client" [ngModel]="fClient()" (ngModelChange)="fClient.set($event)" />
+            <nz-select [ngModel]="fOutcome()" (ngModelChange)="fOutcome.set($event)" name="fOutcome">
+              @for (o of outcomes; track o.value) {
+                <nz-option [nzValue]="o.value" [nzLabel]="o.label" />
+              }
+            </nz-select>
+            <button nz-button nzType="primary" [disabled]="busy()" (click)="loadLogs()">Tìm</button>
+          </div>
+          <nz-table [nzData]="logs()" [nzShowPagination]="false" nzSize="small" [nzScroll]="{ x: '1000px' }">
+            <thead>
               <tr>
-                <td>{{ l.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-                <td class="mono">{{ l.apiCode ?? '—' }}</td>
-                <td class="mono">{{ l.clientCode ?? '—' }}</td>
-                <td class="mono">{{ callLabel(l) }}</td>
-                <td>{{ l.status }}</td>
-                <td><nz-tag [nzColor]="colorOf(l.outcome)">{{ outcomeText(l.outcome) }}</nz-tag></td>
-                <td>{{ l.durationMs }}</td>
-                <td class="mono">{{ l.remoteIp ?? '—' }}</td>
+                <th nzWidth="160px">Thời điểm</th>
+                <th>API</th>
+                <th>Client</th>
+                <th>Yêu cầu</th>
+                <th>HTTP</th>
+                <th>Kết quả</th>
+                <th>ms</th>
+                <th>IP</th>
               </tr>
-            }
-          </tbody>
-        </nz-table>
+            </thead>
+            <tbody>
+              @for (l of logs(); track l.id) {
+                <tr>
+                  <td class="muted">{{ l.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td class="mono col-api">{{ l.apiCode ?? '—' }}</td>
+                  <td class="mono">{{ l.clientCode ?? '—' }}</td>
+                  <td>
+                    <span class="path">
+                      <span class="method" [class.post]="l.method === 'POST'">{{ l.method }}</span>
+                      <code class="mono" [title]="callLabel(l)">{{ l.path }}</code>
+                    </span>
+                  </td>
+                  <td [class.num-bad]="l.status >= 400">{{ l.status }}</td>
+                  <td><span class="dot" [class]="'dot ' + toneOf(l.outcome)"></span>{{ outcomeText(l.outcome) }}</td>
+                  <td class="muted">{{ l.durationMs }}</td>
+                  <td class="mono">{{ l.remoteIp ?? '—' }}</td>
+                </tr>
+              } @empty {
+                <tr><td colspan="8"><div class="empty"><b>Không có lần gọi nào khớp</b>Đổi bộ lọc hoặc bấm "Tìm" để tải lại.</div></td></tr>
+              }
+            </tbody>
+          </nz-table>
+        </div>
       </nz-tab>
     </nz-tabs>
   `,
@@ -271,10 +344,14 @@ export class CommonApiAdminPageComponent implements OnInit {
 
   private readonly rateDrafts = new Map<string, number>();
 
-  readonly colorOf = (outcome: string): string => {
-    const tone = outcomeTone(outcome);
-    return tone === 'ok' ? 'green' : tone === 'warn' ? 'orange' : 'red';
-  };
+  readonly toneOf = (outcome: string): string => outcomeTone(outcome);
+
+  copy(text: string): void {
+    void navigator.clipboard.writeText(text).then(
+      () => this.message.success('Đã sao chép.'),
+      () => this.message.error('Không sao chép được, hãy chọn và sao chép thủ công.'),
+    );
+  }
 
   ngOnInit(): void {
     this.loadClients();

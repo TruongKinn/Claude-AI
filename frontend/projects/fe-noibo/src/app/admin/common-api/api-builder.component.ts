@@ -7,6 +7,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
+import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { COMMON_API_ADMIN_API } from './common-api.api';
@@ -15,17 +16,46 @@ import { commonApiErrorDetail, isSelectSql, isValidApiCode, postmanGuide, select
 
 const STYLES = `
   .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
-  .hint { color: var(--xnk-text-muted, #6b7280); font-size: 13px; margin: 6px 0 12px; }
-  .section-title { margin: 24px 0 8px; font-size: 16px; font-weight: 600; }
+  .hint { color: var(--xnk-text-muted, #6b7280); font-size: 13px; margin: 6px 0 0; }
+  .muted { color: var(--xnk-text-muted, #6b7280); font-size: 13px; }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  .grid { display: grid; grid-template-columns: 1fr 1fr 160px; gap: 12px; margin-bottom: 12px; }
-  .field label { display: block; font-weight: 500; margin-bottom: 4px; }
-  textarea.sql { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; min-height: 150px; }
-  textarea.count { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; min-height: 70px; }
-  pre.out { margin: 8px 0; padding: 12px; border-radius: 6px; background: rgba(0,0,0,0.05); max-height: 360px; overflow: auto; font-size: 12.5px; }
-  .params { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; }
-  .params > div { min-width: 200px; }
-  .card { border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; padding: 16px; margin-top: 16px; }
+  .field label { display: block; font-weight: 500; font-size: 13px; margin-bottom: 6px; }
+  .opt { font-weight: 400; color: var(--xnk-text-muted, #6b7280); }
+  .grid { display: grid; grid-template-columns: 1.1fr 1.6fr 160px; gap: 16px; margin-bottom: 16px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+  textarea.sql { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; line-height: 1.55; min-height: 240px; background: #fafafa; }
+  textarea.count { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; background: #fafafa; }
+  .pane { padding: 4px 24px 20px; max-height: 66vh; overflow-y: auto; }
+  .box { border: 1px solid rgba(0,0,0,0.08); background: #fafafa; border-radius: 8px; padding: 12px 14px; margin-bottom: 16px; }
+  .box-title { font-weight: 600; font-size: 13px; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; align-items: center; }
+  .chip { cursor: pointer; border: 1px solid rgba(0,0,0,0.12); background: #fff; border-radius: 14px; padding: 1px 10px; font-size: 12px; }
+  .chip:hover { border-color: #1677ff; color: #1677ff; }
+  .chip small { margin-left: 6px; color: var(--xnk-text-muted, #6b7280); font-size: 11px; }
+  .err { color: #cf1322; font-size: 13px; margin-top: 6px; }
+  .box-err { background: #fff1f0; border: 1px solid #ffa39e; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; }
+  .warn { background: #fffbe6; border: 1px solid #ffe58f; border-radius: 6px; padding: 8px 12px; margin-bottom: 12px; font-size: 13px; }
+  .params { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+  .run-bar { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+  .view-switch { display: flex; gap: 6px; margin-bottom: 8px; }
+  .result-wrap { overflow: auto; max-height: 40vh; border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; }
+  table.result { border-collapse: collapse; width: max-content; min-width: 100%; font-size: 12.5px; }
+  table.result th { position: sticky; top: 0; background: #f5f5f5; text-align: left; padding: 7px 12px; border-bottom: 1px solid rgba(0,0,0,0.1); white-space: nowrap; font-family: ui-monospace, Consolas, monospace; }
+  table.result td { padding: 6px 12px; border-bottom: 1px solid rgba(0,0,0,0.06); white-space: nowrap; max-width: 320px; overflow: hidden; text-overflow: ellipsis; }
+  table.result td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.result tr:hover td { background: #fafcff; }
+  pre.out { margin: 0; padding: 12px; border-radius: 8px; background: #f5f5f5; max-height: 40vh; overflow: auto; font-size: 12.5px; white-space: pre-wrap; word-break: break-all; }
+  .copy-block { margin-top: 16px; }
+  .copy-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 13px; margin-bottom: 6px; }
+  .steps { display: grid; gap: 8px; margin: 12px 0 4px; font-size: 13.5px; }
+  .steps b:first-child { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 8px; border-radius: 50%; background: #1677ff; color: #fff; font-size: 12px; }
+  details.help { margin-top: 16px; font-size: 13px; }
+  details.help summary { cursor: pointer; color: #1677ff; }
+  .m-title { display: flex; align-items: center; gap: 10px; }
+  .m-code { background: #f0f0f0; border-radius: 4px; padding: 1px 8px; font-weight: 400; }
+  .m-footer { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  :host ::ng-deep .api-builder-modal .m-tabs .ant-tabs-nav { margin: 0; padding: 0 24px; }
+  :host ::ng-deep .api-builder-modal .ant-modal-body { padding: 0; }
 `;
 
 /**
@@ -34,7 +64,7 @@ const STYLES = `
  */
 @Component({
   selector: 'xnk-api-builder',
-  imports: [FormsModule, NzSelectModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzModalModule, NzTableModule, NzTagModule],
+  imports: [FormsModule, NzSelectModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzModalModule, NzTableModule, NzTabsModule, NzTagModule],
   styles: [STYLES],
   template: `
     <p class="hint">
@@ -83,130 +113,196 @@ const STYLES = `
 
     <nz-modal
       [nzVisible]="editing()"
-      [nzTitle]="isNew() ? 'Thêm API' : 'Sửa API ' + code()"
-      [nzFooter]="null"
-      [nzWidth]="960"
+      [nzTitle]="titleTpl"
+      [nzFooter]="footerTpl"
+      [nzWidth]="1080"
       [nzMaskClosable]="false"
       [nzCentered]="true"
-      [nzBodyStyle]="{ 'max-height': '75vh', 'overflow-y': 'auto' }"
+      nzClassName="api-builder-modal"
+      [nzBodyStyle]="{ padding: '0' }"
       (nzOnCancel)="editing.set(false)"
     >
-      <ng-container *nzModalContent>
-        <div class="grid">
-          <div class="field">
-            <label for="b-code">Mã API (nằm trong URL)</label>
-            <input nz-input id="b-code" maxlength="64" placeholder="vd: danh-sach-lo-hang" [disabled]="!isNew()" [ngModel]="code()" (ngModelChange)="code.set($event)" />
-          </div>
-          <div class="field">
-            <label for="b-desc">Mô tả</label>
-            <input nz-input id="b-desc" maxlength="500" [ngModel]="description()" (ngModelChange)="description.set($event)" />
-          </div>
-          <div class="field">
-            <label for="b-rate">Giới hạn / phút</label>
-            <nz-input-number id="b-rate" [nzMin]="1" [nzMax]="10000" [nzPrecision]="0" [disabled]="!isNew()" [ngModel]="rate()" (ngModelChange)="rate.set($event ?? 60)" />
-          </div>
+      <ng-template #titleTpl>
+        <div class="m-title">
+          <span>{{ isNew() && !savedId() ? 'Thêm API động' : 'Sửa API' }}</span>
+          @if (code()) { <span class="m-code mono">{{ code() }}</span> }
+          @if (savedId()) { <nz-tag nzColor="green">Đã lưu</nz-tag> }
         </div>
+      </ng-template>
 
-        <div class="field">
-          <label>Chọn nhanh bảng và cột</label>
-          <nz-select nzShowSearch nzAllowClear nzPlaceHolder="Gõ để tìm bảng, vd: logistics.shipment" style="width: 100%"
-            [ngModel]="pickedTable()" (ngModelChange)="pickedTable.set($event)" name="pickTable">
-            @for (t of tables(); track t.schema + '.' + t.table) {
-              <nz-option [nzValue]="t.schema + '.' + t.table" [nzLabel]="t.schema + '.' + t.table" />
-            }
-          </nz-select>
-          @if (picked(); as t) {
-            <div class="hint">Bấm một cột để chèn vào SQL, hoặc chèn cả câu SELECT mẫu.</div>
-            <div class="actions" style="margin-bottom: 8px">
-              <button nz-button nzSize="small" nzType="primary" (click)="useTemplate(t)">Chèn SELECT mẫu</button>
-              @for (c of t.columns; track c.name) {
-                <nz-tag class="mono" style="cursor: pointer" [title]="c.type" (click)="insertText(c.name)">{{ c.name }} <span class="hint">{{ c.type }}</span></nz-tag>
+      <ng-container *nzModalContent>
+        <nz-tabs class="m-tabs" [nzSelectedIndex]="tab()" (nzSelectedIndexChange)="tab.set($event)" nzSize="large">
+          <nz-tab nzTitle="1. Cấu hình">
+            <div class="pane">
+              <div class="grid">
+                <div class="field">
+                  <label for="b-code">Mã API</label>
+                  <input nz-input id="b-code" maxlength="64" placeholder="vd: danh-sach-hop-dong" [disabled]="!isNew() || !!savedId()" [ngModel]="code()" (ngModelChange)="code.set($event)" />
+                </div>
+                <div class="field">
+                  <label for="b-desc">Mô tả</label>
+                  <input nz-input id="b-desc" maxlength="500" placeholder="API này trả về gì" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+                </div>
+                <div class="field">
+                  <label for="b-rate">Giới hạn / phút</label>
+                  <nz-input-number id="b-rate" style="width: 100%" [nzMin]="1" [nzMax]="10000" [nzPrecision]="0" [disabled]="!isNew() || !!savedId()" [ngModel]="rate()" (ngModelChange)="rate.set($event ?? 60)" />
+                </div>
+              </div>
+
+              <div class="box">
+                <div class="box-title">Chọn nhanh bảng và cột</div>
+                <nz-select nzShowSearch nzAllowClear nzPlaceHolder="Gõ để tìm bảng, vd: trade.contract" style="width: 100%"
+                  [ngModel]="pickedTable()" (ngModelChange)="pickedTable.set($event)" name="pickTable">
+                  @for (t of tables(); track t.schema + '.' + t.table) {
+                    <nz-option [nzValue]="t.schema + '.' + t.table" [nzLabel]="t.schema + '.' + t.table" />
+                  }
+                </nz-select>
+                @if (picked(); as t) {
+                  <div class="chips">
+                    <button nz-button nzSize="small" nzType="primary" (click)="useTemplate(t)">Chèn SELECT mẫu</button>
+                    @for (c of t.columns; track c.name) {
+                      <span class="chip mono" [title]="c.type" (click)="insertText(c.name)">{{ c.name }}<small>{{ c.type }}</small></span>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="field">
+                <label for="b-sql">SQL dữ liệu</label>
+                <textarea nz-input class="sql" id="b-sql" spellcheck="false" rows="12" placeholder="SELECT id, code, status FROM logistics.shipment WHERE (:status::text IS NULL OR status = :status) ORDER BY created_at DESC" [ngModel]="sqlData()" (ngModelChange)="sqlData.set($event)"></textarea>
+                @if (!sqlOk() && sqlData().trim() !== '') {
+                  <div class="err">SQL phải bắt đầu bằng SELECT hoặc WITH và chỉ có một câu lệnh.</div>
+                }
+                @if (paramNames().length > 0) {
+                  <div class="hint">Tham số phát hiện: @for (p of paramNames(); track p) { <code>{{ p }}</code> }</div>
+                }
+              </div>
+
+              <div class="two">
+                <div class="field">
+                  <label for="b-count">SQL count <span class="opt">(không bắt buộc)</span></label>
+                  <textarea nz-input class="count" id="b-count" spellcheck="false" rows="4" placeholder="Để trống để tự đếm từ SQL dữ liệu" [ngModel]="sqlCount()" (ngModelChange)="sqlCount.set($event)"></textarea>
+                  <div class="hint">Dùng chung tham số với SQL dữ liệu và phải trả đúng một số.</div>
+                </div>
+                <div class="field">
+                  <label>Cột cần giải mã</label>
+                  <nz-select nzMode="tags" nzAllowClear style="width: 100%" nzPlaceHolder="Gõ tên cột rồi Enter, vd: total_value"
+                    [ngModel]="decryptColumns()" (ngModelChange)="decryptColumns.set($event ?? [])" name="decryptColumns">
+                    @for (c of columnSuggestions(); track c) {
+                      <nz-option [nzValue]="c" [nzLabel]="c" />
+                    }
+                  </nz-select>
+                  <div class="hint">Dùng tên cột (alias) trong kết quả. Cột <code>enc:v1:...</code> được giải mã trước khi trả JSON; cột khác giữ nguyên.</div>
+                </div>
+              </div>
+
+              <details class="help">
+                <summary>Cách viết tham số và bộ lọc tùy chọn</summary>
+                <p>Mọi API động gọi bằng <b>POST</b> <code>/api/common/v1/&#123;uuid&#125;</code> với body <code>&#123; "page", "size", "params" &#125;</code>. Tham số không gửi sẽ là null.</p>
+                <ul>
+                  <li>Lọc tùy chọn: <code>(:status::text IS NULL OR status = :status)</code></li>
+                  <li>Tìm gần đúng: <code>name ILIKE :q</code>, gửi <code>"%abc%"</code></li>
+                  <li>Khoảng ngày: <code>created_at BETWEEN :from::timestamptz AND :to::timestamptz</code></li>
+                </ul>
+              </details>
+            </div>
+          </nz-tab>
+
+          <nz-tab nzTitle="2. Chạy thử">
+            <div class="pane">
+              @if (paramNames().length > 0) {
+                <div class="box">
+                  <div class="box-title">Giá trị tham số (để trống = null)</div>
+                  <div class="params">
+                    @for (p of paramNames(); track p) {
+                      <div class="field">
+                        <label class="mono" [attr.for]="'tp-' + p">{{ p }}</label>
+                        <input nz-input [id]="'tp-' + p" [ngModel]="sample()[p] ?? ''" (ngModelChange)="setSample(p, $event)" />
+                      </div>
+                    }
+                  </div>
+                </div>
+              } @else {
+                <div class="hint">SQL này không có tham số.</div>
+              }
+              <div class="run-bar">
+                <button nz-button nzType="primary" [disabled]="busy() || !sqlOk() || sqlData().trim() === ''" (click)="test()">Chạy thử</button>
+                @if (result(); as r) {
+                  <span class="muted">Hiện tối đa 10 dòng đầu · tổng <b>{{ r.total }}</b> dòng</span>
+                }
+              </div>
+              @if (testError(); as err) {
+                <div class="err box-err">{{ err }}</div>
+              }
+              @if (result(); as r) {
+                @if (r.stillEncrypted?.length) {
+                  <div class="warn">Cột còn mã hóa, chưa khai báo giải mã: <b>{{ r.stillEncrypted!.join(', ') }}</b>. Thêm vào "Cột cần giải mã" ở tab Cấu hình.</div>
+                }
+                <div class="view-switch">
+                  <button nz-button nzSize="small" [nzType]="view() === 'table' ? 'primary' : 'default'" (click)="view.set('table')">Bảng</button>
+                  <button nz-button nzSize="small" [nzType]="view() === 'json' ? 'primary' : 'default'" (click)="view.set('json')">JSON</button>
+                </div>
+                @if (view() === 'table') {
+                  <div class="result-wrap">
+                    <table class="result">
+                      <thead><tr>@for (c of resultColumns(); track c) { <th>{{ c }}</th> }</tr></thead>
+                      <tbody>
+                        @for (row of r.data; track $index) {
+                          <tr>@for (c of resultColumns(); track c) { <td [class.num]="isNum(row[c])">{{ cell(row[c]) }}</td> }</tr>
+                        } @empty {
+                          <tr><td [attr.colspan]="1" class="muted">Không có dòng nào.</td></tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                } @else {
+                  <pre class="out">{{ json(r) }}</pre>
+                }
               }
             </div>
-          }
-        </div>
-        <div class="field" style="margin-top: 12px">
-          <label>Cột cần giải mã</label>
-          <nz-select nzMode="tags" nzAllowClear style="width: 100%" nzPlaceHolder="Gõ tên cột (theo tên trong SELECT, vd: amount) rồi Enter"
-            [ngModel]="decryptColumns()" (ngModelChange)="decryptColumns.set($event ?? [])" name="decryptColumns">
-            @for (c of columnSuggestions(); track c) {
-              <nz-option [nzValue]="c" [nzLabel]="c" />
-            }
-          </nz-select>
-          <div class="hint">Giá trị mã hóa dạng <code>enc:v1:...</code> ở các cột này được giải mã trước khi trả JSON (số tiền trả về là số). Cột không khai báo giữ nguyên bản mã hóa.</div>
-        </div>
-        <div class="field">
-          <label for="b-sql">SQL dữ liệu</label>
-          <textarea nz-input class="sql" id="b-sql" spellcheck="false" placeholder="SELECT id, code, status FROM logistics.shipment WHERE status = :status ORDER BY created_at DESC" [ngModel]="sqlData()" (ngModelChange)="sqlData.set($event)"></textarea>
-        </div>
-        <div class="field" style="margin-top: 12px">
-          <label for="b-count">SQL count (không bắt buộc)</label>
-          <textarea nz-input class="count" id="b-count" spellcheck="false" placeholder="Để trống để tự đếm: SELECT count(*) FROM (SQL dữ liệu). Hoặc viết riêng: SELECT count(*) FROM logistics.shipment WHERE status = :status" [ngModel]="sqlCount()" (ngModelChange)="sqlCount.set($event)"></textarea>
-          <div class="hint">Câu count dùng chung tham số với SQL dữ liệu và phải trả đúng một số.</div>
-        </div>
+          </nz-tab>
 
-        @if (paramNames().length > 0) {
-          <div class="section-title">Giá trị tham số để chạy thử</div>
-          <div class="params">
-            @for (p of paramNames(); track p) {
-              <div>
-                <label class="mono" [attr.for]="'tp-' + p">{{ p }}</label>
-                <input nz-input [id]="'tp-' + p" [ngModel]="sample()[p] ?? ''" (ngModelChange)="setSample(p, $event)" />
-              </div>
-            }
-          </div>
-        }
-
-        <div class="actions">
-          <button nz-button [disabled]="busy() || !sqlOk()" (click)="test()">Chạy thử</button>
-          <button nz-button nzType="primary" [disabled]="busy() || !canSave()" (click)="save()">{{ isNew() ? 'Tạo API' : 'Lưu thay đổi' }}</button>
-          <button nz-button (click)="editing.set(false)">Đóng</button>
-        </div>
-        @if (!sqlOk() && sqlData().trim() !== '') {
-          <div class="hint" style="color: #cf1322">SQL phải bắt đầu bằng SELECT hoặc WITH và chỉ có một câu lệnh.</div>
-        }
-        @if (testError(); as err) {
-          <div class="hint" style="color: #cf1322">{{ err }}</div>
-        }
-
-        @if (result(); as r) {
-          <div class="section-title">Kết quả chạy thử (10 dòng đầu, tổng {{ r.total }} dòng)</div>
-          @if (r.stillEncrypted?.length) {
-            <div class="hint" style="color: #cf1322">Cột còn mã hóa, chưa khai báo giải mã: {{ r.stillEncrypted!.join(', ') }}.</div>
-          }
-          <pre class="out">{{ json(r) }}</pre>
-        }
-
-        @if (guide(); as g) {
-          <div class="section-title">Cách gọi bằng Postman</div>
-          <div class="hint">Lưu API trước, sau đó dùng khóa của một client ở tab "Client và khóa". Client và API phải đang bật.</div>
-          <ol class="hint" style="line-height: 1.8">
-            <li>Postman: tạo request, chọn phương thức <b>POST</b>, dán URL bên dưới (UUID là khóa của API này).</li>
-            <li>Tab <b>Headers</b>: thêm <code>x-api-key</code> = khóa client. (Hoặc tab Authorization, chọn Basic Auth: Username = mã client, Password = khóa.)</li>
-            <li>Tab <b>Body</b>: chọn raw, JSON, dán body bên dưới rồi sửa điều kiện trong <code>params</code>. <code>size</code> tối đa 1000.</li>
-            <li>Bấm <b>Send</b>.</li>
-          </ol>
-          <div class="field">
-            <label>URL</label>
-            <pre class="out mono">{{ g.url }}</pre>
-            <button nz-button nzSize="small" (click)="copy(g.url)">Sao chép URL</button>
-          </div>
-          <div class="field" style="margin-top: 12px">
-            <label>Body (JSON)</label>
-            <pre class="out mono">{{ g.body }}</pre>
-            <button nz-button nzSize="small" (click)="copy(g.body)">Sao chép body</button>
-          </div>
-          <div class="field" style="margin-top: 12px">
-            <label>curl tương đương</label>
-            <pre class="out mono">{{ g.curl }}</pre>
-            <button nz-button nzSize="small" (click)="copy(g.curl)">Sao chép curl</button>
-          </div>
-          <div class="field" style="margin-top: 12px">
-            <label>Cấu trúc JSON trả về</label>
-            <pre class="out mono">{{ g.sampleBody }}</pre>
-          </div>
-        }
+          <nz-tab [nzDisabled]="!guide()" nzTitle="3. Cách gọi (Postman)">
+            <div class="pane">
+              @if (guide(); as g) {
+                <div class="hint">Client và API phải đang bật. Khóa client lấy ở tab "Client và khóa".</div>
+                <div class="steps">
+                  <div><b>1</b> Tạo request <b>POST</b>, dán URL bên dưới (UUID là khóa của API này).</div>
+                  <div><b>2</b> Headers: <code>x-api-key</code> = khóa client (hoặc Basic Auth: tên người dùng = mã client, mật khẩu = khóa).</div>
+                  <div><b>3</b> Body: chọn raw, JSON, dán body bên dưới rồi sửa <code>params</code>. <code>size</code> tối đa 1000.</div>
+                </div>
+                <div class="copy-block">
+                  <div class="copy-head"><span>URL</span><button nz-button nzSize="small" (click)="copy(g.url)">Sao chép</button></div>
+                  <pre class="out mono">{{ g.url }}</pre>
+                </div>
+                <div class="copy-block">
+                  <div class="copy-head"><span>Body (JSON)</span><button nz-button nzSize="small" (click)="copy(g.body)">Sao chép</button></div>
+                  <pre class="out mono">{{ g.body }}</pre>
+                </div>
+                <div class="copy-block">
+                  <div class="copy-head"><span>curl tương đương</span><button nz-button nzSize="small" (click)="copy(g.curl)">Sao chép</button></div>
+                  <pre class="out mono">{{ g.curl }}</pre>
+                </div>
+                <div class="copy-block">
+                  <div class="copy-head"><span>Cấu trúc JSON trả về</span></div>
+                  <pre class="out mono">{{ g.sampleBody }}</pre>
+                </div>
+              }
+            </div>
+          </nz-tab>
+        </nz-tabs>
       </ng-container>
+
+      <ng-template #footerTpl>
+        <div class="m-footer">
+          <span class="muted">{{ canSave() ? 'Sẵn sàng lưu.' : 'Cần mã API hợp lệ và SQL SELECT/WITH.' }}</span>
+          <div class="actions">
+            <button nz-button [disabled]="busy() || !sqlOk() || sqlData().trim() === ''" (click)="tab.set(1); test()">Chạy thử</button>
+            <button nz-button nzType="primary" [disabled]="busy() || !canSave()" (click)="save()">{{ savedId() ? 'Lưu thay đổi' : 'Tạo API' }}</button>
+            <button nz-button (click)="editing.set(false)">Đóng</button>
+          </div>
+        </div>
+      </ng-template>
     </nz-modal>
   `,
 })
@@ -239,6 +335,9 @@ export class ApiBuilderComponent {
   readonly paramNames = computed(() => sqlParamNames(this.sqlData(), this.sqlCount()));
   readonly sqlOk = computed(() => isSelectSql(this.sqlData()) && (this.sqlCount().trim() === '' || isSelectSql(this.sqlCount())));
   readonly canSave = computed(() => this.sqlOk() && isValidApiCode(this.code()) && this.sqlData().trim() !== '');
+  readonly tab = signal(0);
+  readonly view = signal<'table' | 'json'>('table');
+  readonly resultColumns = computed(() => Object.keys(this.result()?.data[0] ?? {}));
   readonly decryptColumns = signal<string[]>([]);
   /** UUID của cấu hình đã lưu: có thì mới có đường dẫn để gọi. */
   readonly savedId = signal<string | null>(null);
@@ -275,6 +374,15 @@ export class ApiBuilderComponent {
     this.sqlData.set(cur + sep + name);
   }
 
+  isNum(v: unknown): boolean {
+    return typeof v === 'number';
+  }
+
+  cell(v: unknown): string {
+    if (v === null || v === undefined) return 'null';
+    return typeof v === 'object' ? JSON.stringify(v) : String(v);
+  }
+
   json(value: unknown): string {
     return JSON.stringify(value, null, 2);
   }
@@ -294,6 +402,7 @@ export class ApiBuilderComponent {
     this.savedId.set(null);
     this.sample.set({});
     this.reset();
+    this.tab.set(0);
     this.editing.set(true);
   }
 
@@ -308,6 +417,7 @@ export class ApiBuilderComponent {
     this.savedId.set(e.id);
     this.sample.set({});
     this.reset();
+    this.tab.set(0);
     this.editing.set(true);
   }
 

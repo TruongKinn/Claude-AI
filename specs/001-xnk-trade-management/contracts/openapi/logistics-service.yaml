@@ -375,6 +375,22 @@ paths:
                 type: array
                 items: { $ref: '#/components/schemas/StatusHistoryEntry' }
 
+  /shipments/{id}/document-check:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [shipments]
+      operationId: checkShipmentDocuments
+      summary: Kiểm tra bộ chứng từ của lô hàng (thiếu, chưa duyệt, lệch số vận đơn)
+      x-required-permission: shipment:read
+      x-scope: [BRANCH, PARTNER]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShipmentDocumentCheck' }
+
   /warehouses:
     get:
       tags: [warehouses]
@@ -742,6 +758,31 @@ components:
         actorId: { type: string, format: uuid }
         reason: { type: string, nullable: true }
         at: { type: string, format: date-time }
+    ShipmentDocumentCheck:
+      type: object
+      required: [ready, items, issues]
+      properties:
+        ready: { type: boolean, description: 'true khi mọi chứng từ bắt buộc đã duyệt và không có lỗi chặn' }
+        items:
+          type: array
+          items:
+            type: object
+            required: [type, required, state]
+            properties:
+              type: { $ref: '#/components/schemas/DocumentType' }
+              required: { type: boolean }
+              state: { type: string, enum: [MISSING, REJECTED, DRAFT, SUBMITTED, APPROVED] }
+              documentNo: { type: string, nullable: true }
+        issues:
+          type: array
+          items:
+            type: object
+            required: [severity, code, type, message]
+            properties:
+              severity: { type: string, enum: [BLOCKER, WARNING] }
+              code: { type: string }
+              type: { $ref: '#/components/schemas/DocumentType' }
+              message: { type: string }
     ShipmentWrite:
       type: object
       required: [orderId, mode]

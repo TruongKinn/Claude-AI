@@ -69,6 +69,69 @@ public class KeycloakAdminClient {
                 : Optional.of(String.valueOf(found.get(0).get("id")));
     }
 
+    /** Alias của luồng trình duyệt đang gắn với realm (realm nội bộ và đối tác dùng luồng khác nhau). */
+    public String getBrowserFlowAlias(String realm) {
+        String token = adminToken();
+        Map<String, Object> rep = rest.get()
+                .uri("/admin/realms/{realm}", realm)
+                .headers(h -> h.setBearerAuth(token))
+                .retrieve()
+                .body(MAP);
+        Object flow = rep == null ? null : rep.get("browserFlow");
+        if (flow == null) {
+            throw new IllegalStateException("Realm " + realm + " không có luồng trình duyệt");
+        }
+        return flow.toString();
+    }
+
+    /** Các bước (execution) của một luồng xác thực, theo thứ tự hiển thị. */
+    public List<Map<String, Object>> getFlowExecutions(String realm, String flowAlias) {
+        String token = adminToken();
+        List<Map<String, Object>> executions = rest.get()
+                .uri("/admin/realms/{realm}/authentication/flows/{flow}/executions", realm, flowAlias)
+                .headers(h -> h.setBearerAuth(token))
+                .retrieve()
+                .body(MAP_LIST);
+        return executions == null ? List.of() : executions;
+    }
+
+    /** Cập nhật một bước của luồng (dùng {@code requirement}: REQUIRED, ALTERNATIVE, DISABLED, ...). */
+    public void updateFlowExecution(String realm, String flowAlias, Map<String, Object> execution) {
+        String token = adminToken();
+        rest.put()
+                .uri("/admin/realms/{realm}/authentication/flows/{flow}/executions", realm, flowAlias)
+                .headers(h -> h.setBearerAuth(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(execution)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
+    /** Required action theo alias (ví dụ CONFIGURE_TOTP). */
+    public Map<String, Object> getRequiredAction(String realm, String alias) {
+        String token = adminToken();
+        Map<String, Object> action = rest.get()
+                .uri("/admin/realms/{realm}/authentication/required-actions/{alias}", realm, alias)
+                .headers(h -> h.setBearerAuth(token))
+                .retrieve()
+                .body(MAP);
+        if (action == null) {
+            throw new IllegalStateException("Keycloak không trả required action " + alias + " của realm " + realm);
+        }
+        return action;
+    }
+
+    public void updateRequiredAction(String realm, String alias, Map<String, Object> representation) {
+        String token = adminToken();
+        rest.put()
+                .uri("/admin/realms/{realm}/authentication/required-actions/{alias}", realm, alias)
+                .headers(h -> h.setBearerAuth(token))
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(representation)
+                .retrieve()
+                .toBodilessEntity();
+    }
+
     private String createUser(String token, String realm, String username, String email, String fullName,
             String password) {
         Map<String, Object> body = new LinkedHashMap<>();

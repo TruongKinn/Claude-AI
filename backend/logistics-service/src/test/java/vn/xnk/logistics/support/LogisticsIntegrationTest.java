@@ -33,7 +33,8 @@ import vn.xnk.logistics.LogisticsServiceApplication;
         "xnk.outbox.relay.enabled=false",
         "xnk.access-context.listener.enabled=false",
         "xnk.rate-limit.enabled=false",
-        "xnk.malware-scan.scheduler-enabled=false",
+        "xnk.jobs.scheduler-enabled=false",
+        "xnk.jobs.supervisor-enabled=false",
         "spring.kafka.listener.auto-startup=false"})
 @AutoConfigureMockMvc
 public abstract class LogisticsIntegrationTest {

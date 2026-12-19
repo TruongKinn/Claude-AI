@@ -65,9 +65,9 @@ xnk:
   security:
     master-base-url: http://localhost:${SERVER_PORT:8081}
     issuers:
-      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://auth.localhost:8080/realms/xnk-internal}
         jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
-      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://auth.localhost:8080/realms/xnk-partner}
         jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
   # Idempotency-Key bắt buộc cho các POST tạo mới (api-conventions mục 5).
   idempotency:

@@ -157,6 +157,17 @@ class FinanceAuthorizationMatrixIT extends FinanceIntegrationTest {
             case "listRevaluations" -> get(API + "/revaluations").header("Authorization", bearer);
             case "runRevaluation" -> post(API + "/revaluations").header("Authorization", bearer)
                     .header("Idempotency-Key", key);
+            case "listJobs" -> get(API + "/jobs").header("Authorization", bearer);
+            case "summary" -> get(API + "/jobs/ar-ap-revaluation/summary").header("Authorization", bearer);
+            case "listRuns" -> get(API + "/jobs/ar-ap-revaluation/runs").header("Authorization", bearer);
+            // Chạy ngay: nếu job đang chạy thì 409 (đúng với hợp đồng); test không đổi lịch thật.
+            case "runNow" -> post(API + "/jobs/ar-ap-revaluation/runs").header("Authorization", bearer);
+            case "schedule" -> get(API + "/jobs/ar-ap-revaluation/schedule").header("Authorization", bearer);
+            // Ghi đúng lịch mặc định của code nên không đổi gì; kiểm quyền là chính.
+            case "updateSchedule" -> json(put(API + "/jobs/ar-ap-revaluation/schedule"), bearer, key, Map.of(
+                    "cron", "0 0 1 * * *", "timeZone", "Asia/Ho_Chi_Minh", "enabled", true));
+            case "scheduleHistory" -> get(API + "/jobs/ar-ap-revaluation/schedule/history")
+                    .header("Authorization", bearer);
             default -> throw new IllegalStateException("Chưa dựng yêu cầu cho thao tác " + op.operationId());
         };
     }

@@ -1,0 +1,39 @@
+package vn.xnk.logistics.scan;
+
+import java.time.Duration;
+import java.util.concurrent.atomic.AtomicReference;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import vn.xnk.common.batch.BatchSupport;
+import vn.xnk.common.jobs.JobOutcome;
+import vn.xnk.common.jobs.JobSpec;
+
+/**
+ * Khai báo job quét mã độc cho lịch có thể sửa và màn hình cấu hình job. Job chạy mỗi vài giây nên
+ * {@code recordIdle = false}: chỉ lần có tệp được xử lý mới vào lịch sử. Khóa ShedLock được giữ quanh logic quét
+ * (trước đây nằm trên @Scheduled), nên một instance quét tại một thời điểm; lần không giành được khóa trả SKIPPED
+ * và không ghi lịch sử. Không cho "Chạy ngay".
+ */
+@Configuration(proxyBeanMethods = false)
+public class LogisticsJobSpecs {
+
+    public static final String SCAN_JOB = "malware-scan-pending";
+    public static final String SCAN_LOCK = "logistics-scan-pending";
+    public static final String SERVICE = "logistics-service";
+    /** Lịch mặc định: mỗi 5 giây (thay cho fixedDelay PT5S trước đây). */
+    static final String SCAN_CRON = "*/5 * * * * *";
+    static final String SCAN_TIME_ZONE = "Asia/Ho_Chi_Minh";
+    static final Duration SCAN_LOCK_AT_MOST = Duration.ofMinutes(5);
+
+    @Bean
+    JobSpec malwareScanSpec(ScanService scanService, BatchSupport batch) {
+        return new JobSpec(SCAN_JOB, "Quét mã độc chứng từ", SERVICE, SCAN_CRON, SCAN_TIME_ZONE, SCAN_LOCK, false,
+                false, () -> {
+                    AtomicReference<JobOutcome> outcome = new AtomicReference<>();
+                    boolean ran = batch.runExclusively(SCAN_LOCK, SCAN_LOCK_AT_MOST, () ->
+                            // scanPending trả số tệp đã xử lý trong lượt; lỗi từng tệp được ghi log và tệp giữ PENDING.
+                            outcome.set(JobOutcome.completed(scanService.scanPending(), null, null)));
+                    return ran ? outcome.get() : JobOutcome.skipped("Một instance khác đang quét tệp");
+                });
+    }
+}

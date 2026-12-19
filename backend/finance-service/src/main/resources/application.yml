@@ -59,9 +59,9 @@ xnk:
   security:
     master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
     issuers:
-      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://auth.localhost:8080/realms/xnk-internal}
         jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
-      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://auth.localhost:8080/realms/xnk-partner}
         jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
 
   # R7: AccessContextProperties (bản tươi và bản cũ dùng khi master không trả lời).
@@ -73,19 +73,24 @@ xnk:
   idempotency:
     required-paths: /api/finance/v1/exchange-rates,/api/finance/v1/exchange-rates/imports,/api/finance/v1/payments,/api/finance/v1/reconciliation-files,/api/finance/v1/revaluations
 
+  # Job định kỳ (xnk-common): lịch đọc từ job_schedule; giám sát run treo; cảnh báo thất bại liên tiếp qua outbox.
+  jobs:
+    scheduler-enabled: ${FINANCE_JOBS_SCHEDULER_ENABLED:true}
+    supervisor-enabled: true
+    max-run-duration: PT2H
+    failure-alert-threshold: ${JOB_FAILURE_ALERT_THRESHOLD:3}
+    event-topic: xnk.finance.v1
+
   finance:
     # R13: tỷ giá. Nguồn tự động là giao diện cắm được; nhập tay và CSV không tự động. Khi nguồn lỗi, job mang sang
     # tỷ giá gần nhất và đánh dấu is_carried_over; khi quá hạn cập nhật thì cảnh báo (FR-019, FR-020).
     exchange-rate:
       base-currency: VND
-      tracked-currencies: ${RATE_TRACKED_CURRENCIES:USD}
+      tracked-currencies: ${RATE_TRACKED_CURRENCIES:USD,EUR,JPY}
       overdue-after-days: ${RATE_OVERDUE_AFTER_DAYS:2}
     # R14: ngày áp dụng thuế. CUSTOMS_CLEARANCE (mặc định, cần kế toán xác nhận) hoặc ORDER_DATE.
     tax:
       effective-date-basis: ${TAX_EFFECTIVE_DATE_BASIS:CUSTOMS_CLEARANCE}
-    # Job theo lịch (ShedLock, R21). Tắt trong test.
-    jobs:
-      scheduler-enabled: ${FINANCE_JOBS_SCHEDULER_ENABLED:true}
 
 management:
   endpoints:

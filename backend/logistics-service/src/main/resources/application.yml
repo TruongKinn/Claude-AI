@@ -67,9 +67,9 @@ xnk:
   security:
     master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
     issuers:
-      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://auth.localhost:8080/realms/xnk-internal}
         jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
-      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://auth.localhost:8080/realms/xnk-partner}
         jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
 
   # R7: AccessContextProperties (bản tươi và bản cũ dùng khi master không trả lời).
@@ -91,10 +91,16 @@ xnk:
       bucket-documents: ${MINIO_BUCKET_DOCUMENTS:xnk-documents}
       presigned-url-ttl: 60s
 
+  # Job định kỳ (xnk-common): quét mã độc chạy theo lịch có thể sửa (mặc định mỗi 5 giây).
+  jobs:
+    scheduler-enabled: ${LOGISTICS_JOBS_SCHEDULER_ENABLED:true}
+    supervisor-enabled: true
+    max-run-duration: PT2H
+    failure-alert-threshold: ${JOB_FAILURE_ALERT_THRESHOLD:3}
+    event-topic: xnk.logistics.v1
+
   # R19: ClamAV quét tệp trước khi cho phép nộp chứng từ (PENDING -> CLEAN hoặc INFECTED).
   malware-scan:
-    poll-interval: PT5S
-    scheduler-enabled: true
     clamav:
       host: ${CLAMAV_HOST:localhost}
       port: ${CLAMAV_PORT:3310}

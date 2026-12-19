@@ -10,6 +10,15 @@ import vn.xnk.common.audit.AuditPublisher;
 import vn.xnk.common.audit.AuditedAspect;
 import vn.xnk.common.batch.BatchSupport;
 import vn.xnk.common.batch.ShedLockConfig;
+import vn.xnk.common.jobs.DynamicJobScheduler;
+import vn.xnk.common.jobs.JobAdminService;
+import vn.xnk.common.jobs.JobProperties;
+import vn.xnk.common.jobs.JobRunService;
+import vn.xnk.common.jobs.JobRunStore;
+import vn.xnk.common.jobs.JobScheduleService;
+import vn.xnk.common.jobs.JobScheduleStore;
+import vn.xnk.common.jobs.JobSpecRegistry;
+import vn.xnk.common.jobs.JobSupervisor;
 import vn.xnk.common.idempotency.IdempotencyConfig;
 import vn.xnk.common.idempotency.IdempotencyKeyRepository;
 import vn.xnk.common.messaging.IdempotentEventHandler;
@@ -40,7 +49,7 @@ import vn.xnk.common.web.ProblemDetailsAdvice;
         "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration",
         "org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration"})
 @EnableScheduling
-@EnableConfigurationProperties({XnkSecurityProperties.class, AccessContextProperties.class})
+@EnableConfigurationProperties({XnkSecurityProperties.class, AccessContextProperties.class, JobProperties.class})
 @EnableJpaRepositories(basePackages = "vn.xnk.common")
 @EntityScan(basePackages = "vn.xnk.common")
 @Import({
@@ -66,6 +75,14 @@ import vn.xnk.common.web.ProblemDetailsAdvice;
         AuditedAspect.class,
         ShedLockConfig.class,
         BatchSupport.class,
+        JobRunStore.class,
+        JobRunService.class,
+        JobSpecRegistry.class,
+        JobScheduleStore.class,
+        DynamicJobScheduler.class,
+        JobScheduleService.class,
+        JobSupervisor.class,
+        JobAdminService.class,
         ObservabilityAutoConfig.class
 })
 public class XnkCommonAutoConfiguration {

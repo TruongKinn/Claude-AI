@@ -66,9 +66,9 @@ xnk:
   security:
     master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
     issuers:
-      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://localhost:8080/realms/xnk-internal}
+      - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://auth.localhost:8080/realms/xnk-internal}
         jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
-      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://localhost:8080/realms/xnk-partner}
+      - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://auth.localhost:8080/realms/xnk-partner}
         jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
   # R7: AccessContext lấy từ master-service, đệm trong Redis 3 phút; khi master lỗi dùng bản đệm
   # tối đa 10 phút tính từ lần lấy thành công gần nhất, sau đó từ chối (fail closed).

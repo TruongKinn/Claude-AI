@@ -179,6 +179,7 @@ function routeMatches(route: string, path: string): boolean {
               class="xnk-shell__link"
               [routerLink]="item.route"
               routerLinkActive="is-current"
+              [routerLinkActiveOptions]="{ exact: item.route === '/' }"
               #rla="routerLinkActive"
               [attr.aria-current]="rla.isActive ? 'page' : null"
               [attr.aria-label]="compact() ? t(item.label) : null"
@@ -211,6 +212,7 @@ function routeMatches(route: string, path: string): boolean {
                   role="menuitem"
                   [routerLink]="item.route"
                   routerLinkActive="is-current"
+                  [routerLinkActiveOptions]="{ exact: item.route === '/' }"
                   (click)="closeFlyout()"
                 >
                   <xnk-icon class="xnk-shell__link-icon" [name]="item.icon ?? 'doc'" />

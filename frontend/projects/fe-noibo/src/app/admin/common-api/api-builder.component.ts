@@ -11,7 +11,8 @@ import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { COMMON_API_ADMIN_API } from './common-api.api';
-import type { CommonApiEndpoint, CommonApiTable, CommonApiTestResult } from './common-api.logic';
+import type { CommonApiClient, CommonApiEndpoint, CommonApiTable, CommonApiTestResult } from './common-api.logic';
+import { showSecret } from './secret-dialog';
 import { commonApiErrorDetail, isSelectSql, isValidApiCode, postmanGuide, selectTemplate, sqlParamNames } from './common-api.logic';
 
 const STYLES = `
@@ -111,6 +112,7 @@ const STYLES = `
             <th>UUID (khóa gọi)</th>
             <th>Tham số</th>
             <th>Mô tả</th>
+            <th nzWidth="110px">Mã hóa</th>
             <th nzWidth="100px">Trạng thái</th>
             <th nzWidth="150px">Thao tác</th>
           </tr>
@@ -127,6 +129,7 @@ const STYLES = `
               </td>
               <td class="mono">{{ e.params.join(', ') || '—' }}</td>
               <td>{{ e.description }}</td>
+              <td class="mono">{{ e.encryptionClientCode ?? '—' }}</td>
               <td><span class="dot" [class.ok]="e.enabled"></span>{{ e.enabled ? 'Bật' : 'Tắt' }}</td>
               <td>
                 <div class="actions">
@@ -136,7 +139,7 @@ const STYLES = `
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6"><div class="empty"><b>Chưa có API động nào</b>Bấm "Thêm API", chọn bảng, viết SELECT rồi chạy thử.</div></td></tr>
+            <tr><td colspan="7"><div class="empty"><b>Chưa có API động nào</b>Bấm "Thêm API", chọn bảng, viết SELECT rồi chạy thử.</div></td></tr>
           }
         </tbody>
       </nz-table>
@@ -177,6 +180,34 @@ const STYLES = `
                 <div class="field">
                   <label for="b-rate">Giới hạn / phút</label>
                   <nz-input-number id="b-rate" style="width: 100%" [nzMin]="1" [nzMax]="10000" [nzPrecision]="0" [disabled]="!isNew() || !!savedId()" [ngModel]="rate()" (ngModelChange)="rate.set($event ?? 60)" />
+                </div>
+              </div>
+
+              <div class="box">
+                <div class="box-title">Bảo mật</div>
+                <div class="two" style="margin-top: 0">
+                  <div class="field">
+                    <label>Khóa truy cập của API này</label>
+                    @if (savedId()) {
+                      <div class="actions">
+                        <button nz-button nzSize="small" (click)="viewAccessKey()">Xem khóa</button>
+                        <button nz-button nzSize="small" (click)="rotateAccessKey()">Tạo lại khóa</button>
+                      </div>
+                    } @else {
+                      <div class="hint" style="margin-top: 0">Khóa tự sinh khi bạn bấm "Tạo API", xem lại được ở đây và ở tab Cách gọi.</div>
+                    }
+                    <div class="hint">Gửi kèm header <code>x-api-key</code>, hoặc Basic Auth với mật khẩu là khóa (tên người dùng tùy ý).</div>
+                  </div>
+                  <div class="field">
+                    <label>Mã hóa phản hồi <span class="opt">(không bắt buộc)</span></label>
+                    <nz-select nzAllowClear style="width: 100%" nzPlaceHolder="Không mã hóa, trả JSON bản rõ"
+                      [ngModel]="encryptionClientId()" (ngModelChange)="encryptionClientId.set($event ?? null)" name="encClient">
+                      @for (c of encryptionClients(); track c.id) {
+                        <nz-option [nzValue]="c.id" [nzLabel]="c.code + ' · ' + c.name" />
+                      }
+                    </nz-select>
+                    <div class="hint">Chọn một khóa ở tab "Khóa mã hóa": phản hồi được mã hóa AES-256-GCM, đối tác phải dùng đúng khóa đó để giải mã.</div>
+                  </div>
                 </div>
               </div>
 
@@ -296,11 +327,18 @@ const STYLES = `
           <nz-tab [nzDisabled]="!guide()" nzTitle="3. Cách gọi (Postman)">
             <div class="pane">
               @if (guide(); as g) {
-                <div class="hint">Client và API phải đang bật. Khóa client lấy ở tab "Client và khóa".</div>
+                <div class="hint">API phải đang bật. Khóa truy cập là khóa riêng của API này.</div>
                 <div class="steps">
                   <div><b>1</b> Tạo request <b>POST</b>, dán URL bên dưới (UUID là khóa của API này).</div>
-                  <div><b>2</b> Headers: <code>x-api-key</code> = khóa client (hoặc Basic Auth: tên người dùng = mã client, mật khẩu = khóa).</div>
+                  <div><b>2</b> Headers: <code>x-api-key</code> = khóa truy cập bên dưới (hoặc Basic Auth: tên người dùng tùy ý, mật khẩu = khóa).</div>
                   <div><b>3</b> Body: chọn raw, JSON, dán body bên dưới rồi sửa <code>params</code>. <code>size</code> tối đa 1000.</div>
+                  @if (encryptionClientId()) {
+                    <div><b>4</b> Phản hồi được mã hóa: giải mã trường <code>payload</code> bằng khóa mã hóa (xem ở tab "Khóa mã hóa").</div>
+                  }
+                </div>
+                <div class="copy-block">
+                  <div class="copy-head"><span>Khóa truy cập (x-api-key)</span>@if (accessKey()) { <button nz-button nzSize="small" (click)="copy(accessKey()!)">Sao chép</button> }</div>
+                  <pre class="out mono">{{ accessKey() ?? 'API chưa có khóa: bấm "Tạo lại khóa" ở tab Cấu hình.' }}</pre>
                 </div>
                 <div class="copy-block">
                   <div class="copy-head"><span>URL</span><button nz-button nzSize="small" (click)="copy(g.url)">Sao chép</button></div>
@@ -318,6 +356,16 @@ const STYLES = `
                   <div class="copy-head"><span>Cấu trúc JSON trả về</span></div>
                   <pre class="out mono">{{ g.sampleBody }}</pre>
                 </div>
+                @if (g.decryptNode; as node) {
+                  <div class="copy-block">
+                    <div class="copy-head"><span>Giải mã phản hồi (Node.js)</span><button nz-button nzSize="small" (click)="copy(node)">Sao chép</button></div>
+                    <pre class="out mono">{{ node }}</pre>
+                  </div>
+                  <div class="copy-block">
+                    <div class="copy-head"><span>Giải mã phản hồi (Python)</span><button nz-button nzSize="small" (click)="copy(g.decryptPython!)">Sao chép</button></div>
+                    <pre class="out mono">{{ g.decryptPython }}</pre>
+                  </div>
+                }
               }
             </div>
           </nz-tab>
@@ -339,6 +387,8 @@ const STYLES = `
 })
 export class ApiBuilderComponent {
   readonly endpoints = input.required<readonly CommonApiEndpoint[]>();
+  /** Danh sách client (khóa mã hóa) để chọn mã hóa phản hồi. */
+  readonly clients = input<readonly CommonApiClient[]>([]);
   readonly changed = output<void>();
 
   private readonly api = inject(COMMON_API_ADMIN_API);
@@ -379,9 +429,14 @@ export class ApiBuilderComponent {
     for (const k of Object.keys(this.result()?.data[0] ?? {})) names.add(k);
     return [...names];
   });
+  readonly encryptionClientId = signal<string | null>(null);
+  readonly accessKey = signal<string | null>(null);
+  readonly encryptionClients = computed(() => this.clients().filter((c) => c.hasKey));
   readonly guide = computed(() => {
     const id = this.savedId();
-    return id ? postmanGuide(window.location.origin, id, this.paramNames(), this.sample()) : null;
+    return id
+      ? postmanGuide(window.location.origin, id, this.paramNames(), this.sample(), this.accessKey(), this.encryptionClientId() !== null)
+      : null;
   });
 
   constructor() {
@@ -430,6 +485,8 @@ export class ApiBuilderComponent {
     this.sqlData.set('');
     this.sqlCount.set('');
     this.decryptColumns.set([]);
+    this.encryptionClientId.set(null);
+    this.accessKey.set(null);
     this.savedId.set(null);
     this.sample.set({});
     this.reset();
@@ -445,7 +502,10 @@ export class ApiBuilderComponent {
     this.sqlData.set(e.sqlData ?? '');
     this.sqlCount.set(e.sqlCount ?? '');
     this.decryptColumns.set([...e.decryptColumns]);
+    this.encryptionClientId.set(e.encryptionClientId);
+    this.accessKey.set(null);
     this.savedId.set(e.id);
+    this.loadAccessKey(e.code);
     this.sample.set({});
     this.reset();
     this.tab.set(0);
@@ -470,11 +530,13 @@ export class ApiBuilderComponent {
       sqlCount: this.sqlCount(),
       rateLimitPerMinute: this.rate(),
       decryptColumns: this.decryptColumns(),
+      encryptionClientId: this.encryptionClientId(),
     };
     this.run(
       this.isNew() ? this.api.createEndpoint(def) : this.api.saveEndpoint(def),
       (saved) => {
         this.savedId.set(saved.id);
+        this.loadAccessKey(saved.code);
         this.message.success(`Đã lưu API "${def.code}".`);
         this.isNew.set(false);
         this.changed.emit();
@@ -482,6 +544,38 @@ export class ApiBuilderComponent {
       (msg) => this.message.error(msg),
       'Không lưu được API.',
     );
+  }
+
+  private loadAccessKey(code: string): void {
+    this.api
+      .endpointAccessKey(code)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: (r) => this.accessKey.set(r.accessKey), error: () => this.accessKey.set(null) });
+  }
+
+  viewAccessKey(): void {
+    showSecret(this.modal, this.message, `Khóa truy cập của API "${this.code()}"`, this.accessKey(),
+      'API này chưa có khóa truy cập. Bấm "Tạo lại khóa" để sinh khóa.');
+  }
+
+  rotateAccessKey(): void {
+    this.modal.confirm({
+      nzTitle: `Tạo lại khóa truy cập của "${this.code()}"?`,
+      nzContent: 'Khóa cũ hết hiệu lực ngay. Đối tác phải dùng khóa mới trước khi gọi tiếp.',
+      nzOkText: 'Tạo lại',
+      nzCancelText: 'Hủy',
+      nzOnOk: () =>
+        this.run(
+          this.api.rotateAccessKey(this.code()),
+          (r) => {
+            this.accessKey.set(r.accessKey);
+            this.message.success('Đã tạo khóa truy cập mới.');
+            this.changed.emit();
+          },
+          (msg) => this.message.error(msg),
+          'Không tạo được khóa.',
+        ),
+    });
   }
 
   remove(e: CommonApiEndpoint): void {

@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type { Observable } from 'rxjs';
@@ -15,6 +15,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { TopbarComponent } from 'shared-ui';
 import { ApiBuilderComponent } from './api-builder.component';
+import { showSecret } from './secret-dialog';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { COMMON_API_ADMIN_API, HttpCommonApiAdminApi } from './common-api.api';
 import type { CommonApiAdminApi } from './common-api.api';
@@ -49,7 +50,21 @@ const COMMON_API_STYLES = `
   .panel-note { color: var(--xnk-text-muted); font-size: var(--xnk-text-sm); margin: 2px 0 0; }
   .form-row { display: grid; grid-template-columns: minmax(180px, 240px) minmax(200px, 1fr) auto; gap: 8px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--xnk-rule); background: var(--xnk-mist); }
   .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--xnk-rule); background: var(--xnk-mist); }
-  .filters > * { min-width: 170px; }
+  .filters > nz-select { width: 200px; }
+  .filters > input { width: 220px; }
+  .filters .spacer { flex: 1; min-width: 0; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .time small { display: block; color: var(--xnk-text-muted); font-size: 12px; }
+  .http { display: inline-block; min-width: 40px; padding: 0 8px; border-radius: 10px; text-align: center; font: 600 12px/20px ui-monospace, Consolas, monospace; background: var(--xnk-status-approved-bg); color: var(--xnk-status-approved-fg); }
+  .http.bad { background: #fdecea; color: var(--xnk-badge); }
+  .http.warn { background: var(--xnk-status-pending-bg); color: var(--xnk-status-pending-fg); }
+  .result { white-space: nowrap; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--xnk-space-4); margin-bottom: var(--xnk-space-4); }
+  .stat { background: var(--xnk-paper); border: 1px solid var(--xnk-rule); border-radius: var(--xnk-radius); padding: 12px 16px; }
+  .stat span { display: block; color: var(--xnk-text-muted); font-size: var(--xnk-text-sm); }
+  .stat b { display: block; margin-top: 2px; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .stat b.bad { color: var(--xnk-badge); }
   .actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
   .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; background: var(--xnk-status-cancelled-fg); }
   .dot.ok { background: var(--xnk-status-approved-fg); }
@@ -107,7 +122,7 @@ const COMMON_API_STYLES = `
 
     <div class="head">
       <h1 class="page-title">API common</h1>
-      <p class="sub">Đối tác gọi API động bằng POST tới <code class="mono">/api/common/v1/&#123;uuid&#125;</code>, xác thực bằng x-api-key hoặc Basic (tên người dùng là mã client, mật khẩu là khóa). Mỗi lần gọi đều được ghi nhật ký.</p>
+      <p class="sub">Mỗi API có UUID và khóa truy cập riêng: đối tác gọi POST tới <code class="mono">/api/common/v1/&#123;uuid&#125;</code> kèm x-api-key hoặc Basic (mật khẩu là khóa của API). "Khóa mã hóa" là tùy chọn: API nào chọn khóa thì phản hồi được mã hóa và đối tác phải dùng đúng khóa đó để giải mã. Mỗi lần gọi đều được ghi nhật ký.</p>
     </div>
 
     @if (loadError(); as e) {
@@ -117,27 +132,27 @@ const COMMON_API_STYLES = `
     @if (lastKey(); as k) {
       <section class="keybox" role="alert">
         <div class="keybox-top">
-          <span class="keybox-title">Khóa mới của {{ k.client.code }}</span>
+          <span class="keybox-title">Khóa mã hóa của {{ k.client.code }}</span>
           <span class="actions">
-            <button type="button" class="ghost" (click)="copy(k.apiKey)">Sao chép khóa</button>
+            <button type="button" class="ghost" (click)="copy(k.key)">Sao chép khóa</button>
             <button type="button" class="ghost" (click)="lastKey.set(null)">Đã lưu, ẩn đi</button>
           </span>
         </div>
-        <code>{{ k.apiKey }}</code>
-        <p class="keybox-note">Gửi khóa này cho đối tác ngay. Khóa không hiện lại sau khi rời trang.</p>
+        <code>{{ k.key }}</code>
+        <p class="keybox-note">Gửi khóa này cho đối tác để giải mã phản hồi. Bạn có thể xem lại bất cứ lúc nào bằng nút "Xem khóa".</p>
       </section>
     }
 
     <nz-tabs [nzSelectedIndex]="tabIndex()" (nzSelectedIndexChange)="tabIndex.set($event)">
       <nz-tab [nzTitle]="tClients">
-        <ng-template #tClients>Client và khóa <span class="count">{{ clients().length }}</span></ng-template>
+        <ng-template #tClients>Khóa mã hóa <span class="count">{{ clients().length }}</span></ng-template>
         <div class="panel">
           <div class="form-row">
-            <input nz-input name="newCode" maxlength="64" placeholder="Mã client, vd: doi-tac-abc" [ngModel]="newCode()" (ngModelChange)="newCode.set($event)" />
-            <input nz-input name="newName" maxlength="255" placeholder="Tên đối tác" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
-            <button nz-button nzType="primary" [disabled]="busy() || !canCreate()" (click)="createClient()">Tạo client</button>
+            <input nz-input name="newCode" maxlength="64" placeholder="Mã khóa, vd: doi-tac-abc" [ngModel]="newCode()" (ngModelChange)="newCode.set($event)" />
+            <input nz-input name="newName" maxlength="255" placeholder="Tên đối tác / mô tả" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
+            <button nz-button nzType="primary" [disabled]="busy() || !canCreate()" (click)="createClient()">Tạo khóa mã hóa</button>
           </div>
-          <p class="panel-note" style="padding: 8px 16px 0">Mã client gồm chữ thường, số và dấu gạch ngang, từ 3 đến 64 ký tự.</p>
+          <p class="panel-note" style="padding: 8px 16px 0">Mã gồm chữ thường, số và dấu gạch ngang, từ 3 đến 64 ký tự. Khóa là 32 byte ngẫu nhiên (AES-256-GCM), chọn khóa trong cấu hình từng API nếu muốn mã hóa phản hồi.</p>
           <nz-table [nzData]="clients()" [nzShowPagination]="false" nzSize="middle">
             <thead>
               <tr>
@@ -145,7 +160,7 @@ const COMMON_API_STYLES = `
                 <th>Tên</th>
                 <th>Trạng thái</th>
                 <th>Khóa xoay lần cuối</th>
-                <th nzWidth="190px">Thao tác</th>
+                <th nzWidth="260px">Thao tác</th>
               </tr>
             </thead>
             <tbody>
@@ -158,12 +173,13 @@ const COMMON_API_STYLES = `
                   <td>
                     <div class="actions">
                       <button nz-button nzSize="small" [disabled]="busy()" (click)="toggleClient(c)">{{ c.enabled ? 'Tắt' : 'Bật' }}</button>
-                      <button nz-button nzSize="small" [disabled]="busy()" (click)="requestRotate(c)">Xoay khóa</button>
+                      <button nz-button nzSize="small" [disabled]="busy()" (click)="viewClientKey(c)">Xem khóa</button>
+                      <button nz-button nzSize="small" [disabled]="busy()" (click)="requestRotate(c)">{{ c.hasKey ? 'Xoay khóa' : 'Tạo khóa' }}</button>
                     </div>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="5"><div class="empty"><b>Chưa có client nào</b>Nhập mã và tên đối tác ở trên rồi bấm "Tạo client" để cấp khóa.</div></td></tr>
+                <tr><td colspan="5"><div class="empty"><b>Chưa có khóa mã hóa nào</b>Không bắt buộc. Nhập mã và tên ở trên rồi bấm "Tạo khóa mã hóa" nếu muốn mã hóa phản hồi của một API.</div></td></tr>
               }
             </tbody>
           </nz-table>
@@ -171,7 +187,7 @@ const COMMON_API_STYLES = `
       </nz-tab>
 
       <nz-tab nzTitle="Cấu hình API (SQL)">
-        <xnk-api-builder [endpoints]="endpoints()" (changed)="loadEndpoints()" />
+        <xnk-api-builder [endpoints]="endpoints()" [clients]="clients()" (changed)="loadEndpoints()" />
       </nz-tab>
 
       <nz-tab [nzTitle]="tApis">
@@ -180,7 +196,7 @@ const COMMON_API_STYLES = `
           <div class="panel-head">
             <div>
               <div class="panel-title">API đang mở ra ngoài</div>
-              <p class="panel-note">Chỉ API trong danh sách này mới gọi được. Giới hạn tính theo từng client và từng API, mỗi 60 giây.</p>
+              <p class="panel-note">Chỉ API trong danh sách này mới gọi được. Giới hạn tính theo từng API và từng địa chỉ IP gọi tới, mỗi 60 giây. Mỗi API có khóa truy cập riêng.</p>
             </div>
           </div>
           <nz-table [nzData]="endpoints()" [nzShowPagination]="false" nzSize="middle">
@@ -190,6 +206,7 @@ const COMMON_API_STYLES = `
                 <th>Đường dẫn</th>
                 <th>Mô tả</th>
                 <th nzWidth="90px">Bật</th>
+                <th nzWidth="190px">Khóa truy cập</th>
                 <th nzWidth="240px">Giới hạn / phút</th>
               </tr>
             </thead>
@@ -208,13 +225,19 @@ const COMMON_API_STYLES = `
                   <td><nz-switch [ngModel]="e.enabled" [nzDisabled]="busy()" (ngModelChange)="toggleEndpoint(e)" [attr.aria-label]="'Bật ' + e.code" /></td>
                   <td>
                     <div class="actions">
+                      <button nz-button nzSize="small" [disabled]="busy() || !e.hasAccessKey" (click)="viewAccessKey(e)">Xem khóa</button>
+                      <button nz-button nzSize="small" [disabled]="busy()" (click)="requestRotateAccessKey(e)">{{ e.hasAccessKey ? 'Tạo lại' : 'Cấp khóa' }}</button>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="actions">
                       <nz-input-number [ngModel]="rateDraft(e)" (ngModelChange)="setRateDraft(e.code, $event)" [nzMin]="1" [nzMax]="10000" [nzStep]="10" [nzPrecision]="0" name="rate-{{ e.code }}" />
                       <button nz-button nzSize="small" [disabled]="busy() || !rateChanged(e)" (click)="saveRate(e)">Lưu</button>
                     </div>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="5"><div class="empty"><b>Chưa có API nào</b>Tạo API ở tab "Cấu hình API (SQL)".</div></td></tr>
+                <tr><td colspan="6"><div class="empty"><b>Chưa có API nào</b>Tạo API ở tab "Cấu hình API (SQL)".</div></td></tr>
               }
             </tbody>
           </nz-table>
@@ -222,6 +245,11 @@ const COMMON_API_STYLES = `
       </nz-tab>
 
       <nz-tab nzTitle="Nhật ký">
+        <div class="stats">
+          <div class="stat"><span>Tổng số lần gọi</span><b>{{ totalCalls() }}</b></div>
+          <div class="stat"><span>Không thành công</span><b [class.bad]="totalFailed() > 0">{{ totalFailed() }}</b></div>
+          <div class="stat"><span>Tỷ lệ thành công</span><b>{{ successRate() }}</b></div>
+        </div>
         <div class="panel">
           <div class="panel-head">
             <div class="panel-title">Tổng hợp theo API</div>
@@ -230,19 +258,19 @@ const COMMON_API_STYLES = `
             <thead>
               <tr>
                 <th>API</th>
-                <th>Số lần gọi</th>
-                <th>Không thành công</th>
-                <th>Gọi gần nhất</th>
-                <th nzWidth="190px">Thao tác</th>
+                <th nzWidth="130px" class="num">Số lần gọi</th>
+                <th nzWidth="160px" class="num">Không thành công</th>
+                <th nzWidth="200px">Gọi gần nhất</th>
+                <th nzWidth="200px">Thao tác</th>
               </tr>
             </thead>
             <tbody>
               @for (s of summary(); track s.apiCode) {
                 <tr>
                   <td class="mono">{{ s.apiCode }}</td>
-                  <td>{{ s.total }}</td>
-                  <td [class.num-bad]="s.failed > 0">{{ s.failed }}</td>
-                  <td class="muted">{{ s.lastCalledAt ? (s.lastCalledAt | date: 'dd/MM/yyyy HH:mm:ss') : 'Chưa có lần gọi' }}</td>
+                  <td class="num">{{ s.total }}</td>
+                  <td class="num" [class.num-bad]="s.failed > 0">{{ s.failed }}</td>
+                  <td class="muted time">{{ s.lastCalledAt ? (s.lastCalledAt | date: 'dd/MM/yyyy HH:mm:ss') : 'Chưa có lần gọi' }}</td>
                   <td>
                     <div class="actions">
                       <button nz-button nzSize="small" (click)="filterApi(s.apiCode)">Xem</button>
@@ -275,24 +303,26 @@ const COMMON_API_STYLES = `
               }
             </nz-select>
             <button nz-button nzType="primary" [disabled]="busy()" (click)="loadLogs()">Tìm</button>
+            <span class="spacer"></span>
+            <span class="muted">{{ logs().length }} bản ghi gần nhất</span>
           </div>
-          <nz-table [nzData]="logs()" [nzShowPagination]="false" nzSize="small" [nzScroll]="{ x: '1000px' }">
+          <nz-table [nzData]="logs()" [nzShowPagination]="false" nzSize="small" [nzScroll]="{ x: '1100px' }">
             <thead>
               <tr>
-                <th nzWidth="160px">Thời điểm</th>
-                <th>API</th>
-                <th>Client</th>
+                <th nzWidth="170px">Thời điểm</th>
+                <th nzWidth="130px">API</th>
+                <th nzWidth="110px">Client</th>
                 <th>Yêu cầu</th>
-                <th>HTTP</th>
-                <th>Kết quả</th>
-                <th>ms</th>
-                <th>IP</th>
+                <th nzWidth="80px">HTTP</th>
+                <th nzWidth="190px">Kết quả</th>
+                <th nzWidth="80px" class="num">ms</th>
+                <th nzWidth="150px">IP</th>
               </tr>
             </thead>
             <tbody>
               @for (l of logs(); track l.id) {
                 <tr>
-                  <td class="muted">{{ l.occurredAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                  <td class="time">{{ l.occurredAt | date: 'dd/MM/yyyy' }}<small>{{ l.occurredAt | date: 'HH:mm:ss' }}</small></td>
                   <td class="mono col-api">{{ l.apiCode ?? '—' }}</td>
                   <td class="mono">{{ l.clientCode ?? '—' }}</td>
                   <td>
@@ -301,9 +331,9 @@ const COMMON_API_STYLES = `
                       <code class="mono" [title]="callLabel(l)">{{ l.path }}</code>
                     </span>
                   </td>
-                  <td [class.num-bad]="l.status >= 400">{{ l.status }}</td>
-                  <td><span class="dot" [class]="'dot ' + toneOf(l.outcome)"></span>{{ outcomeText(l.outcome) }}</td>
-                  <td class="muted">{{ l.durationMs }}</td>
+                  <td><span class="http" [class.bad]="l.status >= 500 || l.status === 401 || l.status === 403" [class.warn]="l.status >= 400 && l.status < 500 && l.status !== 401 && l.status !== 403">{{ l.status }}</span></td>
+                  <td class="result"><span class="dot" [class]="'dot ' + toneOf(l.outcome)"></span>{{ outcomeText(l.outcome) }}</td>
+                  <td class="num muted">{{ l.durationMs }}</td>
                   <td class="mono">{{ l.remoteIp ?? '—' }}</td>
                 </tr>
               } @empty {
@@ -334,6 +364,12 @@ export class CommonApiAdminPageComponent implements OnInit {
   readonly endpoints = signal<CommonApiEndpoint[]>([]);
   readonly summary = signal<CommonApiSummary[]>([]);
   readonly logs = signal<CommonApiLog[]>([]);
+  readonly totalCalls = computed(() => this.summary().reduce((n, s) => n + s.total, 0));
+  readonly totalFailed = computed(() => this.summary().reduce((n, s) => n + s.failed, 0));
+  readonly successRate = computed(() => {
+    const t = this.totalCalls();
+    return t === 0 ? '—' : `${Math.round(((t - this.totalFailed()) / t) * 100)}%`;
+  });
   readonly lastKey = signal<CreatedCommonApiClient | null>(null);
 
   readonly newCode = signal('');
@@ -345,6 +381,45 @@ export class CommonApiAdminPageComponent implements OnInit {
   private readonly rateDrafts = new Map<string, number>();
 
   readonly toneOf = (outcome: string): string => outcomeTone(outcome);
+
+  viewClientKey(client: CommonApiClient): void {
+    this.run(
+      this.api.clientKey(client.id),
+      (r) => showSecret(this.modal, this.message, `Khóa mã hóa của "${client.code}"`, r.key,
+        'Client này chưa có khóa mã hóa. Bấm "Tạo khóa" để sinh khóa.'),
+      'Không lấy được khóa.',
+    );
+  }
+
+  viewAccessKey(endpoint: CommonApiEndpoint): void {
+    this.run(
+      this.api.endpointAccessKey(endpoint.code),
+      (r) => showSecret(this.modal, this.message, `Khóa truy cập của API "${endpoint.code}"`, r.accessKey,
+        'API này chưa có khóa truy cập. Bấm "Cấp khóa" để sinh khóa.'),
+      'Không lấy được khóa.',
+    );
+  }
+
+  requestRotateAccessKey(endpoint: CommonApiEndpoint): void {
+    const create = !endpoint.hasAccessKey;
+    this.modal.confirm({
+      nzTitle: create ? `Cấp khóa truy cập cho "${endpoint.code}"?` : `Tạo lại khóa truy cập của "${endpoint.code}"?`,
+      nzContent: create
+        ? 'API chưa có khóa nên mọi lời gọi đang bị từ chối. Khóa mới có thể xem lại bất cứ lúc nào.'
+        : 'Khóa cũ hết hiệu lực ngay. Đối tác phải dùng khóa mới trước khi gọi tiếp.',
+      nzOkText: create ? 'Cấp khóa' : 'Tạo lại',
+      nzCancelText: 'Hủy',
+      nzOnOk: () =>
+        this.run(
+          this.api.rotateAccessKey(endpoint.code),
+          (r) => {
+            this.loadEndpoints();
+            showSecret(this.modal, this.message, `Khóa truy cập mới của "${endpoint.code}"`, r.accessKey, '');
+          },
+          'Không tạo được khóa.',
+        ),
+    });
+  }
 
   copy(text: string): void {
     void navigator.clipboard.writeText(text).then(
@@ -373,7 +448,7 @@ export class CommonApiAdminPageComponent implements OnInit {
         this.lastKey.set(created);
         this.newCode.set('');
         this.newName.set('');
-        this.message.success(`Đã tạo client "${code}".`);
+        this.message.success(`Đã tạo khóa mã hóa "${code}".`);
         this.loadClients();
       },
       'Không tạo được client.',
@@ -392,7 +467,7 @@ export class CommonApiAdminPageComponent implements OnInit {
           this.api.rotateKey(client.id),
           (created) => {
             this.lastKey.set(created);
-            this.message.success(`Đã xoay khóa của "${client.code}".`);
+            this.message.success(`Đã xoay khóa mã hóa của "${client.code}".`);
             this.loadClients();
           },
           'Không xoay được khóa.',

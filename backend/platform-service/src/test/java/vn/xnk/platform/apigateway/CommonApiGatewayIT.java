@@ -56,34 +56,34 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
 
     @Test
     void apiKeyCallSucceedsAndIsLogged() throws Exception {
-        String code = "partner-" + uniq();
-        String key = createClient(code);
+        String key = accessKeyOf("ping");
 
         MvcResult result = call(get(PING).header("x-api-key", key), null);
 
         assertStatus(result, 200);
         assertThat(JSON.readTree(result.getResponse().getContentAsString()).get("status").asString()).isEqualTo("ok");
-        assertThat(count("SELECT count(*) FROM platform.api_call_log WHERE client_code = ? AND api_code = 'ping'"
-                + " AND outcome = 'OK' AND status = 200", code)).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM platform.api_call_log WHERE api_code = 'ping'"
+                + " AND outcome = 'OK' AND status = 200")).isGreaterThanOrEqualTo(1);
     }
 
     @Test
-    void basicAuthWithClientCodeAndKeySucceeds() throws Exception {
-        String code = "basic-" + uniq();
-        String key = createClient(code);
-        String basic = "Basic " + Base64.getEncoder().encodeToString((code + ":" + key).getBytes(StandardCharsets.UTF_8));
+    void basicAuthWithAnyUsernameAndTheApiKeyAsPasswordSucceeds() throws Exception {
+        String key = accessKeyOf("ping");
+        String basic = "Basic " + Base64.getEncoder().encodeToString(("anything:" + key).getBytes(StandardCharsets.UTF_8));
 
-        MvcResult result = call(get(PING), basic);
-
-        assertStatus(result, 200);
+        assertStatus(call(get(PING), basic), 200);
+        String wrong = "Basic " + Base64.getEncoder().encodeToString("anything:wrong".getBytes(StandardCharsets.UTF_8));
+        assertStatus(call(get(PING), wrong), 401);
     }
 
     @Test
-    void wrongKeyIsRejectedAndRotationRevokesOldKey() throws Exception {
-        String code = "rotate-" + uniq();
-        String oldKey = createClient(code);
-        MvcResult rotated = call(post(ADMIN_BASE + "/clients/" + clientId(code) + "/rotate-key"), adminAuth);
-        String newKey = JSON.readTree(rotated.getResponse().getContentAsString()).get("apiKey").asString();
+    void keyIsViewableAndRotationRevokesTheOldKey() throws Exception {
+        String oldKey = accessKeyOf("ping");
+        MvcResult shown = call(get(ADMIN_BASE + "/endpoints/ping/access-key"), adminAuth);
+        assertThat(JSON.readTree(shown.getResponse().getContentAsString()).get("accessKey").asString()).isEqualTo(oldKey);
+
+        MvcResult rotated = call(post(ADMIN_BASE + "/endpoints/ping/access-key"), adminAuth);
+        String newKey = JSON.readTree(rotated.getResponse().getContentAsString()).get("accessKey").asString();
 
         assertStatus(call(get(PING).header("x-api-key", "xnk_not-a-real-key"), null), 401);
         assertStatus(call(get(PING).header("x-api-key", oldKey), null), 401);
@@ -91,35 +91,25 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
     }
 
     @Test
-    void disabledClientIsForbidden() throws Exception {
-        String code = "off-" + uniq();
-        String key = createClient(code);
-        patchClient(code, Map.of("enabled", false));
+    void apiWithoutAnyKeyRejectsEveryCall() throws Exception {
+        jdbc.update("UPDATE platform.api_endpoint SET access_key_hash = NULL, access_key_enc = NULL WHERE code = 'ping'");
 
-        MvcResult result = call(get(PING).header("x-api-key", key), null);
-
-        assertStatus(result, 403);
-        assertThat(count("SELECT count(*) FROM platform.api_call_log WHERE client_code = ?"
-                + " AND outcome = 'CLIENT_DISABLED'", code)).isEqualTo(1);
+        assertStatus(call(get(PING).header("x-api-key", "xnk_anything"), null), 401);
     }
 
     @Test
-    void disabledApiIsForbiddenForEveryClient() throws Exception {
-        String code = "api-off-" + uniq();
-        String key = createClient(code);
+    void disabledApiIsForbidden() throws Exception {
+        String key = accessKeyOf("ping");
         patchEndpoint("ping", Map.of("enabled", false));
 
-        MvcResult result = call(get(PING).header("x-api-key", key), null);
-
-        assertStatus(result, 403);
-        assertThat(count("SELECT count(*) FROM platform.api_call_log WHERE client_code = ?"
-                + " AND outcome = 'API_DISABLED'", code)).isEqualTo(1);
+        assertStatus(call(get(PING).header("x-api-key", key), null), 403);
+        assertThat(count("SELECT count(*) FROM platform.api_call_log WHERE api_code = 'ping'"
+                + " AND outcome = 'API_DISABLED'")).isGreaterThanOrEqualTo(1);
     }
 
     @Test
     void unexposedPathIsNotFound() throws Exception {
-        String code = "nf-" + uniq();
-        String key = createClient(code);
+        String key = accessKeyOf("ping");
 
         assertStatus(call(get("/api/common/v1/khong-co").header("x-api-key", key), null), 404);
         assertStatus(call(get("/api/common/v1/ping/extra").header("x-api-key", key), null), 404);
@@ -128,18 +118,22 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
 
     @Test
     void rateLimitReturns429AfterTheConfiguredCount() throws Exception {
-        String code = "rate-" + uniq();
-        String key = createClient(code);
-        patchEndpoint("ping", Map.of("rateLimitPerMinute", 2));
+        String api = "rate_" + uniq();
+        String id = createApi(api, "SELECT 1 AS n", 2, null);
+        String key = accessKeyOf(api);
+        String empty = "{}";
 
-        assertStatus(call(get(PING).header("x-api-key", key), null), 200);
-        assertStatus(call(get(PING).header("x-api-key", key), null), 200);
-        MvcResult limited = call(get(PING).header("x-api-key", key), null);
+        assertStatus(call(post("/api/common/v1/" + id).contentType("application/json").content(empty)
+                .header("x-api-key", key), null), 200);
+        assertStatus(call(post("/api/common/v1/" + id).contentType("application/json").content(empty)
+                .header("x-api-key", key), null), 200);
+        MvcResult limited = call(post("/api/common/v1/" + id).contentType("application/json").content(empty)
+                .header("x-api-key", key), null);
 
         assertStatus(limited, 429);
         assertThat(limited.getResponse().getHeader("Retry-After")).isEqualTo("60");
-        assertThat(count("SELECT count(*) FROM platform.api_call_log WHERE client_code = ?"
-                + " AND outcome = 'RATE_LIMITED'", code)).isEqualTo(1);
+        assertThat(count("SELECT count(*) FROM platform.api_call_log WHERE api_code = ? AND outcome = 'RATE_LIMITED'",
+                api)).isEqualTo(1);
     }
 
     @Test
@@ -154,8 +148,7 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
 
     @Test
     void adminSeesLogsAndPurgesOnlyOneApi() throws Exception {
-        String code = "purge-" + uniq();
-        String key = createClient(code);
+        String key = accessKeyOf("ping");
         call(get(PING).header("x-api-key", key), null);
 
         MvcResult summary = call(get(ADMIN_BASE + "/logs/summary"), adminAuth);
@@ -190,21 +183,20 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
 
     @Test
     void customSqlApiReturnsPagedDataWithCountAndRejectsWrites() throws Exception {
-        String key = createClient("sql-" + uniq());
         String api = "api_" + uniq();
-        String sql = "SELECT g AS n, :tag AS tag FROM generate_series(1, 25) AS g ORDER BY g";
-        String body = JSON.writeValueAsString(Map.of("code", api, "description", "thử", "sqlData", sql,
-                "sqlCount", "", "rateLimitPerMinute", 100));
-        MvcResult created = call(post(ADMIN_BASE + "/endpoints").contentType("application/json").content(body), adminAuth);
-        assertStatus(created, 200);
-        String id = JSON.readTree(created.getResponse().getContentAsString()).get("id").asString();
-        assertThat(JSON.readTree(created.getResponse().getContentAsString()).get("method").asString()).isEqualTo("POST");
+        String id = createApi(api, "SELECT g AS n, :tag AS tag FROM generate_series(1, 25) AS g ORDER BY g", 100, null);
+        String key = accessKeyOf(api);
+        assertThat(JSON.readTree(call(get(ADMIN_BASE + "/endpoints"), adminAuth).getResponse().getContentAsString())
+                .toString()).contains("\"hasAccessKey\":true");
 
         String search = JSON.writeValueAsString(Map.of("page", 1, "size", 10, "params", Map.of("tag", "x")));
         // GET và gọi bằng mã đều không còn tới được API động
         assertStatus(call(get("/api/common/v1/" + id).header("x-api-key", key), null), 404);
         assertStatus(call(post("/api/common/v1/" + api).contentType("application/json").content(search)
                 .header("x-api-key", key), null), 404);
+        // khóa của API khác không dùng được
+        assertStatus(call(post("/api/common/v1/" + id).contentType("application/json").content(search)
+                .header("x-api-key", accessKeyOf("ping")), null), 401);
 
         MvcResult page = call(post("/api/common/v1/" + id).contentType("application/json").content(search)
                 .header("x-api-key", key), null);
@@ -228,8 +220,39 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
     }
 
     @Test
+    void responseIsEncryptedWithTheChosenClientKeyAndOnlyThatKeyDecryptsIt() throws Exception {
+        String clientCode = "enc-" + uniq();
+        MvcResult created = createClientRequest(clientCode, "Khóa mã hóa " + clientCode);
+        assertStatus(created, 200);
+        JsonNode clientJson = JSON.readTree(created.getResponse().getContentAsString());
+        String encKey = clientJson.get("key").asString();
+        String clientId = clientJson.get("client").get("id").asString();
+        MvcResult shown = call(get(ADMIN_BASE + "/clients/" + clientId + "/key"), adminAuth);
+        assertThat(JSON.readTree(shown.getResponse().getContentAsString()).get("key").asString()).isEqualTo(encKey);
+
+        String api = "encapi_" + uniq();
+        String id = createApi(api, "SELECT 42 AS answer", 100, clientId);
+        String key = accessKeyOf(api);
+        MvcResult res = call(post("/api/common/v1/" + id).contentType("application/json").content("{}")
+                .header("x-api-key", key), null);
+
+        assertStatus(res, 200);
+        JsonNode out = JSON.readTree(res.getResponse().getContentAsString());
+        assertThat(out.get("encrypted").asBoolean()).isTrue();
+        assertThat(out.get("keyCode").asString()).isEqualTo(clientCode);
+        assertThat(out.has("data")).isFalse();
+        String plain = ApiSecrets.decryptPayload(encKey, out.get("payload").asString());
+        assertThat(JSON.readTree(plain).get("data").get(0).get("answer").asInt()).isEqualTo(42);
+        org.junit.jupiter.api.Assertions.assertThrows(java.security.GeneralSecurityException.class,
+                () -> ApiSecrets.decryptPayload(ApiSecrets.newEncryptionKey(), out.get("payload").asString()));
+
+        patchClient(clientCode, Map.of("enabled", false));
+        assertStatus(call(post("/api/common/v1/" + id).contentType("application/json").content("{}")
+                .header("x-api-key", key), null), 403);
+    }
+
+    @Test
     void configuredColumnsAreDecryptedAndOthersStayEncrypted() throws Exception {
-        String key = createClient("dec-" + uniq());
         String api = "dec_" + uniq();
         String secret = cipher.encryptText("123.4500");
         String body = JSON.writeValueAsString(Map.of("code", api, "sqlData", "SELECT :v AS amount, :v AS other",
@@ -238,6 +261,7 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
         assertStatus(created, 200);
         String id = JSON.readTree(created.getResponse().getContentAsString()).get("id").asString();
 
+        String key = accessKeyOf(api);
         MvcResult result = call(post("/api/common/v1/" + id).contentType("application/json")
                 .content(JSON.writeValueAsString(Map.of("params", Map.of("v", secret)))).header("x-api-key", key), null);
 
@@ -299,7 +323,31 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
     private String createClient(String code) throws Exception {
         MvcResult result = createClientRequest(code, "Đối tác " + code);
         assertStatus(result, 200);
-        return JSON.readTree(result.getResponse().getContentAsString()).get("apiKey").asString();
+        return JSON.readTree(result.getResponse().getContentAsString()).get("key").asString();
+    }
+
+    /** Tạo API động; trả về UUID. clientId (nếu có) bật mã hóa phản hồi. */
+    private String createApi(String code, String sql, int rate, String clientId) throws Exception {
+        Map<String, Object> def = new java.util.HashMap<>(Map.of("code", code, "description", "thử", "sqlData", sql,
+                "sqlCount", "", "rateLimitPerMinute", rate));
+        if (clientId != null) {
+            def.put("encryptionClientId", clientId);
+        }
+        MvcResult created = call(post(ADMIN_BASE + "/endpoints").contentType("application/json")
+                .content(JSON.writeValueAsString(def)), adminAuth);
+        assertStatus(created, 200);
+        return JSON.readTree(created.getResponse().getContentAsString()).get("id").asString();
+    }
+
+    /** Khóa truy cập của một API; cấp mới nếu chưa có. */
+    private String accessKeyOf(String apiCode) throws Exception {
+        MvcResult shown = call(get(ADMIN_BASE + "/endpoints/" + apiCode + "/access-key"), adminAuth);
+        JsonNode key = JSON.readTree(shown.getResponse().getContentAsString()).get("accessKey");
+        if (key != null && !key.isNull()) {
+            return key.asString();
+        }
+        MvcResult made = call(post(ADMIN_BASE + "/endpoints/" + apiCode + "/access-key"), adminAuth);
+        return JSON.readTree(made.getResponse().getContentAsString()).get("accessKey").asString();
     }
 
     private MvcResult createClientRequest(String code, String name) throws Exception {

@@ -20,6 +20,9 @@ export interface CommonApiAdminApi {
   createClient(code: string, name: string): Observable<CreatedCommonApiClient>;
   rotateKey(clientId: string): Observable<CreatedCommonApiClient>;
   setClientEnabled(clientId: string, enabled: boolean): Observable<CommonApiClient>;
+  clientKey(clientId: string): Observable<{ key: string | null }>;
+  endpointAccessKey(code: string): Observable<{ accessKey: string | null }>;
+  rotateAccessKey(code: string): Observable<{ accessKey: string }>;
   endpoints(): Observable<CommonApiEndpoint[]>;
   updateEndpoint(code: string, patch: { enabled?: boolean; rateLimitPerMinute?: number }): Observable<CommonApiEndpoint>;
   schema(): Observable<CommonApiTable[]>;
@@ -58,6 +61,18 @@ export class HttpCommonApiAdminApi implements CommonApiAdminApi {
 
   setClientEnabled(clientId: string, enabled: boolean): Observable<CommonApiClient> {
     return this.http.patch<CommonApiClient>(`${COMMON_API_BASE}/clients/${clientId}`, { enabled });
+  }
+
+  clientKey(clientId: string): Observable<{ key: string | null }> {
+    return this.http.get<{ key: string | null }>(`${COMMON_API_BASE}/clients/${clientId}/key`);
+  }
+
+  endpointAccessKey(code: string): Observable<{ accessKey: string | null }> {
+    return this.http.get<{ accessKey: string | null }>(`${COMMON_API_BASE}/endpoints/${code}/access-key`);
+  }
+
+  rotateAccessKey(code: string): Observable<{ accessKey: string }> {
+    return this.http.post<{ accessKey: string }>(`${COMMON_API_BASE}/endpoints/${code}/access-key`, null);
   }
 
   endpoints(): Observable<CommonApiEndpoint[]> {

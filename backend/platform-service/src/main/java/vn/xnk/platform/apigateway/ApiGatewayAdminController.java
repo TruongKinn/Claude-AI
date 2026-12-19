@@ -38,17 +38,22 @@ public class ApiGatewayAdminController {
     private final ApiGatewayRepository repository;
     private final DynamicApiService dynamic;
 
-    public ApiGatewayAdminController(ApiGatewayRepository repository, DynamicApiService dynamic) {
+    private final ApiSecrets secrets;
+
+    public ApiGatewayAdminController(ApiGatewayRepository repository, DynamicApiService dynamic,
+            ApiSecrets secrets) {
         this.dynamic = dynamic;
         this.repository = repository;
+        this.secrets = secrets;
     }
 
+    /** Client là khóa mã hóa phản hồi: {@code hasKey} cho biết đã có khóa để xem hay chưa. */
     public record ClientView(UUID id, String code, String name, boolean enabled, Instant createdAt,
-            Instant rotatedAt) {
+            Instant rotatedAt, boolean hasKey) {
     }
 
-    /** Khóa chỉ hiện một lần, ngay sau khi tạo hoặc xoay khóa. */
-    public record CreatedClient(ClientView client, String apiKey) {
+    /** Khóa mã hóa vừa tạo hoặc xoay. Có thể xem lại sau bằng GET /clients/{id}/key. */
+    public record CreatedClient(ClientView client, String key) {
     }
 
     public record CreateClientRequest(String code, String name) {
@@ -59,11 +64,12 @@ public class ApiGatewayAdminController {
 
     public record EndpointView(String code, String method, String path, String description, boolean enabled,
             int rateLimitPerMinute, Instant updatedAt, boolean custom, String sqlData, String sqlCount,
-            List<String> params, UUID id, List<String> decryptColumns) {
+            List<String> params, UUID id, List<String> decryptColumns, boolean hasAccessKey,
+            UUID encryptionClientId, String encryptionClientCode) {
     }
 
     public record EndpointDef(String code, String description, String sqlData, String sqlCount,
-            Integer rateLimitPerMinute, List<String> decryptColumns) {
+            Integer rateLimitPerMinute, List<String> decryptColumns, UUID encryptionClientId) {
     }
 
     public record TestRequest(String sqlData, String sqlCount, Map<String, String> params, Integer page,
@@ -101,10 +107,10 @@ public class ApiGatewayAdminController {
         if (repository.clientByCode(code).isPresent()) {
             throw new ApiException(ErrorCode.BAD_REQUEST, "Mã client đã tồn tại");
         }
-        String secret = CommonApiGateway.newSecret();
+        String secret = ApiSecrets.newEncryptionKey();
         UUID id = Ids.newUuidV7();
         Instant now = Instant.now();
-        repository.insertClient(id, code, name, CommonApiGateway.hash(secret), now);
+        repository.insertClient(id, code, name, CommonApiGateway.hash(secret), secrets.seal(secret), now);
         return new CreatedClient(view(repository.clientById(id).orElseThrow()), secret);
     }
 
@@ -112,9 +118,19 @@ public class ApiGatewayAdminController {
     @RequiresPermission("user:manage")
     public CreatedClient rotateKey(@PathVariable UUID id) {
         ClientRow client = findClient(id);
-        String secret = CommonApiGateway.newSecret();
-        repository.rotateSecret(client.id(), CommonApiGateway.hash(secret), Instant.now());
+        String secret = ApiSecrets.newEncryptionKey();
+        repository.rotateSecret(client.id(), CommonApiGateway.hash(secret), secrets.seal(secret), Instant.now());
         return new CreatedClient(view(findClient(id)), secret);
+    }
+
+    /** Xem lại khóa mã hóa của client (null nếu client cũ chưa có khóa: hãy xoay khóa để tạo). */
+    @GetMapping("/clients/{id}/key")
+    @RequiresPermission("user:manage")
+    public Map<String, String> clientKey(@PathVariable UUID id) {
+        ClientRow client = findClient(id);
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        out.put("key", secrets.reveal(client.keyEnc()));
+        return out;
     }
 
     @PatchMapping("/clients/{id}")
@@ -130,7 +146,7 @@ public class ApiGatewayAdminController {
     @GetMapping("/endpoints")
     @RequiresPermission("user:manage")
     public List<EndpointView> endpoints() {
-        return repository.endpoints().stream().map(ApiGatewayAdminController::view).toList();
+        return repository.endpoints().stream().map(this::view).toList();
     }
 
     /** Danh sách bảng và cột để chọn nhanh khi soạn SQL. */
@@ -160,9 +176,11 @@ public class ApiGatewayAdminController {
         if (limit < 1 || limit > 10000) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Giới hạn phải từ 1 đến 10000 lần/phút");
         }
+        String accessKey = CommonApiGateway.newSecret();
         repository.insertCustomEndpoint(Ids.newUuidV7(), code, blankToNull(def.description()), limit,
                 DynamicApiService.clean(def.sqlData()), count, DynamicApiService.cleanDecryptColumns(def.decryptColumns()),
-                Instant.now());
+                checkedEncryptionClient(def.encryptionClientId()), CommonApiGateway.hash(accessKey),
+                secrets.seal(accessKey), Instant.now());
         return view(repository.endpoint(code).orElseThrow());
     }
 
@@ -179,8 +197,37 @@ public class ApiGatewayAdminController {
         }
         repository.updateCustomEndpoint(current.code(), blankToNull(def.description()),
                 DynamicApiService.clean(def.sqlData()), count, DynamicApiService.cleanDecryptColumns(def.decryptColumns()),
-                Instant.now());
+                checkedEncryptionClient(def.encryptionClientId()), Instant.now());
         return view(repository.endpoint(code).orElseThrow());
+    }
+
+    /** Xem khóa truy cập của API (null nếu chưa cấp). */
+    @GetMapping("/endpoints/{code}/access-key")
+    @RequiresPermission("user:manage")
+    public Map<String, String> accessKey(@PathVariable String code) {
+        EndpointRow api = repository.endpoint(code)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy API"));
+        java.util.Map<String, String> out = new java.util.HashMap<>();
+        out.put("accessKey", secrets.reveal(api.accessKeyEnc()));
+        return out;
+    }
+
+    /** Cấp khóa truy cập mới cho API (lần đầu hoặc xoay khóa). Khóa cũ hết hiệu lực ngay. */
+    @PostMapping("/endpoints/{code}/access-key")
+    @RequiresPermission("user:manage")
+    public Map<String, String> rotateAccessKey(@PathVariable String code) {
+        EndpointRow api = repository.endpoint(code)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy API"));
+        String accessKey = CommonApiGateway.newSecret();
+        repository.setAccessKey(api.code(), CommonApiGateway.hash(accessKey), secrets.seal(accessKey), Instant.now());
+        return Map.of("accessKey", accessKey);
+    }
+
+    private UUID checkedEncryptionClient(UUID clientId) {
+        if (clientId != null && repository.clientById(clientId).isEmpty()) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Khóa mã hóa không tồn tại");
+        }
+        return clientId;
     }
 
     @DeleteMapping("/endpoints/{code}")
@@ -264,14 +311,17 @@ public class ApiGatewayAdminController {
     }
 
     private static ClientView view(ClientRow c) {
-        return new ClientView(c.id(), c.code(), c.name(), c.enabled(), c.createdAt(), c.rotatedAt());
+        return new ClientView(c.id(), c.code(), c.name(), c.enabled(), c.createdAt(), c.rotatedAt(),
+                c.keyEnc() != null);
     }
 
-    private static EndpointView view(EndpointRow e) {
+    private EndpointView view(EndpointRow e) {
+        String clientCode = e.encryptionClientId() == null ? null
+                : repository.clientById(e.encryptionClientId()).map(ClientRow::code).orElse(null);
         return new EndpointView(e.code(), e.method(), e.path(), e.description(), e.enabled(),
                 e.rateLimitPerMinute(), e.updatedAt(), e.custom(), e.sqlData(), e.sqlCount(),
                 e.custom() ? DynamicApiService.paramNames(e.sqlData(), e.sqlCount()) : List.of(), e.id(),
-                e.decryptColumns());
+                e.decryptColumns(), e.accessKeyHash() != null, e.encryptionClientId(), clientCode);
     }
 
     private static LogView view(LogRow l) {

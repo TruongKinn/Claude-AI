@@ -24,10 +24,10 @@ public class ApiGatewayRepository {
     // ---- client ----
 
     public record ClientRow(UUID id, String code, String name, boolean enabled, Instant createdAt,
-            Instant rotatedAt, String secretHash) {
+            Instant rotatedAt, String secretHash, String keyEnc) {
     }
 
-    private static final String CLIENT_COLUMNS = "id, code, name, enabled, created_at, rotated_at, secret_hash";
+    private static final String CLIENT_COLUMNS = "id, code, name, enabled, created_at, rotated_at, secret_hash, key_enc";
 
     public Optional<ClientRow> clientBySecretHash(String hash) {
         return jdbc.query("SELECT " + CLIENT_COLUMNS + " FROM platform.api_client WHERE secret_hash = ?",
@@ -49,14 +49,15 @@ public class ApiGatewayRepository {
                 ApiGatewayRepository::mapClient);
     }
 
-    public void insertClient(UUID id, String code, String name, String secretHash, Instant now) {
-        jdbc.update("INSERT INTO platform.api_client (id, code, name, secret_hash, enabled, created_at, rotated_at)"
-                + " VALUES (?, ?, ?, ?, true, ?, ?)", id, code, name, secretHash, ts(now), ts(now));
+    public void insertClient(UUID id, String code, String name, String secretHash, String keyEnc, Instant now) {
+        jdbc.update("INSERT INTO platform.api_client (id, code, name, secret_hash, key_enc, enabled, created_at,"
+                + " rotated_at) VALUES (?, ?, ?, ?, ?, true, ?, ?)", id, code, name, secretHash, keyEnc, ts(now),
+                ts(now));
     }
 
-    public void rotateSecret(UUID id, String secretHash, Instant now) {
-        jdbc.update("UPDATE platform.api_client SET secret_hash = ?, rotated_at = ? WHERE id = ?",
-                secretHash, ts(now), id);
+    public void rotateSecret(UUID id, String secretHash, String keyEnc, Instant now) {
+        jdbc.update("UPDATE platform.api_client SET secret_hash = ?, key_enc = ?, rotated_at = ? WHERE id = ?",
+                secretHash, keyEnc, ts(now), id);
     }
 
     public void setClientEnabled(UUID id, boolean enabled) {
@@ -66,7 +67,8 @@ public class ApiGatewayRepository {
     // ---- cấu hình API ----
 
     public record EndpointRow(UUID id, String code, String method, String path, String description, boolean enabled,
-            int rateLimitPerMinute, Instant updatedAt, String sqlData, String sqlCount, List<String> decryptColumns) {
+            int rateLimitPerMinute, Instant updatedAt, String sqlData, String sqlCount, List<String> decryptColumns,
+            String accessKeyHash, String accessKeyEnc, UUID encryptionClientId) {
         /** API động: có câu SQL do quản trị cấu hình. */
         public boolean custom() {
             return sqlData != null;
@@ -74,7 +76,8 @@ public class ApiGatewayRepository {
     }
 
     private static final String ENDPOINT_COLUMNS = "id, code, method, path, description, enabled,"
-            + " rate_limit_per_minute, updated_at, sql_data, sql_count, decrypt_columns";
+            + " rate_limit_per_minute, updated_at, sql_data, sql_count, decrypt_columns, access_key_hash, access_key_enc,"
+            + " encryption_client_id";
 
     public Optional<EndpointRow> endpoint(String code) {
         return jdbc.query("SELECT " + ENDPOINT_COLUMNS + " FROM platform.api_endpoint WHERE code = ?",
@@ -98,19 +101,27 @@ public class ApiGatewayRepository {
 
     /** API động luôn gọi bằng POST, đường dẫn {@code /api/common/v1/{id}}. */
     public void insertCustomEndpoint(UUID id, String code, String description, int rateLimit, String sqlData,
-            String sqlCount, List<String> decryptColumns, Instant now) {
+            String sqlCount, List<String> decryptColumns, UUID encryptionClientId, String accessKeyHash,
+            String accessKeyEnc, Instant now) {
         jdbc.update("INSERT INTO platform.api_endpoint (id, code, method, path, description, enabled,"
-                + " rate_limit_per_minute, updated_at, sql_data, sql_count, decrypt_columns)"
-                + " VALUES (?, ?, 'POST', ?, ?, true, ?, ?, ?, ?, ?)",
+                + " rate_limit_per_minute, updated_at, sql_data, sql_count, decrypt_columns, encryption_client_id,"
+                + " access_key_hash, access_key_enc) VALUES (?, ?, 'POST', ?, ?, true, ?, ?, ?, ?, ?, ?, ?, ?)",
                 id, code, CommonApiGateway.PREFIX + id, description, rateLimit, ts(now), sqlData, sqlCount,
-                joinColumns(decryptColumns));
+                joinColumns(decryptColumns), encryptionClientId, accessKeyHash, accessKeyEnc);
     }
 
     public void updateCustomEndpoint(String code, String description, String sqlData, String sqlCount,
-            List<String> decryptColumns, Instant now) {
+            List<String> decryptColumns, UUID encryptionClientId, Instant now) {
         jdbc.update("UPDATE platform.api_endpoint SET description = ?, sql_data = ?, sql_count = ?,"
-                + " decrypt_columns = ?, updated_at = ? WHERE code = ? AND sql_data IS NOT NULL",
-                description, sqlData, sqlCount, joinColumns(decryptColumns), ts(now), code);
+                + " decrypt_columns = ?, encryption_client_id = ?, updated_at = ? WHERE code = ?"
+                + " AND sql_data IS NOT NULL",
+                description, sqlData, sqlCount, joinColumns(decryptColumns), encryptionClientId, ts(now), code);
+    }
+
+    /** Đặt khóa truy cập mới cho một API (kể cả API cố định như ping). */
+    public void setAccessKey(String code, String hash, String enc, Instant now) {
+        jdbc.update("UPDATE platform.api_endpoint SET access_key_hash = ?, access_key_enc = ?, updated_at = ?"
+                + " WHERE code = ?", hash, enc, ts(now), code);
     }
 
     private static String joinColumns(List<String> columns) {
@@ -184,14 +195,15 @@ public class ApiGatewayRepository {
     private static ClientRow mapClient(ResultSet rs, int n) throws SQLException {
         return new ClientRow(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("name"),
                 rs.getBoolean("enabled"), instant(rs, "created_at"), instant(rs, "rotated_at"),
-                rs.getString("secret_hash"));
+                rs.getString("secret_hash"), rs.getString("key_enc"));
     }
 
     private static EndpointRow mapEndpoint(ResultSet rs, int n) throws SQLException {
         return new EndpointRow(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("method"),
                 rs.getString("path"), rs.getString("description"), rs.getBoolean("enabled"),
                 rs.getInt("rate_limit_per_minute"), instant(rs, "updated_at"), rs.getString("sql_data"),
-                rs.getString("sql_count"), splitColumns(rs.getString("decrypt_columns")));
+                rs.getString("sql_count"), splitColumns(rs.getString("decrypt_columns")), rs.getString("access_key_hash"),
+                rs.getString("access_key_enc"), rs.getObject("encryption_client_id", UUID.class));
     }
 
     private static LogRow mapLog(ResultSet rs, int n) throws SQLException {

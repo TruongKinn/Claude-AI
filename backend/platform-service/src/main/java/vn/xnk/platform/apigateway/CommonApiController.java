@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import tools.jackson.databind.ObjectMapper;
 import vn.xnk.common.web.ApiException;
 import vn.xnk.common.web.ErrorCode;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,10 +24,15 @@ public class CommonApiController {
 
     private final ApiGatewayRepository repository;
     private final DynamicApiService dynamic;
+    private final ApiSecrets secrets;
+    private final ObjectMapper json;
 
-    public CommonApiController(ApiGatewayRepository repository, DynamicApiService dynamic) {
+    public CommonApiController(ApiGatewayRepository repository, DynamicApiService dynamic, ApiSecrets secrets,
+            ObjectMapper json) {
         this.repository = repository;
         this.dynamic = dynamic;
+        this.secrets = secrets;
+        this.json = json;
     }
 
     /** Điều kiện tìm kiếm của một lần gọi: phân trang và các tham số :ten trong SQL. */
@@ -50,7 +56,21 @@ public class CommonApiController {
         body.put("page", result.page());
         body.put("size", result.size());
         body.put("total", result.total());
-        return body;
+        return api.encryptionClientId() == null ? body : encrypted(api.encryptionClientId(), body);
+    }
+
+    /** Mã hóa toàn bộ nội dung phản hồi bằng khóa của client được chọn cho API này. */
+    private Map<String, Object> encrypted(java.util.UUID clientId, Map<String, Object> body) {
+        var client = repository.clientById(clientId).filter(ApiGatewayRepository.ClientRow::enabled)
+                .filter(cl -> cl.keyEnc() != null)
+                .orElseThrow(() -> new ApiException(ErrorCode.ACCESS_DENIED, "Khóa mã hóa của API đã tắt hoặc chưa có"));
+        String payload = ApiSecrets.encryptPayload(secrets.reveal(client.keyEnc()), json.writeValueAsBytes(body));
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("encrypted", true);
+        out.put("algorithm", "AES-256-GCM");
+        out.put("keyCode", client.code());
+        out.put("payload", payload);
+        return out;
     }
 
     static Map<String, String> toStrings(Map<String, Object> params) {

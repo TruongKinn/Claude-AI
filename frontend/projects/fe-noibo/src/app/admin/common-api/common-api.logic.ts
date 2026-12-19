@@ -11,12 +11,14 @@ export interface CommonApiClient {
   readonly enabled: boolean;
   readonly createdAt: string;
   readonly rotatedAt: string;
+  /** Đã có khóa mã hóa để xem hay chưa (client cũ chưa có thì xoay khóa để tạo). */
+  readonly hasKey: boolean;
 }
 
+/** Client là khóa mã hóa phản hồi (base64, 32 byte). */
 export interface CreatedCommonApiClient {
   readonly client: CommonApiClient;
-  /** Khóa đầy đủ, chỉ có trong phản hồi tạo hoặc xoay khóa. */
-  readonly apiKey: string;
+  readonly key: string;
 }
 
 export interface CommonApiEndpoint {
@@ -25,6 +27,11 @@ export interface CommonApiEndpoint {
   readonly code: string;
   /** Cột kết quả được giải mã (enc:v1:...) trước khi trả JSON. */
   readonly decryptColumns: readonly string[];
+  /** API đã được cấp khóa truy cập riêng chưa (xem khóa bằng màn quản trị). */
+  readonly hasAccessKey: boolean;
+  /** Client (khóa mã hóa) dùng để mã hóa phản hồi; null nếu trả bản rõ. */
+  readonly encryptionClientId: string | null;
+  readonly encryptionClientCode: string | null;
   readonly method: string;
   readonly path: string;
   readonly description: string | null;
@@ -63,6 +70,7 @@ export interface CommonApiEndpointDef {
   readonly sqlCount: string;
   readonly rateLimitPerMinute: number;
   readonly decryptColumns: readonly string[];
+  readonly encryptionClientId: string | null;
 }
 
 export interface CommonApiTestResult {
@@ -105,15 +113,50 @@ export interface PostmanGuide {
   readonly body: string;
   readonly curl: string;
   readonly sampleBody: string;
+  /** Mẫu giải mã phản hồi (chỉ khi API bật mã hóa). */
+  readonly decryptNode: string | null;
+  readonly decryptPython: string | null;
 }
 
-/** Hướng dẫn gọi API từ Postman: API động chỉ có một kiểu gọi, POST với body JSON, khóa là UUID cấu hình. */
-export function postmanGuide(origin: string, id: string, params: readonly string[], sample: Record<string, string>): PostmanGuide {
+const DECRYPT_NODE = `const crypto = require('crypto');
+function decrypt(payloadB64, keyB64) {
+  const buf = Buffer.from(payloadB64, 'base64');
+  const iv = buf.subarray(0, 12);
+  const tag = buf.subarray(buf.length - 16);
+  const data = buf.subarray(12, buf.length - 16);
+  const d = crypto.createDecipheriv('aes-256-gcm', Buffer.from(keyB64, 'base64'), iv);
+  d.setAuthTag(tag);
+  return JSON.parse(Buffer.concat([d.update(data), d.final()]).toString('utf8'));
+}`;
+
+const DECRYPT_PYTHON = `import base64, json
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
+def decrypt(payload_b64, key_b64):
+    raw = base64.b64decode(payload_b64)
+    plain = AESGCM(base64.b64decode(key_b64)).decrypt(raw[:12], raw[12:], None)
+    return json.loads(plain)`;
+
+/**
+ * Hướng dẫn gọi API từ Postman: API động chỉ có một kiểu gọi, POST với body JSON, khóa là UUID cấu hình.
+ * `accessKey` là khóa truy cập riêng của API (nếu đã xem); `encrypted` bật mẫu giải mã phản hồi.
+ */
+export function postmanGuide(
+  origin: string,
+  id: string,
+  params: readonly string[],
+  sample: Record<string, string>,
+  accessKey: string | null = null,
+  encrypted = false,
+): PostmanGuide {
   const url = `${origin}/api/common/v1/${id}`;
-  const body = JSON.stringify({ page: 0, size: 50, params: Object.fromEntries(params.map((p) => [p, sample[p] ?? ""])) }, null, 2);
-  const curl = `curl -X POST "${url}" -H "x-api-key: <KHÓA_CLIENT>" -H "Content-Type: application/json" -d '${body.replace(/\s*\n\s*/g, " ")}'`;
-  const sampleBody = JSON.stringify({ data: [{ "...": "..." }], page: 0, size: 50, total: 0 }, null, 2);
-  return { url, body, curl, sampleBody };
+  const body = JSON.stringify({ page: 0, size: 50, params: Object.fromEntries(params.map((p) => [p, sample[p] ?? ''])) }, null, 2);
+  const key = accessKey ?? '<KHÓA_API>';
+  const curl = `curl -X POST "${url}" -H "x-api-key: ${key}" -H "Content-Type: application/json" -d '${body.replace(/\s*\n\s*/g, ' ')}'`;
+  const sampleBody = encrypted
+    ? JSON.stringify({ encrypted: true, algorithm: 'AES-256-GCM', keyCode: '<mã client>', payload: '<base64 iv|ciphertext|tag>' }, null, 2)
+    : JSON.stringify({ data: [{ '...': '...' }], page: 0, size: 50, total: 0 }, null, 2);
+  return { url, body, curl, sampleBody, decryptNode: encrypted ? DECRYPT_NODE : null, decryptPython: encrypted ? DECRYPT_PYTHON : null };
 }
 
 export interface CommonApiLog {
@@ -183,8 +226,8 @@ export function purgeConfirmText(apiCode: string): { title: string; content: str
 
 export function rotateConfirmText(clientCode: string): { title: string; content: string } {
   return {
-    title: `Xoay khóa của "${clientCode}"?`,
-    content: 'Khóa cũ sẽ không còn dùng được ngay. Đối tác phải cập nhật khóa mới trước khi gọi tiếp.',
+    title: `Xoay khóa mã hóa của "${clientCode}"?`,
+    content: 'Khóa cũ không còn giải mã được phản hồi mới. Đối tác phải dùng khóa mới để giải mã.',
   };
 }
 

@@ -22,7 +22,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.ObjectMapper;
 import vn.xnk.common.web.ErrorCode;
 import vn.xnk.common.web.ProblemJsonWriter;
-import vn.xnk.platform.apigateway.ApiGatewayRepository.ClientRow;
 import vn.xnk.platform.apigateway.ApiGatewayRepository.EndpointRow;
 import vn.xnk.platform.apigateway.ApiGatewayRepository.LogEntry;
 
@@ -112,27 +111,20 @@ public class CommonApiGateway {
         }
         EndpointRow api = endpoint.get();
 
-        Optional<ClientRow> client = authenticate(request);
-        if (client.isEmpty()) {
+        if (!authenticate(request, api)) {
             response.setHeader("WWW-Authenticate", "Basic realm=\"xnk-common-api\"");
             reject(request, response, api.code(), null, ErrorCode.UNAUTHENTICATED,
-                    "Thiếu hoặc sai x-api-key / Basic", started, remoteIp, "AUTH_FAILED");
-            return;
-        }
-        ClientRow who = client.get();
-        if (!who.enabled()) {
-            reject(request, response, api.code(), who.code(), ErrorCode.ACCESS_DENIED, "Client đã bị tắt", started,
-                    remoteIp, "CLIENT_DISABLED");
+                    "Thiếu hoặc sai khóa của API (x-api-key hoặc Basic)", started, remoteIp, "AUTH_FAILED");
             return;
         }
         if (!api.enabled()) {
-            reject(request, response, api.code(), who.code(), ErrorCode.ACCESS_DENIED, "API đang tắt", started,
-                    remoteIp, "API_DISABLED");
+            reject(request, response, api.code(), null, ErrorCode.ACCESS_DENIED, "API đang tắt", started, remoteIp,
+                    "API_DISABLED");
             return;
         }
-        if (!tryAcquire(who.code() + "|" + api.code(), api.rateLimitPerMinute(), clock.millis())) {
+        if (!tryAcquire(api.code() + "|" + remoteIp, api.rateLimitPerMinute(), clock.millis())) {
             response.setHeader("Retry-After", "60");
-            reject(request, response, api.code(), who.code(), ErrorCode.RATE_LIMITED,
+            reject(request, response, api.code(), null, ErrorCode.RATE_LIMITED,
                     "Vượt quá giới hạn " + api.rateLimitPerMinute() + " lần/phút", started, remoteIp,
                     "RATE_LIMITED");
             return;
@@ -141,11 +133,11 @@ public class CommonApiGateway {
         try {
             chain.doFilter(request, response);
         } catch (IOException | ServletException | RuntimeException e) {
-            record(api.code(), who.code(), method, path, 500, "ERROR", started, remoteIp);
+            record(api.code(), null, method, path, 500, "ERROR", started, remoteIp);
             throw e;
         }
         int status = response.getStatus();
-        record(api.code(), who.code(), method, path, status, status < 400 ? "OK" : "ERROR", started, remoteIp);
+        record(api.code(), null, method, path, status, status < 400 ? "OK" : "ERROR", started, remoteIp);
     }
 
     /** API động tìm theo UUID trong đường dẫn; API cố định (ping) tìm theo mã. */
@@ -160,33 +152,36 @@ public class CommonApiGateway {
         }
     }
 
-    /** Xác thực theo x-api-key trước, sau đó Basic (username = mã client, password = khóa). */
-    Optional<ClientRow> authenticate(HttpServletRequest request) {
-        String key = request.getHeader(API_KEY_HEADER);
-        if (key != null && !key.isBlank()) {
-            return repository.clientBySecretHash(hash(key.trim()));
+    /**
+     * Xác thực bằng khóa của chính API này: x-api-key, hoặc Basic (tên người dùng tùy ý, mật khẩu là khóa).
+     * API chưa được cấp khóa thì từ chối mọi lời gọi.
+     */
+    boolean authenticate(HttpServletRequest request, EndpointRow api) {
+        String stored = api.accessKeyHash();
+        if (stored == null || stored.isBlank()) {
+            return false;
         }
-        String auth = request.getHeader("Authorization");
-        if (auth == null || !auth.regionMatches(true, 0, "Basic ", 0, 6)) {
-            return Optional.empty();
+        String presented = request.getHeader(API_KEY_HEADER);
+        if (presented == null || presented.isBlank()) {
+            String auth = request.getHeader("Authorization");
+            if (auth == null || !auth.regionMatches(true, 0, "Basic ", 0, 6)) {
+                return false;
+            }
+            String decoded;
+            try {
+                decoded = new String(Base64.getDecoder().decode(auth.substring(6).trim()), StandardCharsets.UTF_8);
+            } catch (IllegalArgumentException e) {
+                return false;
+            }
+            int colon = decoded.indexOf(':');
+            if (colon < 0) {
+                return false;
+            }
+            presented = decoded.substring(colon + 1);
         }
-        String decoded;
-        try {
-            decoded = new String(Base64.getDecoder().decode(auth.substring(6).trim()), StandardCharsets.UTF_8);
-        } catch (IllegalArgumentException e) {
-            return Optional.empty();
-        }
-        int colon = decoded.indexOf(':');
-        if (colon <= 0) {
-            return Optional.empty();
-        }
-        Optional<ClientRow> client = repository.clientByCode(decoded.substring(0, colon));
-        if (client.isEmpty()) {
-            return Optional.empty();
-        }
-        byte[] expected = client.get().secretHash().getBytes(StandardCharsets.UTF_8);
-        byte[] actual = hash(decoded.substring(colon + 1)).getBytes(StandardCharsets.UTF_8);
-        return MessageDigest.isEqual(expected, actual) ? client : Optional.empty();
+        byte[] expected = stored.getBytes(StandardCharsets.UTF_8);
+        byte[] actual = hash(presented.trim()).getBytes(StandardCharsets.UTF_8);
+        return MessageDigest.isEqual(expected, actual);
     }
 
     private void reject(HttpServletRequest request, HttpServletResponse response, String apiCode, String clientCode,

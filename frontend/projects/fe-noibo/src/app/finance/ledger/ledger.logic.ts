@@ -11,7 +11,46 @@ export interface AllocationLine {
   amount: string;
 }
 
-export type AllocationError = 'NO_LINES' | 'NON_POSITIVE' | 'INVALID_AMOUNT' | 'EXCEEDS_PAYMENT' | 'EXCEEDS_OUTSTANDING';
+export type AllocationError = 'NO_LINES' | 'MISSING_ACCOUNT' | 'NON_POSITIVE' | 'INVALID_AMOUNT' | 'EXCEEDS_PAYMENT' | 'EXCEEDS_OUTSTANDING';
+
+/** Số tiền: tối đa 15 chữ số nguyên và 4 chữ số thập phân. */
+export const AMOUNT_PATTERN = /^\d{1,15}(\.\d{1,4})?$/;
+export const CURRENCY_PATTERN = /^[A-Z]{3}$/;
+
+/** Chuẩn hóa đồng tiền người dùng gõ: bỏ khoảng trắng, viết hoa ("usd" thành "USD"). */
+export function normalizeCurrency(raw: string): string {
+  return raw.trim().toUpperCase();
+}
+
+export type PaymentHeaderError = 'PARTNER_REQUIRED' | 'BRANCH_REQUIRED' | 'CURRENCY_INVALID' | 'AMOUNT_INVALID' | 'PAID_AT_REQUIRED';
+
+export interface PaymentHeader {
+  partnerId: string;
+  branchId: string;
+  currency: string;
+  amount: string;
+  paidAt: string;
+}
+
+/** Kiểm tra phần đầu của phiếu thanh toán, trả lỗi đầu tiên theo thứ tự các ô trên form. */
+export function checkPaymentHeader(header: PaymentHeader): PaymentHeaderError | null {
+  if (!header.partnerId) {
+    return 'PARTNER_REQUIRED';
+  }
+  if (!header.branchId) {
+    return 'BRANCH_REQUIRED';
+  }
+  if (!CURRENCY_PATTERN.test(header.currency)) {
+    return 'CURRENCY_INVALID';
+  }
+  if (!AMOUNT_PATTERN.test(header.amount.trim())) {
+    return 'AMOUNT_INVALID';
+  }
+  if (!header.paidAt) {
+    return 'PAID_AT_REQUIRED';
+  }
+  return null;
+}
 
 /**
  * Kiểm tra phân bổ thanh toán trước khi gửi: tổng phân bổ không vượt số tiền thanh toán (data-model.md mục 4),
@@ -31,6 +70,9 @@ export function checkAllocations(
     return 'INVALID_AMOUNT';
   }
   for (const line of lines) {
+    if (line.accountItemId === '') {
+      return 'MISSING_ACCOUNT';
+    }
     const amount = parseDecimal(line.amount);
     if (amount === null) {
       return 'INVALID_AMOUNT';

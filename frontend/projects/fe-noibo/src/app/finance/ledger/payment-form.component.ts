@@ -10,17 +10,45 @@ import { FINANCE_API } from '../finance.api';
 import type { AccountItem, ExchangeRateItem } from '../finance.models';
 import { financeErrorMessage } from '../finance-labels';
 import { isCarryOverRate } from '../rates/rate.logic';
-import { type AllocationError, allocatedTotal, checkAllocations, paymentDirectionFor, unallocatedRemainder } from './ledger.logic';
+import {
+  AMOUNT_PATTERN,
+  CURRENCY_PATTERN,
+  type AllocationError,
+  type PaymentHeaderError,
+  allocatedTotal,
+  checkAllocations,
+  checkPaymentHeader,
+  normalizeCurrency,
+  paymentDirectionFor,
+  unallocatedRemainder,
+} from './ledger.logic';
 import { formatMoney } from '../../trade/trade-labels';
 
-const AMOUNT_PATTERN = /^\d{1,15}(\.\d{1,4})?$/;
 const OPEN_STATUSES = ['OPEN', 'PARTIAL'];
+
+/** Thông báo cho lỗi ở phần đầu phiếu thanh toán. */
+export function paymentHeaderErrorText(error: PaymentHeaderError): string {
+  switch (error) {
+    case 'PARTNER_REQUIRED':
+      return xnkT('Chọn đối tác.');
+    case 'BRANCH_REQUIRED':
+      return xnkT('Chọn chi nhánh.');
+    case 'CURRENCY_INVALID':
+      return xnkT('Đồng tiền gồm 3 chữ cái, ví dụ USD.');
+    case 'AMOUNT_INVALID':
+      return xnkT('Nhập số tiền thanh toán hợp lệ, tối đa 4 chữ số thập phân.');
+    case 'PAID_AT_REQUIRED':
+      return xnkT('Chọn ngày thanh toán.');
+  }
+}
 
 /** Thông báo cho lỗi phân bổ phía trình duyệt. */
 export function allocationErrorText(error: AllocationError): string {
   switch (error) {
     case 'NO_LINES':
       return xnkT('Thêm ít nhất một khoản phân bổ.');
+    case 'MISSING_ACCOUNT':
+      return xnkT('Chọn khoản công nợ cho mỗi dòng phân bổ.');
     case 'NON_POSITIVE':
       return xnkT('Số tiền phân bổ phải lớn hơn 0.');
     case 'INVALID_AMOUNT':
@@ -122,7 +150,7 @@ export function allocationErrorText(error: AllocationError): string {
         </label>
         <label>
           <span i18n>{{ i18n.t('Đồng tiền (ví dụ USD)') }}</span>
-          <input class="field" formControlName="currency" maxlength="3" aria-required="true" />
+          <input class="field" style="text-transform: uppercase" formControlName="currency" maxlength="3" autocomplete="off" aria-required="true" (input)="onCurrencyInput()" />
         </label>
         <label>
           <span i18n>{{ i18n.t('Số tiền thanh toán') }}</span>
@@ -140,6 +168,12 @@ export function allocationErrorText(error: AllocationError): string {
         @if (carryOver()) {
           <div class="notice" role="status" i18n>
             {{ i18n.t('Ngày thanh toán dùng tỷ giá mang sang vì nguồn lỗi. Quy đổi VND của khoản này sẽ dùng tỷ giá đó.') }}
+          </div>
+        }
+
+        @if (noOpenItems()) {
+          <div class="notice" role="status" i18n>
+            {{ i18n.t('Đối tác này không có khoản công nợ còn mở bằng đồng tiền đã chọn, nên chưa có khoản nào để phân bổ.') }}
           </div>
         }
 
@@ -186,7 +220,7 @@ export function allocationErrorText(error: AllocationError): string {
 
         <div class="wide bar">
           <a class="ghost-btn" routerLink="/cong-no" i18n>{{ i18n.t('Hủy') }}</a>
-          <button type="submit" class="primary-btn" [disabled]="busy() || !canSave()" i18n>{{ i18n.t('Ghi thanh toán') }}</button>
+          <button type="submit" class="primary-btn" [disabled]="busy()" i18n>{{ i18n.t('Ghi thanh toán') }}</button>
         </div>
       </form>
     </section>
@@ -210,12 +244,16 @@ export class PaymentFormComponent implements OnInit {
   readonly formError = signal<string | null>(null);
   readonly carryOver = signal(false);
   readonly openItems = signal<AccountItem[]>([]);
+  /** Đã tải xong danh sách khoản công nợ cho đối tác và đồng tiền hợp lệ mà không có khoản nào còn mở. */
+  readonly noOpenItems = signal(false);
+  /** Đã bấm ghi ít nhất một lần: từ đó thông báo lỗi cập nhật theo từng thay đổi trên form. */
+  private attempted = false;
   readonly branches = computed(() => this.working.allowed().filter((b) => b.id !== undefined).map((b) => ({ id: b.id as string, name: b.name })));
 
   readonly form = new FormGroup({
     partnerId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     branchId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    currency: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[A-Z]{3}$/)] }),
+    currency: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(CURRENCY_PATTERN)] }),
     amount: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(AMOUNT_PATTERN)] }),
     paidAt: new FormControl(new Date().toISOString().slice(0, 10), { nonNullable: true, validators: [Validators.required] }),
     allocations: new FormArray<FormGroup<{ accountItemId: FormControl<string>; amount: FormControl<string> }>>([]),
@@ -236,7 +274,15 @@ export class PaymentFormComponent implements OnInit {
     return checkAllocations(this.form.controls.amount.value, lines, this.outstandingById());
   });
 
-  readonly canSave = computed(() => this.form.valid && this.lineError() === null && this.allocationLines().length > 0);
+  /** Lý do chưa ghi được (tiếng Việt), null nếu hợp lệ. Dùng khi bấm ghi, không khóa nút để người dùng thấy lý do. */
+  problemText(): string | null {
+    const header = checkPaymentHeader(this.form.getRawValue());
+    if (header) {
+      return paymentHeaderErrorText(header);
+    }
+    const lines = this.lineError();
+    return lines ? allocationErrorText(lines) : null;
+  }
 
   readonly totalText = computed(() => {
     const total = allocatedTotal(this.allocationLines());
@@ -252,7 +298,12 @@ export class PaymentFormComponent implements OnInit {
 
   ngOnInit(): void {
     this.partners.load();
-    this.form.valueChanges.subscribe(() => this.allocationLines.set(this.readLines()));
+    this.form.valueChanges.subscribe(() => {
+      this.allocationLines.set(this.readLines());
+      if (this.attempted && !this.busy()) {
+        this.formError.set(this.problemText());
+      }
+    });
     this.form.controls.partnerId.valueChanges.subscribe(() => this.refreshOpenItems());
     this.form.controls.currency.valueChanges.subscribe(() => {
       this.refreshOpenItems();
@@ -291,11 +342,21 @@ export class PaymentFormComponent implements OnInit {
     this.allocations.removeAt(index);
   }
 
+  /** Gõ đồng tiền chữ thường ("usd") thì tự đổi thành chữ hoa để khớp định dạng yêu cầu. */
+  onCurrencyInput(): void {
+    const control = this.form.controls.currency;
+    const normalized = normalizeCurrency(control.value);
+    if (normalized !== control.value) {
+      control.setValue(normalized);
+    }
+  }
+
   save(): void {
-    const error = this.lineError();
-    if (!this.canSave()) {
+    this.attempted = true;
+    const problem = this.problemText();
+    if (problem) {
       this.form.markAllAsTouched();
-      this.formError.set(error ? allocationErrorText(error) : xnkT('Điền đủ thông tin và phân bổ.'));
+      this.formError.set(problem);
       return;
     }
     const raw = this.form.getRawValue();
@@ -336,26 +397,31 @@ export class PaymentFormComponent implements OnInit {
   /** Tải các khoản còn mở của đối tác và đồng tiền đã chọn. */
   private refreshOpenItems(): void {
     const { partnerId, currency } = this.form.getRawValue();
-    if (!partnerId || !/^[A-Z]{3}$/.test(currency)) {
+    if (!partnerId || !CURRENCY_PATTERN.test(currency)) {
       this.openItems.set([]);
+      this.noOpenItems.set(false);
       return;
     }
     this.api.listAccountItems({ partnerId, currency, limit: 100 }).subscribe({
       next: (page) => {
         this.openItems.set(page.items.filter((i) => OPEN_STATUSES.includes(i.status)));
+        this.noOpenItems.set(this.openItems().length === 0);
         const first = this.openItems()[0];
         if (first) {
           this.direction.set(paymentDirectionFor(first.kind));
         }
       },
-      error: () => this.openItems.set([]),
+      error: () => {
+        this.openItems.set([]);
+        this.noOpenItems.set(false);
+      },
     });
   }
 
   /** Xem trước tỷ giá của ngày thanh toán để cảnh báo tỷ giá mang sang. */
   private previewRate(): void {
     const { currency, paidAt } = this.form.getRawValue();
-    if (!/^[A-Z]{3}$/.test(currency) || !paidAt) {
+    if (!CURRENCY_PATTERN.test(currency) || !paidAt) {
       this.carryOver.set(false);
       return;
     }

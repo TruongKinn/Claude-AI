@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,9 +33,13 @@ public class ApiGatewayAdminController {
             + "RATE_LIMITED|NOT_FOUND");
     private static final int MAX_LOG_LIMIT = 200;
 
-    private final ApiGatewayRepository repository;
+    private static final Pattern API_CODE = Pattern.compile("[a-z0-9][a-z0-9_-]{2,63}");
 
-    public ApiGatewayAdminController(ApiGatewayRepository repository) {
+    private final ApiGatewayRepository repository;
+    private final DynamicApiService dynamic;
+
+    public ApiGatewayAdminController(ApiGatewayRepository repository, DynamicApiService dynamic) {
+        this.dynamic = dynamic;
         this.repository = repository;
     }
 
@@ -53,7 +58,16 @@ public class ApiGatewayAdminController {
     }
 
     public record EndpointView(String code, String method, String path, String description, boolean enabled,
-            int rateLimitPerMinute, Instant updatedAt) {
+            int rateLimitPerMinute, Instant updatedAt, boolean custom, String sqlData, String sqlCount,
+            List<String> params) {
+    }
+
+    public record EndpointDef(String code, String description, String sqlData, String sqlCount,
+            Integer rateLimitPerMinute) {
+    }
+
+    public record TestRequest(String sqlData, String sqlCount, Map<String, String> params, Integer page,
+            Integer size) {
     }
 
     public record EndpointPatch(Boolean enabled, Integer rateLimitPerMinute) {
@@ -119,6 +133,77 @@ public class ApiGatewayAdminController {
         return repository.endpoints().stream().map(ApiGatewayAdminController::view).toList();
     }
 
+    @PostMapping("/endpoints")
+    @RequiresPermission("user:manage")
+    public EndpointView createEndpoint(@RequestBody EndpointDef def) {
+        String code = def.code() == null ? "" : def.code().trim();
+        if (!API_CODE.matcher(code).matches()) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR,
+                    "Mã API gồm chữ thường, số, gạch ngang hoặc gạch dưới, 3 đến 64 ký tự");
+        }
+        if (repository.endpoint(code).isPresent()) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Mã API đã tồn tại");
+        }
+        DynamicApiService.validate(def.sqlData(), "SQL dữ liệu");
+        String count = DynamicApiService.clean(def.sqlCount());
+        if (count != null) {
+            DynamicApiService.validate(count, "SQL count");
+        }
+        int limit = def.rateLimitPerMinute() == null ? 60 : def.rateLimitPerMinute();
+        if (limit < 1 || limit > 10000) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Giới hạn phải từ 1 đến 10000 lần/phút");
+        }
+        repository.insertCustomEndpoint(code, CommonApiGateway.PREFIX + code, blankToNull(def.description()), limit,
+                DynamicApiService.clean(def.sqlData()), count, Instant.now());
+        return view(repository.endpoint(code).orElseThrow());
+    }
+
+    @PutMapping("/endpoints/{code}")
+    @RequiresPermission("user:manage")
+    public EndpointView updateEndpointDef(@PathVariable String code, @RequestBody EndpointDef def) {
+        EndpointRow current = repository.endpoint(code)
+                .filter(EndpointRow::custom)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy API động"));
+        DynamicApiService.validate(def.sqlData(), "SQL dữ liệu");
+        String count = DynamicApiService.clean(def.sqlCount());
+        if (count != null) {
+            DynamicApiService.validate(count, "SQL count");
+        }
+        repository.updateCustomEndpoint(current.code(), blankToNull(def.description()),
+                DynamicApiService.clean(def.sqlData()), count, Instant.now());
+        return view(repository.endpoint(code).orElseThrow());
+    }
+
+    @DeleteMapping("/endpoints/{code}")
+    @RequiresPermission("user:manage")
+    public Map<String, Integer> deleteEndpoint(@PathVariable String code) {
+        int n = repository.deleteCustomEndpoint(code);
+        if (n == 0) {
+            throw new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy API động (API cố định không xóa được)");
+        }
+        return Map.of("deleted", n);
+    }
+
+    /** Chạy thử SQL chưa lưu để xem kết quả và JSON trả ra. */
+    @PostMapping("/endpoints/test")
+    @RequiresPermission("user:manage")
+    public Map<String, Object> test(@RequestBody TestRequest req) {
+        DynamicApiService.validate(req.sqlData(), "SQL dữ liệu");
+        String count = DynamicApiService.clean(req.sqlCount());
+        if (count != null) {
+            DynamicApiService.validate(count, "SQL count");
+        }
+        var r = dynamic.run(DynamicApiService.clean(req.sqlData()), count,
+                req.params() == null ? Map.of() : req.params(), req.page() == null ? 0 : req.page(),
+                req.size() == null ? 10 : req.size());
+        Map<String, Object> body = new java.util.LinkedHashMap<>();
+        body.put("data", r.data());
+        body.put("page", r.page());
+        body.put("size", r.size());
+        body.put("total", r.total());
+        return body;
+    }
+
     @PatchMapping("/endpoints/{code}")
     @RequiresPermission("user:manage")
     public EndpointView patchEndpoint(@PathVariable String code, @RequestBody EndpointPatch patch) {
@@ -174,7 +259,8 @@ public class ApiGatewayAdminController {
 
     private static EndpointView view(EndpointRow e) {
         return new EndpointView(e.code(), e.method(), e.path(), e.description(), e.enabled(),
-                e.rateLimitPerMinute(), e.updatedAt());
+                e.rateLimitPerMinute(), e.updatedAt(), e.custom(), e.sqlData(), e.sqlCount(),
+                e.custom() ? DynamicApiService.paramNames(e.sqlData(), e.sqlCount()) : List.of());
     }
 
     private static LogView view(LogRow l) {

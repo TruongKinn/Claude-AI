@@ -185,6 +185,35 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
 
     // ---- hỗ trợ ----
 
+    @Test
+    void customSqlApiReturnsPagedDataWithCountAndRejectsWrites() throws Exception {
+        String key = createClient("sql-" + uniq());
+        String api = "api_" + uniq();
+        String sql = "SELECT g AS n, :tag AS tag FROM generate_series(1, 25) AS g ORDER BY g";
+        String body = JSON.writeValueAsString(Map.of("code", api, "description", "thử", "sqlData", sql,
+                "sqlCount", "", "rateLimitPerMinute", 100));
+        assertStatus(call(post(ADMIN_BASE + "/endpoints").contentType("application/json").content(body), adminAuth), 200);
+
+        MvcResult page = call(get("/api/common/v1/" + api).param("tag", "x").param("page", "1").param("size", "10")
+                .header("x-api-key", key), null);
+
+        assertStatus(page, 200);
+        JsonNode json = JSON.readTree(page.getResponse().getContentAsString());
+        assertThat(json.get("total").asLong()).isEqualTo(25);
+        assertThat(json.get("data").size()).isEqualTo(10);
+        assertThat(json.get("data").get(0).get("n").asInt()).isEqualTo(11);
+        assertThat(json.get("data").get(0).get("tag").asString()).isEqualTo("x");
+
+        String bad = JSON.writeValueAsString(Map.of("sqlData", "DELETE FROM platform.api_client", "params", Map.of()));
+        assertStatus(call(post(ADMIN_BASE + "/endpoints/test").contentType("application/json").content(bad), adminAuth), 422);
+        String chained = JSON.writeValueAsString(Map.of("sqlData", "SELECT 1; DELETE FROM platform.api_client",
+                "params", Map.of()));
+        assertStatus(call(post(ADMIN_BASE + "/endpoints/test").contentType("application/json").content(chained), adminAuth), 422);
+
+        assertStatus(call(delete(ADMIN_BASE + "/endpoints/" + api), adminAuth), 200);
+        assertStatus(call(get("/api/common/v1/" + api).header("x-api-key", key), null), 404);
+    }
+
     private String createClient(String code) throws Exception {
         MvcResult result = createClientRequest(code, "Đối tác " + code);
         assertStatus(result, 200);

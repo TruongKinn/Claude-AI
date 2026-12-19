@@ -15,6 +15,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { TopbarComponent } from 'shared-ui';
+import { ApiBuilderComponent } from './api-builder.component';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { COMMON_API_ADMIN_API, HttpCommonApiAdminApi } from './common-api.api';
 import type { CommonApiAdminApi } from './common-api.api';
@@ -59,6 +60,7 @@ const COMMON_API_STYLES = `
     DatePipe,
     FormsModule,
     TopbarComponent,
+    ApiBuilderComponent,
     NzAlertModule,
     NzButtonModule,
     NzInputModule,
@@ -125,6 +127,10 @@ const COMMON_API_STYLES = `
             }
           </tbody>
         </nz-table>
+      </nz-tab>
+
+      <nz-tab nzTitle="Cấu hình API (SQL)">
+        <xnk-api-builder [endpoints]="endpoints()" (changed)="loadEndpoints()" />
       </nz-tab>
 
       <nz-tab nzTitle="API và giới hạn">
@@ -371,7 +377,7 @@ export class CommonApiAdminPageComponent implements OnInit {
   filterApi(apiCode: string): void {
     this.fApi.set(apiCode);
     this.fOutcome.set('');
-    this.tabIndex.set(2);
+    this.tabIndex.set(3);
     this.loadLogs();
   }
 
@@ -421,7 +427,7 @@ export class CommonApiAdminPageComponent implements OnInit {
       });
   }
 
-  private loadEndpoints(): void {
+  loadEndpoints(): void {
     this.api
       .endpoints()
       .pipe(takeUntilDestroyed(this.destroyRef))

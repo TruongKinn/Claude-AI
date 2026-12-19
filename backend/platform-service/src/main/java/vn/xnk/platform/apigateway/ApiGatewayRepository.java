@@ -66,11 +66,15 @@ public class ApiGatewayRepository {
     // ---- cấu hình API ----
 
     public record EndpointRow(String code, String method, String path, String description, boolean enabled,
-            int rateLimitPerMinute, Instant updatedAt) {
+            int rateLimitPerMinute, Instant updatedAt, String sqlData, String sqlCount) {
+        /** API động: có câu SQL do quản trị cấu hình. */
+        public boolean custom() {
+            return sqlData != null;
+        }
     }
 
     private static final String ENDPOINT_COLUMNS =
-            "code, method, path, description, enabled, rate_limit_per_minute, updated_at";
+            "code, method, path, description, enabled, rate_limit_per_minute, updated_at, sql_data, sql_count";
 
     public Optional<EndpointRow> endpoint(String code) {
         return jdbc.query("SELECT " + ENDPOINT_COLUMNS + " FROM platform.api_endpoint WHERE code = ?",
@@ -85,6 +89,22 @@ public class ApiGatewayRepository {
     public void updateEndpoint(String code, boolean enabled, int rateLimitPerMinute, Instant now) {
         jdbc.update("UPDATE platform.api_endpoint SET enabled = ?, rate_limit_per_minute = ?, updated_at = ?"
                 + " WHERE code = ?", enabled, rateLimitPerMinute, ts(now), code);
+    }
+
+    public void insertCustomEndpoint(String code, String path, String description, int rateLimit, String sqlData,
+            String sqlCount, Instant now) {
+        jdbc.update("INSERT INTO platform.api_endpoint (code, method, path, description, enabled,"
+                + " rate_limit_per_minute, updated_at, sql_data, sql_count) VALUES (?, 'GET', ?, ?, true, ?, ?, ?, ?)",
+                code, path, description, rateLimit, ts(now), sqlData, sqlCount);
+    }
+
+    public void updateCustomEndpoint(String code, String description, String sqlData, String sqlCount, Instant now) {
+        jdbc.update("UPDATE platform.api_endpoint SET description = ?, sql_data = ?, sql_count = ?, updated_at = ?"
+                + " WHERE code = ? AND sql_data IS NOT NULL", description, sqlData, sqlCount, ts(now), code);
+    }
+
+    public int deleteCustomEndpoint(String code) {
+        return jdbc.update("DELETE FROM platform.api_endpoint WHERE code = ? AND sql_data IS NOT NULL", code);
     }
 
     // ---- nhật ký ----
@@ -152,7 +172,7 @@ public class ApiGatewayRepository {
     private static EndpointRow mapEndpoint(ResultSet rs, int n) throws SQLException {
         return new EndpointRow(rs.getString("code"), rs.getString("method"), rs.getString("path"),
                 rs.getString("description"), rs.getBoolean("enabled"), rs.getInt("rate_limit_per_minute"),
-                instant(rs, "updated_at"));
+                instant(rs, "updated_at"), rs.getString("sql_data"), rs.getString("sql_count"));
     }
 
     private static LogRow mapLog(ResultSet rs, int n) throws SQLException {

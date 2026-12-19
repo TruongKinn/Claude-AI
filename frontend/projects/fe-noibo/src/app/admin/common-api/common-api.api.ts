@@ -4,6 +4,8 @@ import type { Observable } from 'rxjs';
 import type {
   CommonApiClient,
   CommonApiEndpoint,
+  CommonApiEndpointDef,
+  CommonApiTestResult,
   CommonApiLog,
   CommonApiLogFilter,
   CommonApiSummary,
@@ -19,6 +21,10 @@ export interface CommonApiAdminApi {
   setClientEnabled(clientId: string, enabled: boolean): Observable<CommonApiClient>;
   endpoints(): Observable<CommonApiEndpoint[]>;
   updateEndpoint(code: string, patch: { enabled?: boolean; rateLimitPerMinute?: number }): Observable<CommonApiEndpoint>;
+  createEndpoint(def: CommonApiEndpointDef): Observable<CommonApiEndpoint>;
+  saveEndpoint(def: CommonApiEndpointDef): Observable<CommonApiEndpoint>;
+  deleteEndpoint(code: string): Observable<{ deleted: number }>;
+  testEndpoint(req: { sqlData: string; sqlCount: string; params: Record<string, string> }): Observable<CommonApiTestResult>;
   logs(filter: CommonApiLogFilter): Observable<CommonApiLog[]>;
   summary(): Observable<CommonApiSummary[]>;
   purgeLogs(apiCode: string): Observable<{ deleted: number }>;
@@ -56,6 +62,22 @@ export class HttpCommonApiAdminApi implements CommonApiAdminApi {
     patch: { enabled?: boolean; rateLimitPerMinute?: number },
   ): Observable<CommonApiEndpoint> {
     return this.http.patch<CommonApiEndpoint>(`${COMMON_API_BASE}/endpoints/${code}`, patch);
+  }
+
+  createEndpoint(def: CommonApiEndpointDef): Observable<CommonApiEndpoint> {
+    return this.http.post<CommonApiEndpoint>(`${COMMON_API_BASE}/endpoints`, def);
+  }
+
+  saveEndpoint(def: CommonApiEndpointDef): Observable<CommonApiEndpoint> {
+    return this.http.put<CommonApiEndpoint>(`${COMMON_API_BASE}/endpoints/${def.code}`, def);
+  }
+
+  deleteEndpoint(code: string): Observable<{ deleted: number }> {
+    return this.http.delete<{ deleted: number }>(`${COMMON_API_BASE}/endpoints/${code}`);
+  }
+
+  testEndpoint(req: { sqlData: string; sqlCount: string; params: Record<string, string> }): Observable<CommonApiTestResult> {
+    return this.http.post<CommonApiTestResult>(`${COMMON_API_BASE}/endpoints/test`, { ...req, page: 0, size: 10 });
   }
 
   logs(filter: CommonApiLogFilter): Observable<CommonApiLog[]> {

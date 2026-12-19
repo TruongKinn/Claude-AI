@@ -27,6 +27,67 @@ export interface CommonApiEndpoint {
   readonly enabled: boolean;
   readonly rateLimitPerMinute: number;
   readonly updatedAt: string;
+  /** API động: có câu SQL do quản trị cấu hình. */
+  readonly custom: boolean;
+  readonly sqlData: string | null;
+  readonly sqlCount: string | null;
+  /** Tên tham số truy vấn người gọi phải truyền (các :ten trong SQL). */
+  readonly params: readonly string[];
+}
+
+export interface CommonApiEndpointDef {
+  readonly code: string;
+  readonly description: string;
+  readonly sqlData: string;
+  readonly sqlCount: string;
+  readonly rateLimitPerMinute: number;
+}
+
+export interface CommonApiTestResult {
+  readonly data: ReadonlyArray<Record<string, unknown>>;
+  readonly page: number;
+  readonly size: number;
+  readonly total: number;
+}
+
+const SQL_PARAM = /(?<!:):([a-zA-Z_][a-zA-Z0-9_]*)/g;
+const RESERVED_PARAMS = new Set(['page', 'size', 'limit', 'offset']);
+
+/** Tên tham số trong SQL (:ten), không tính page/size do hệ thống cấp. */
+export function sqlParamNames(...sqls: ReadonlyArray<string | null | undefined>): string[] {
+  const names = new Set<string>();
+  for (const sql of sqls) {
+    for (const m of (sql ?? '').matchAll(SQL_PARAM)) {
+      if (!RESERVED_PARAMS.has(m[1])) names.add(m[1]);
+    }
+  }
+  return [...names];
+}
+
+export const API_CODE_PATTERN = /^[a-z0-9][a-z0-9_-]{2,63}$/;
+
+export function isValidApiCode(code: string): boolean {
+  return API_CODE_PATTERN.test(code.trim());
+}
+
+export function isSelectSql(sql: string): boolean {
+  const body = sql.trim().replace(/;+\s*$/, '');
+  return /^(select|with)\b/i.test(body) && !body.includes(';');
+}
+
+export interface PostmanGuide {
+  readonly url: string;
+  readonly curl: string;
+  readonly sampleBody: string;
+}
+
+/** Hướng dẫn gọi API từ Postman: URL, header và lệnh curl tương đương. */
+export function postmanGuide(origin: string, code: string, params: readonly string[], sample: Record<string, string>): PostmanGuide {
+  const query = ['page=0', 'size=50', ...params.map((p) => `${p}=${encodeURIComponent(sample[p] ?? '')}`)].join('&');
+  const url = `${origin}/api/common/v1/${code}?${query}`;
+  const curl = `curl -X GET "${url}" -H "x-api-key: <KHÓA_CLIENT>"`;
+  const sampleBody = JSON.stringify({ data: [{ '...': '...' }], page: 0, size: 50, total: 0 }, null, 2);
+  return { url, curl, sampleBody };
 }
 
 export interface CommonApiLog {

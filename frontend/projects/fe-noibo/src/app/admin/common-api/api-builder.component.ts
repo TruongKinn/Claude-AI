@@ -1,0 +1,308 @@
+import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
+import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzModalService } from 'ng-zorro-antd/modal';
+import { NzTableModule } from 'ng-zorro-antd/table';
+import { NzTagModule } from 'ng-zorro-antd/tag';
+import { COMMON_API_ADMIN_API } from './common-api.api';
+import type { CommonApiEndpoint, CommonApiTestResult } from './common-api.logic';
+import { commonApiErrorDetail, isSelectSql, isValidApiCode, postmanGuide, sqlParamNames } from './common-api.logic';
+
+const STYLES = `
+  .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
+  .hint { color: var(--xnk-text-muted, #6b7280); font-size: 13px; margin: 6px 0 12px; }
+  .section-title { margin: 24px 0 8px; font-size: 16px; font-weight: 600; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr 160px; gap: 12px; margin-bottom: 12px; }
+  .field label { display: block; font-weight: 500; margin-bottom: 4px; }
+  textarea.sql { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; min-height: 150px; }
+  textarea.count { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; min-height: 70px; }
+  pre.out { margin: 8px 0; padding: 12px; border-radius: 6px; background: rgba(0,0,0,0.05); max-height: 360px; overflow: auto; font-size: 12.5px; }
+  .params { display: flex; gap: 12px; flex-wrap: wrap; margin: 8px 0 12px; }
+  .params > div { min-width: 200px; }
+  .card { border: 1px solid rgba(0,0,0,0.1); border-radius: 8px; padding: 16px; margin-top: 16px; }
+`;
+
+/**
+ * Cấu hình API động: đặt mã, SQL dữ liệu, SQL count và tham số; chạy thử xem JSON trả ra; xem cách gọi bằng
+ * Postman/curl. SQL chỉ nhận SELECT/WITH, tham số viết dạng :ten, hệ thống tự cấp :page và :size.
+ */
+@Component({
+  selector: 'xnk-api-builder',
+  imports: [FormsModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzTableModule, NzTagModule],
+  styles: [STYLES],
+  template: `
+    <p class="hint">
+      Mỗi API động chạy một câu SELECT và trả JSON dạng <code>{{ '{' }} data, page, size, total {{ '}' }}</code>. Viết tham số là
+      <code>:ten</code> (vd <code>WHERE status = :status</code>); với cột kiểu uuid, ngày hoặc số hãy ép kiểu, vd
+      <code>:id::uuid</code>. Hệ thống tự phân trang bằng <code>page</code> và <code>size</code>.
+    </p>
+
+    <div class="actions">
+      <button nz-button nzType="primary" (click)="startNew()">Thêm API</button>
+    </div>
+
+    <nz-table [nzData]="customs()" [nzShowPagination]="false" nzSize="middle" nzBordered style="margin-top: 12px">
+      <thead>
+        <tr>
+          <th>Mã API</th>
+          <th>Tham số</th>
+          <th>Mô tả</th>
+          <th nzWidth="90px">Trạng thái</th>
+          <th nzWidth="230px">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (e of customs(); track e.code) {
+          <tr>
+            <td class="mono">{{ e.code }}</td>
+            <td class="mono">{{ e.params.join(', ') || '—' }}</td>
+            <td>{{ e.description }}</td>
+            <td><nz-tag [nzColor]="e.enabled ? 'green' : 'default'">{{ e.enabled ? 'Bật' : 'Tắt' }}</nz-tag></td>
+            <td>
+              <div class="actions">
+                <button nz-button nzSize="small" (click)="edit(e)">Sửa</button>
+                <button nz-button nzSize="small" nzDanger [disabled]="busy()" (click)="remove(e)">Xóa</button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="hint">Chưa có API động nào. Bấm "Thêm API" để tạo.</td></tr>
+        }
+      </tbody>
+    </nz-table>
+
+    @if (editing()) {
+      <div class="card">
+        <div class="section-title" style="margin-top: 0">{{ isNew() ? 'Thêm API' : 'Sửa API ' + code() }}</div>
+        <div class="grid">
+          <div class="field">
+            <label for="b-code">Mã API (nằm trong URL)</label>
+            <input nz-input id="b-code" maxlength="64" placeholder="vd: danh-sach-lo-hang" [disabled]="!isNew()" [ngModel]="code()" (ngModelChange)="code.set($event)" />
+          </div>
+          <div class="field">
+            <label for="b-desc">Mô tả</label>
+            <input nz-input id="b-desc" maxlength="500" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+          </div>
+          <div class="field">
+            <label for="b-rate">Giới hạn / phút</label>
+            <nz-input-number id="b-rate" [nzMin]="1" [nzMax]="10000" [nzPrecision]="0" [disabled]="!isNew()" [ngModel]="rate()" (ngModelChange)="rate.set($event ?? 60)" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="b-sql">SQL dữ liệu</label>
+          <textarea nz-input class="sql" id="b-sql" spellcheck="false" placeholder="SELECT id, code, status FROM logistics.shipment WHERE status = :status ORDER BY created_at DESC" [ngModel]="sqlData()" (ngModelChange)="sqlData.set($event)"></textarea>
+        </div>
+        <div class="field" style="margin-top: 12px">
+          <label for="b-count">SQL count (không bắt buộc)</label>
+          <textarea nz-input class="count" id="b-count" spellcheck="false" placeholder="Để trống để tự đếm: SELECT count(*) FROM (SQL dữ liệu). Hoặc viết riêng: SELECT count(*) FROM logistics.shipment WHERE status = :status" [ngModel]="sqlCount()" (ngModelChange)="sqlCount.set($event)"></textarea>
+          <div class="hint">Câu count dùng chung tham số với SQL dữ liệu và phải trả đúng một số.</div>
+        </div>
+
+        @if (paramNames().length > 0) {
+          <div class="section-title">Giá trị tham số để chạy thử</div>
+          <div class="params">
+            @for (p of paramNames(); track p) {
+              <div>
+                <label class="mono" [attr.for]="'tp-' + p">{{ p }}</label>
+                <input nz-input [id]="'tp-' + p" [ngModel]="sample()[p] ?? ''" (ngModelChange)="setSample(p, $event)" />
+              </div>
+            }
+          </div>
+        }
+
+        <div class="actions">
+          <button nz-button [disabled]="busy() || !sqlOk()" (click)="test()">Chạy thử</button>
+          <button nz-button nzType="primary" [disabled]="busy() || !canSave()" (click)="save()">{{ isNew() ? 'Tạo API' : 'Lưu thay đổi' }}</button>
+          <button nz-button (click)="editing.set(false)">Đóng</button>
+        </div>
+        @if (!sqlOk() && sqlData().trim() !== '') {
+          <div class="hint" style="color: #cf1322">SQL phải bắt đầu bằng SELECT hoặc WITH và chỉ có một câu lệnh.</div>
+        }
+        @if (testError(); as err) {
+          <div class="hint" style="color: #cf1322">{{ err }}</div>
+        }
+
+        @if (result(); as r) {
+          <div class="section-title">Kết quả chạy thử (10 dòng đầu, tổng {{ r.total }} dòng)</div>
+          <pre class="out">{{ json(r) }}</pre>
+        }
+
+        @if (guide(); as g) {
+          <div class="section-title">Cách gọi bằng Postman</div>
+          <div class="hint">Lưu API trước, sau đó dùng khóa của một client ở tab "Client và khóa". Client và API phải đang bật.</div>
+          <ol class="hint" style="line-height: 1.8">
+            <li>Postman: tạo request, chọn phương thức <b>GET</b>, dán URL bên dưới.</li>
+            <li>Tab <b>Headers</b>: thêm <code>x-api-key</code> = khóa client. (Hoặc tab Authorization, chọn Basic Auth: Username = mã client, Password = khóa.)</li>
+            <li>Bấm <b>Send</b>. Đổi <code>page</code> và <code>size</code> (tối đa 1000) để phân trang.</li>
+          </ol>
+          <div class="field">
+            <label>URL</label>
+            <pre class="out mono">{{ g.url }}</pre>
+            <button nz-button nzSize="small" (click)="copy(g.url)">Sao chép URL</button>
+          </div>
+          <div class="field" style="margin-top: 12px">
+            <label>curl tương đương</label>
+            <pre class="out mono">{{ g.curl }}</pre>
+            <button nz-button nzSize="small" (click)="copy(g.curl)">Sao chép curl</button>
+          </div>
+          <div class="field" style="margin-top: 12px">
+            <label>Cấu trúc JSON trả về</label>
+            <pre class="out mono">{{ g.sampleBody }}</pre>
+          </div>
+        }
+      </div>
+    }
+  `,
+})
+export class ApiBuilderComponent {
+  readonly endpoints = input.required<readonly CommonApiEndpoint[]>();
+  readonly changed = output<void>();
+
+  private readonly api = inject(COMMON_API_ADMIN_API);
+  private readonly message = inject(NzMessageService);
+  private readonly modal = inject(NzModalService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly customs = computed(() => this.endpoints().filter((e) => e.custom));
+
+  readonly editing = signal(false);
+  readonly isNew = signal(true);
+  readonly busy = signal(false);
+  readonly code = signal('');
+  readonly description = signal('');
+  readonly rate = signal(60);
+  readonly sqlData = signal('');
+  readonly sqlCount = signal('');
+  readonly sample = signal<Record<string, string>>({});
+  readonly result = signal<CommonApiTestResult | null>(null);
+  readonly testError = signal<string | null>(null);
+
+  readonly paramNames = computed(() => sqlParamNames(this.sqlData(), this.sqlCount()));
+  readonly sqlOk = computed(() => isSelectSql(this.sqlData()) && (this.sqlCount().trim() === '' || isSelectSql(this.sqlCount())));
+  readonly canSave = computed(() => this.sqlOk() && isValidApiCode(this.code()) && this.sqlData().trim() !== '');
+  readonly guide = computed(() =>
+    isValidApiCode(this.code())
+      ? postmanGuide(window.location.origin, this.code().trim(), this.paramNames(), this.sample())
+      : null,
+  );
+
+  json(value: unknown): string {
+    return JSON.stringify(value, null, 2);
+  }
+
+  setSample(name: string, value: string): void {
+    this.sample.update((s) => ({ ...s, [name]: value }));
+  }
+
+  startNew(): void {
+    this.isNew.set(true);
+    this.code.set('');
+    this.description.set('');
+    this.rate.set(60);
+    this.sqlData.set('');
+    this.sqlCount.set('');
+    this.sample.set({});
+    this.reset();
+    this.editing.set(true);
+  }
+
+  edit(e: CommonApiEndpoint): void {
+    this.isNew.set(false);
+    this.code.set(e.code);
+    this.description.set(e.description ?? '');
+    this.rate.set(e.rateLimitPerMinute);
+    this.sqlData.set(e.sqlData ?? '');
+    this.sqlCount.set(e.sqlCount ?? '');
+    this.sample.set({});
+    this.reset();
+    this.editing.set(true);
+  }
+
+  test(): void {
+    this.reset();
+    this.run(
+      this.api.testEndpoint({ sqlData: this.sqlData(), sqlCount: this.sqlCount(), params: this.sample() }),
+      (r) => this.result.set(r),
+      (msg) => this.testError.set(msg),
+      'Chạy thử không thành công.',
+    );
+  }
+
+  save(): void {
+    const def = {
+      code: this.code().trim(),
+      description: this.description().trim(),
+      sqlData: this.sqlData(),
+      sqlCount: this.sqlCount(),
+      rateLimitPerMinute: this.rate(),
+    };
+    this.run(
+      this.isNew() ? this.api.createEndpoint(def) : this.api.saveEndpoint(def),
+      () => {
+        this.message.success(`Đã lưu API "${def.code}".`);
+        this.isNew.set(false);
+        this.changed.emit();
+      },
+      (msg) => this.message.error(msg),
+      'Không lưu được API.',
+    );
+  }
+
+  remove(e: CommonApiEndpoint): void {
+    this.modal.confirm({
+      nzTitle: `Xóa API "${e.code}"?`,
+      nzContent: 'Đối tác đang gọi API này sẽ nhận lỗi 404. Không thể hoàn tác.',
+      nzOkText: 'Xóa',
+      nzOkDanger: true,
+      nzCancelText: 'Hủy',
+      nzOnOk: () =>
+        this.run(
+          this.api.deleteEndpoint(e.code),
+          () => {
+            this.message.success(`Đã xóa API "${e.code}".`);
+            if (this.code() === e.code) this.editing.set(false);
+            this.changed.emit();
+          },
+          (msg) => this.message.error(msg),
+          'Không xóa được API.',
+        ),
+    });
+  }
+
+  copy(text: string): void {
+    void navigator.clipboard.writeText(text).then(
+      () => this.message.success('Đã sao chép.'),
+      () => this.message.error('Không sao chép được, hãy chọn và sao chép thủ công.'),
+    );
+  }
+
+  private reset(): void {
+    this.result.set(null);
+    this.testError.set(null);
+  }
+
+  private run<T>(
+    call: import('rxjs').Observable<T>,
+    onOk: (r: T) => void,
+    onError: (msg: string) => void,
+    fallback: string,
+  ): void {
+    this.busy.set(true);
+    call.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (r) => {
+        this.busy.set(false);
+        onOk(r);
+      },
+      error: (err: unknown) => {
+        this.busy.set(false);
+        onError(commonApiErrorDetail(err) ?? fallback);
+      },
+    });
+  }
+}

@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { buildPartnerAuthConfig, partnerCallbackPath } from './partner-auth.config';
+import { buildPartnerAuthConfig, isLocalDevHost, partnerCallbackPath } from './partner-auth.config';
+
+describe('isLocalDevHost', () => {
+  it('nhận diện localhost và loopback, không nhận doitac.localhost', () => {
+    expect(isLocalDevHost('localhost')).toBe(true);
+    expect(isLocalDevHost('127.0.0.1')).toBe(true);
+    expect(isLocalDevHost('doitac.localhost')).toBe(false);
+  });
+});
 
 function docWith(html: string): Document {
   return new DOMParser().parseFromString(html, 'text/html');

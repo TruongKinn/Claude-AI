@@ -21,6 +21,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import vn.xnk.common.crypto.CryptoRuntime;
 import vn.xnk.common.security.AccessContext;
 import vn.xnk.common.security.AccessContextCache;
 import vn.xnk.common.security.Realm;
@@ -115,7 +116,7 @@ public abstract class FinanceIntegrationTest {
         UUID id = UUID.randomUUID();
         jdbc.update("INSERT INTO exchange_rate (id, currency, rate_date, rate_to_base, base_currency, source, "
                 + "is_carried_over, is_manual, fetched_at) VALUES (?, ?, ?, ?, 'VND', ?, ?, ?, ?)",
-                id, currency, date, new BigDecimal(rateToBase), "TEST-" + suffix(), carriedOver, !carriedOver,
+                id, currency, date, encrypted(rateToBase, 8), "TEST-" + suffix(), carriedOver, !carriedOver,
                 java.sql.Timestamp.from(Instant.now()));
         return id;
     }
@@ -133,15 +134,25 @@ public abstract class FinanceIntegrationTest {
             String currency, String original, String outstanding, LocalDate txnDate, UUID rateId, String status) {
         jdbc.update("INSERT INTO account_item (id, kind, partner_id, branch_id, order_id, currency, original_amount, "
                 + "outstanding_amount, txn_date, rate_id, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                id, kind, partnerId, branchId, orderId, currency, new BigDecimal(original),
-                new BigDecimal(outstanding), txnDate, rateId, status);
+                id, kind, partnerId, branchId, orderId, currency, encrypted(original, 4),
+                encrypted(outstanding, 4), txnDate, rateId, status);
+    }
+
+    /** Bản mã của một số tiền, đúng như converter ghi xuống DB (cột tiền đã mã hóa). */
+    protected static String encrypted(String value, int scale) {
+        return CryptoRuntime.cipher().encryptDecimal(new BigDecimal(value), scale);
+    }
+
+    /** Giải mã một giá trị đọc thẳng từ cột tiền (chuỗi mã hóa). */
+    protected static BigDecimal dec(Object stored) {
+        return CryptoRuntime.cipher().decryptDecimal((String) stored);
     }
 
     /** Biểu thuế trong bản sao tham chiếu (ref_tax_rate). */
     protected UUID insertRefTaxRate(String hsCode, String taxType, String rate, LocalDate from, LocalDate to) {
         UUID id = UUID.randomUUID();
         jdbc.update("INSERT INTO ref_tax_rate (id, hs_code, tax_type, rate, effective_from, effective_to) "
-                + "VALUES (?, ?, ?, ?, ?, ?)", id, hsCode, taxType, new BigDecimal(rate), from, to);
+                + "VALUES (?, ?, ?, ?, ?, ?)", id, hsCode, taxType, encrypted(rate, 6), from, to);
         return id;
     }
 

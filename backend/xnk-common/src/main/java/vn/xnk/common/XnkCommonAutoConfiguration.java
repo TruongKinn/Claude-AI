@@ -10,6 +10,9 @@ import vn.xnk.common.audit.AuditPublisher;
 import vn.xnk.common.audit.AuditedAspect;
 import vn.xnk.common.batch.BatchSupport;
 import vn.xnk.common.batch.ShedLockConfig;
+import vn.xnk.common.crypto.CryptoAdminController;
+import vn.xnk.common.crypto.CryptoConfig;
+import vn.xnk.common.crypto.CryptoProperties;
 import vn.xnk.common.jobs.DynamicJobScheduler;
 import vn.xnk.common.jobs.JobAdminService;
 import vn.xnk.common.jobs.JobProperties;
@@ -49,7 +52,8 @@ import vn.xnk.common.web.ProblemDetailsAdvice;
         "org.springframework.boot.security.autoconfigure.web.servlet.ServletWebSecurityAutoConfiguration",
         "org.springframework.boot.security.autoconfigure.actuate.web.servlet.ManagementWebSecurityAutoConfiguration"})
 @EnableScheduling
-@EnableConfigurationProperties({XnkSecurityProperties.class, AccessContextProperties.class, JobProperties.class})
+@EnableConfigurationProperties({XnkSecurityProperties.class, AccessContextProperties.class, JobProperties.class,
+        CryptoProperties.class})
 @EnableJpaRepositories(basePackages = "vn.xnk.common")
 @EntityScan(basePackages = "vn.xnk.common")
 @Import({
@@ -83,6 +87,8 @@ import vn.xnk.common.web.ProblemDetailsAdvice;
         JobScheduleService.class,
         JobSupervisor.class,
         JobAdminService.class,
+        CryptoConfig.class,
+        CryptoAdminController.class,
         ObservabilityAutoConfig.class
 })
 public class XnkCommonAutoConfiguration {

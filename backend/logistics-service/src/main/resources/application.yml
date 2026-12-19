@@ -64,8 +64,15 @@ spring:
 # R6: hai realm, backend là resource server nhiều issuer, chọn theo claim iss của JWT.
 # XnkSecurityProperties nhận danh sách issuer (issuer-uri và jwk-set-uri), giống master-service.
 xnk:
+  # CORS: mặc định cho hai frontend thật và dev server (localhost:4200, 4201). Môi trường thật đặt XNK_CORS_ALLOWED_ORIGINS.
+  cors:
+    allowed-origins: ${XNK_CORS_ALLOWED_ORIGINS:https://noibo.localhost,https://doitac.localhost,http://localhost:4200,http://localhost:4201}
   security:
     master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
+    # Token client-credentials để gọi master /internal/users/{sub}/access-context; thiếu thì master trả 401 và API báo 503.
+    token-uri: ${KEYCLOAK_TOKEN_URI:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/token}
+    client-id: ${SVC_INTERNAL_CLIENT_ID:svc-internal}
+    client-secret: ${SVC_INTERNAL_CLIENT_SECRET:}
     issuers:
       - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://auth.localhost:8080/realms/xnk-internal}
         jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}

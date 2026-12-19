@@ -1,9 +1,11 @@
 package vn.xnk.finance.rate;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.ExchangeRateConverter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -28,7 +30,8 @@ public class ExchangeRate extends AuditableEntity {
     @Column(name = "rate_date", nullable = false)
     private LocalDate rateDate;
 
-    @Column(name = "rate_to_base", nullable = false, precision = 19, scale = 8)
+    @Column(name = "rate_to_base", nullable = false)
+    @Convert(converter = ExchangeRateConverter.class)
     private BigDecimal rateToBase;
 
     @JdbcTypeCode(SqlTypes.CHAR)

@@ -1,11 +1,13 @@
 package vn.xnk.trade.contract;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -45,7 +47,8 @@ public class Contract extends BaseEntity {
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;
 
-    @Column(name = "total_value", nullable = false, precision = 19, scale = 4)
+    @Column(name = "total_value", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal totalValue;
 
     @Column(name = "signed_date", nullable = false)

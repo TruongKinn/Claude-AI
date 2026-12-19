@@ -1,10 +1,12 @@
 package vn.xnk.finance.tax;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -38,10 +40,12 @@ public class TaxCalculation {
     @Column(name = "tax_rate_id", nullable = false)
     private UUID taxRateId;
 
-    @Column(name = "basis_amount", nullable = false, precision = 19, scale = 4)
+    @Column(name = "basis_amount", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal basisAmount;
 
-    @Column(name = "tax_amount", nullable = false, precision = 19, scale = 4)
+    @Column(name = "tax_amount", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal taxAmount;
 
     @Column(name = "calc_date", nullable = false)
@@ -57,7 +61,8 @@ public class TaxCalculation {
     @Column(name = "rate_id")
     private UUID rateId;
 
-    @Column(name = "base_tax_amount", precision = 19, scale = 4)
+    @Column(name = "base_tax_amount")
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal baseTaxAmount;
 
     @Column(name = "branch_id", nullable = false)

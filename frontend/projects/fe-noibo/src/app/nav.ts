@@ -22,4 +22,7 @@ export const NAV_ITEMS: readonly (NavItem & { permissions?: readonly PermissionC
   { label: 'Người dùng', route: '/nguoi-dung', group: 'Quản trị', icon: 'user', groupIcon: 'shield', permissions: ['user:read'] },
   { label: 'Job định kỳ', route: '/job-dinh-ky', group: 'Quản trị', icon: 'clock', permissions: ['user:manage'] },
   { label: 'Bảo mật đăng nhập', route: '/bao-mat', group: 'Quản trị', icon: 'user', permissions: ['user:manage'] },
+  { label: 'Mã hóa dữ liệu', route: '/ma-hoa', group: 'Quản trị', icon: 'shield', permissions: ['user:manage'] },
+  { label: 'API common', route: '/api-common', group: 'Quản trị', icon: 'shield', permissions: ['user:manage'] },
+  { label: 'Tài liệu hệ thống', route: '/tai-lieu', group: 'Quản trị', icon: 'doc', permissions: ['user:manage'] },
 ];

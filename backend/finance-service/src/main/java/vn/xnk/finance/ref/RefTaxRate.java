@@ -1,10 +1,12 @@
 package vn.xnk.finance.ref;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.TaxRateConverter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -25,7 +27,8 @@ public class RefTaxRate {
     @Column(name = "tax_type", nullable = false, length = 20)
     private String taxType;
 
-    @Column(name = "rate", nullable = false, precision = 9, scale = 6)
+    @Column(name = "rate", nullable = false)
+    @Convert(converter = TaxRateConverter.class)
     private BigDecimal rate;
 
     @Column(name = "effective_from", nullable = false)

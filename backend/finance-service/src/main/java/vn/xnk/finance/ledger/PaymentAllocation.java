@@ -1,10 +1,12 @@
 package vn.xnk.finance.ledger;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -25,13 +27,15 @@ public class PaymentAllocation {
     @Column(name = "account_item_id", nullable = false)
     private UUID accountItemId;
 
-    @Column(name = "amount", nullable = false, precision = 19, scale = 4)
+    @Column(name = "amount", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal amount;
 
     @Column(name = "rate_id")
     private UUID rateId;
 
-    @Column(name = "base_amount", precision = 19, scale = 4)
+    @Column(name = "base_amount")
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal baseAmount;
 
     @Column(name = "partner_id", nullable = false)

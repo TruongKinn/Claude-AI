@@ -1,10 +1,12 @@
 package vn.xnk.finance.ledger;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -35,7 +37,8 @@ public class RevaluationEntry {
     @Column(name = "new_rate_id", nullable = false)
     private UUID newRateId;
 
-    @Column(name = "diff_base_amount", nullable = false, precision = 19, scale = 4)
+    @Column(name = "diff_base_amount", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal diffBaseAmount;
 
     @Column(name = "partner_id", nullable = false)

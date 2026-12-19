@@ -92,9 +92,27 @@ Quy trình chạy lại an toàn:
 
 Mục tiêu đề xuất (chờ xác nhận, R31): RPO 24 giờ, RTO 4 giờ. Kịch bản khôi phục cần được chạy thử hằng tháng.
 
-**Trạng thái hiện tại:** kịch bản trong thư mục `backup/` theo plan.md (FR-038) chưa có trong repo. Cấu hình lưu trữ WAL chưa có trong compose. Các lệnh dưới đây là quy trình thủ công cần kiểm chứng trước khi dùng cho dữ liệu thật.
+**Trạng thái hiện tại:** script có trong `deploy/backup/` (`pg-backup.sh`, `minio-mirror.sh`, `restore-drill.sh`), nhưng chưa gắn lịch và chưa chạy thử trên dữ liệu thật. Các lệnh thủ công ở mục 4.1 và 4.3 là phương án dự phòng.
 
-### 4.1 Sao lưu PostgreSQL
+### 4.0 Lịch sao lưu tự động
+
+Sao lưu chạy ngoài JVM nên không nằm trong màn hình job. Đặt lịch bằng Task Scheduler trên máy deploy.
+
+| Việc | Script | Lịch đề xuất | Ghi chú |
+|------|--------|--------------|---------|
+| Sao lưu PostgreSQL | `deploy/backup/pg-backup.sh` | 02:00 hằng ngày | Giữ 14 ngày (`BACKUP_RETENTION_DAYS`) |
+| Sao lưu MinIO | `deploy/backup/minio-mirror.sh` | 02:30 hằng ngày | Chỉ ghi thêm, không xóa ở đích |
+| Chạy thử khôi phục | `deploy/backup/restore-drill.sh` | 03:00 ngày 1 hằng tháng | Ghi vào DB riêng, từ chối nếu DB đích đã có dữ liệu |
+
+Biến môi trường (`PGHOST`, `PGPASSWORD`, `MINIO_*_SECRET_KEY`...) đặt ở cấp người dùng hoặc máy, không ghi vào lệnh của tác vụ. Ví dụ tạo tác vụ sao lưu PostgreSQL (chạy dưới Git Bash, cần `pg_dump` trong PATH của Git Bash):
+
+```powershell
+schtasks /Create /TN "XNK-PgBackup" /SC DAILY /ST 02:00 /TR "\"C:\Program Files\Git\bin\bash.exe\" -lc \"cd /d/AI-AGENT/Claude-AI/Claude-AI && bash deploy/backup/pg-backup.sh\""
+```
+
+Lệnh trên chưa được kiểm chứng trên máy này. Chạy thử `bash deploy/backup/pg-backup.sh` bằng tay trước khi đặt lịch, và kiểm tra tệp `.dump` mới xuất hiện trong `deploy/backup/out`.
+
+### 4.1 Sao lưu PostgreSQL thủ công
 
 Dump định dạng nhị phân, lưu trong container rồi sao chép ra máy:
 
@@ -107,7 +125,7 @@ Lưu bản sao ra nơi khác máy chủ. Không lưu file `.env` cùng nơi vớ
 
 ### 4.2 Sao lưu tệp MinIO
 
-Đồng bộ bucket chứng từ sang nơi lưu trữ khác bằng MinIO Client (`mc mirror`), theo lịch hằng ngày.
+Đồng bộ bucket chứng từ và báo cáo sang MinIO thứ hai bằng `deploy/backup/minio-mirror.sh`, chạy hằng ngày theo mục 4.0. Script cần MinIO Client (`mc`) trong PATH và các biến `MINIO_SRC_*`, `MINIO_DST_*`. Mặc định sao chép `xnk-documents` và `xnk-reports` (đổi bằng `MINIO_BUCKETS`). Script không xóa gì ở đích.
 
 ### 4.3 Khôi phục PostgreSQL
 
@@ -130,5 +148,7 @@ Lưu bản sao ra nơi khác máy chủ. Không lưu file `.env` cùng nơi vớ
 - **Tệp:** đối chiếu `sha256` trong bảng tệp với object trong MinIO. Tệp thiếu cần nạp lại từ bản sao MinIO.
 
 ### 4.5 Kiểm thử khôi phục hằng tháng
+
+Chạy `deploy/backup/restore-drill.sh` với `DRILL_DB` là một cơ sở dữ liệu trống (mặc định `xnk_restore_drill`). Script từ chối chạy nếu `DRILL_DB` trùng `PGDATABASE` hoặc đã có bảng nghiệp vụ, và tự xóa DB sau khi xong trừ khi đặt `KEEP_DRILL_DB=1`. `RTO_BUDGET_SECONDS` mặc định 14400 (4 giờ) để so sánh.
 
 Ghi lại thời gian từng bước, số dòng đối chiếu và thời gian đạt trạng thái sẵn sàng. So sánh với RTO 4 giờ và cập nhật kết quả vào sổ vận hành.

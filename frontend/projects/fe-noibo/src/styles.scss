@@ -1,4 +1,4 @@
-@import '../../shared-ui/src/styles/theme';
+@use '../../shared-ui/src/styles/theme';
 
 // Viền focus rõ ràng cho bàn phím, dùng cho mọi phần tử tương tác.
 :focus-visible {

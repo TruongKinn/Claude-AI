@@ -160,6 +160,34 @@ export const routes: Routes = [
         data: { permissions: ['user:manage'] },
       },
 
+      // Mã hóa dữ liệu tiền (quản trị): khóa, tiến độ mã hóa, xoay khóa, thử mã hóa/giải mã. Chỉ QUAN_TRI (user:manage).
+      {
+        path: 'ma-hoa',
+        loadComponent: () => import('./admin/crypto/crypto-admin.component').then((m) => m.CryptoAdminPageComponent),
+        title: 'Mã hóa dữ liệu',
+        canActivate: [permissionGuard],
+        data: { permissions: ['user:manage'] },
+      },
+
+      // API common (quản trị): client và khóa, bật/tắt và giới hạn từng API, nhật ký gọi API. Chỉ user:manage.
+      {
+        path: 'api-common',
+        loadComponent: () =>
+          import('./admin/common-api/common-api-admin.component').then((m) => m.CommonApiAdminPageComponent),
+        title: 'API common',
+        canActivate: [permissionGuard],
+        data: { permissions: ['user:manage'] },
+      },
+
+      // Tài liệu hệ thống (quản trị): giao diện và toàn hệ thống. Chỉ QUAN_TRI (user:manage).
+      {
+        path: 'tai-lieu',
+        loadComponent: () => import('./pages/system-docs.page').then((m) => m.SystemDocsPageComponent),
+        title: 'Tài liệu hệ thống',
+        canActivate: [permissionGuard],
+        data: { permissions: ['user:manage'] },
+      },
+
       // Người dùng (quản trị)
       {
         path: 'nguoi-dung',

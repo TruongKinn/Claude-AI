@@ -95,7 +95,7 @@ class PaymentAllocationIT extends FinanceIntegrationTest {
     private String state(UUID item) {
         Map<String, Object> row = jdbc.queryForMap(
                 "SELECT status, outstanding_amount FROM account_item WHERE id = ?", item);
-        return row.get("status") + ":" + ((java.math.BigDecimal) row.get("outstanding_amount")).setScale(2);
+        return row.get("status") + ":" + dec(row.get("outstanding_amount")).setScale(2);
     }
 
     /** Một khoản phải thu USD mở, một đối tác, một chi nhánh, và tỷ giá USD của ngày nghiệp vụ hôm nay. */

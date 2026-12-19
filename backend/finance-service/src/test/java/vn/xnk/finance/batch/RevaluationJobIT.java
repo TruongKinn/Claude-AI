@@ -63,7 +63,7 @@ class RevaluationJobIT extends FinanceIntegrationTest {
         java.util.Map<String, Object> entry = entryFor(item, today);
         assertThat(entry.get("old_rate_id")).isEqualTo(yesterdayRate);
         assertThat(entry.get("new_rate_id")).isEqualTo(todayRate);
-        assertThat(((BigDecimal) entry.get("diff_base_amount")).setScale(2)).isEqualByComparingTo("50000.00");
+        assertThat(dec(entry.get("diff_base_amount")).setScale(2)).isEqualByComparingTo("50000.00");
         assertThat(count("SELECT COUNT(*) FROM revaluation_entry WHERE account_item_id = ?", item)).isEqualTo(1L);
     }
 
@@ -113,8 +113,13 @@ class RevaluationJobIT extends FinanceIntegrationTest {
 
     private List<UUID> openItemIds() {
         List<UUID> ids = new ArrayList<>();
-        jdbc.queryForList("SELECT id FROM account_item WHERE status IN ('OPEN', 'PARTIAL') "
-                + "AND outstanding_amount > 0 AND currency <> 'VND' ORDER BY id", UUID.class).forEach(ids::add);
+        // Số dư được mã hóa: lọc > 0 trong Java, không trong SQL.
+        jdbc.queryForList("SELECT id, outstanding_amount FROM account_item WHERE status IN ('OPEN', 'PARTIAL') "
+                + "AND currency <> 'VND' ORDER BY id").forEach(row -> {
+                    if (dec(row.get("outstanding_amount")).signum() > 0) {
+                        ids.add((UUID) row.get("id"));
+                    }
+                });
         return ids;
     }
 

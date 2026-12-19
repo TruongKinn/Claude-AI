@@ -2,6 +2,7 @@ package vn.xnk.trade.order;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -9,6 +10,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -49,7 +51,8 @@ public class TradeOrder extends BaseEntity {
     @Column(name = "order_date", nullable = false)
     private LocalDate orderDate;
 
-    @Column(name = "total_amount", nullable = false, precision = 19, scale = 4)
+    @Column(name = "total_amount", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal totalAmount;
 
     @Enumerated(EnumType.STRING)

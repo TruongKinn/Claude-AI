@@ -1,12 +1,14 @@
 package vn.xnk.master.identity;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -25,7 +27,8 @@ public class UserLimit extends BaseEntity {
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;
 
-    @Column(name = "max_contract_value", nullable = false, precision = 19, scale = 4)
+    @Column(name = "max_contract_value", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal maxContractValue;
 
     protected UserLimit() {

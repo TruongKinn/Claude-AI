@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>XNK · README giao diện (công nghệ UI)</title>
+<style>
+  :root {
+    --ink: #1d2329;
+    --harbor: #0f5c57;
+    --harbor-soft: #e3f1ef;
+    --mist: #f5f6f8;
+    --paper: #ffffff;
+    --rule: #e5e7eb;
+    --buoy: #b45309;
+    --buoy-soft: #fdf3e1;
+    --muted: #6b7280;
+    --radius: 8px;
+    --font: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --mono: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.6;
+    color: var(--ink);
+    background: var(--mist);
+  }
+  a { color: var(--harbor); }
+  code, pre { font-family: var(--mono); font-size: 12.5px; }
+  code { background: var(--mist); border: 1px solid var(--rule); border-radius: 4px; padding: 1px 5px; }
+  pre {
+    background: var(--ink);
+    color: #e5e7eb;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    overflow-x: auto;
+    margin: 10px 0;
+  }
+
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+  nav.toc {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    background: var(--paper); border-right: 1px solid var(--rule);
+    padding: 24px 18px;
+  }
+  nav.toc .brand { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  nav.toc .sub { color: var(--muted); font-size: 12px; margin-bottom: 18px; }
+  nav.toc a {
+    display: block; padding: 6px 10px; border-radius: 6px;
+    color: var(--ink); text-decoration: none; font-size: 13px;
+  }
+  nav.toc a:hover { background: var(--mist); }
+  nav.toc a.active { background: var(--harbor-soft); color: var(--harbor); font-weight: 600; }
+
+  main { padding: 32px 40px 80px; max-width: 1100px; }
+
+  header.hero {
+    background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 28px 32px; margin-bottom: 24px;
+    border-top: 4px solid var(--harbor);
+  }
+  header.hero h1 { margin: 0 0 6px; font-size: 24px; }
+  header.hero p { margin: 0; color: var(--muted); max-width: 760px; }
+  .badges { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .badge {
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    background: var(--mist); border: 1px solid var(--rule); color: var(--ink);
+  }
+  .badge.ok { background: var(--harbor-soft); border-color: transparent; color: var(--harbor); }
+
+  section {
+    background: var(--paper); border: 1px solid var(--rule); border-radius: var(--radius);
+    padding: 24px 28px; margin-bottom: 20px;
+  }
+  section h2 { margin: 0 0 4px; font-size: 18px; }
+  section > p.lead { margin: 0 0 16px; color: var(--muted); }
+  h3 { font-size: 15px; margin: 22px 0 8px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+  .card {
+    border: 1px solid var(--rule); border-radius: var(--radius); padding: 14px 16px; background: var(--paper);
+  }
+  .card .tag {
+    display: inline-block; font-size: 11px; font-weight: 600; letter-spacing: .02em;
+    text-transform: uppercase; color: var(--harbor); margin-bottom: 4px;
+  }
+  .card h4 { margin: 0 0 4px; font-size: 15px; }
+  .card p { margin: 0; color: var(--muted); font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { background: var(--mist); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  tr:last-child td { border-bottom: 0; }
+
+  .note {
+    border-left: 3px solid var(--buoy); background: var(--buoy-soft);
+    padding: 10px 14px; border-radius: 6px; margin: 14px 0; font-size: 13px;
+  }
+  .note strong { color: var(--buoy); }
+
+  ol.flow { counter-reset: step; list-style: none; padding: 0; margin: 0; }
+  ol.flow li {
+    counter-increment: step; position: relative; padding: 10px 12px 10px 48px;
+    border: 1px solid var(--rule); border-radius: var(--radius); margin-bottom: 8px; background: var(--paper);
+  }
+  ol.flow li::before {
+    content: counter(step); position: absolute; left: 12px; top: 10px;
+    width: 24px; height: 24px; border-radius: 50%; background: var(--harbor); color: #fff;
+    font-size: 12px; font-weight: 600; display: flex; align-items: center; justify-content: center;
+  }
+  ol.flow li b { display: block; margin-bottom: 2px; }
+  ol.flow li span { color: var(--muted); font-size: 13px; }
+
+  .diagram { width: 100%; height: auto; background: var(--mist); border-radius: var(--radius); border: 1px solid var(--rule); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .legend span::before { content: ''; display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--ink); vertical-align: middle; margin-right: 6px; }
+  .legend .dash::before { border-top-style: dashed; border-top-color: var(--buoy); }
+  .legend .solid::before { border-top-color: var(--harbor); }
+
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+    nav.toc { position: static; height: auto; }
+    .split { grid-template-columns: 1fr; }
+    main { padding: 20px; }
+  }
+
+  footer { color: var(--muted); font-size: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <nav class="toc" aria-label="Mục lục">
+    <div class="brand">XNK · Giao diện</div>
+    <div class="sub">README dành cho UI</div>
+    <a href="#tong-quan">1. Tổng quan</a>
+    <a href="#so-do">2. Sơ đồ liên kết</a>
+    <a href="#cong-nghe">3. Công nghệ</a>
+    <a href="#ung-dung">4. Hai ứng dụng</a>
+    <a href="#luong">5. Luồng một màn hình</a>
+    <a href="#xac-thuc">6. Đăng nhập và quyền</a>
+    <a href="#du-lieu">7. Dữ liệu và chế độ mẫu</a>
+    <a href="#man-hinh">8. Bản đồ màn hình</a>
+    <a href="#quy-uoc">9. Quy ước giao diện</a>
+    <a href="#chay">10. Chạy và kiểm thử</a>
+    <a href="#cau-truc">11. Cấu trúc thư mục</a>
+  </nav>
+
+  <main>
+
+    <header class="hero">
+      <h1>Giao diện hệ thống XNK</h1>
+      <p>Trang này mô tả các công nghệ phía giao diện, cách chúng kết nối với nhau và cách một màn hình lấy dữ liệu từ backend. Đọc trang này trước khi thêm màn hình, component hoặc gọi API mới.</p>
+      <div class="badges">
+        <span class="badge ok">Angular 22</span>
+        <span class="badge ok">ng-zorro-antd 22</span>
+        <span class="badge ok">TypeScript 6</span>
+        <span class="badge">2 ứng dụng · 1 thư viện dùng chung</span>
+        <span class="badge">vi · en</span>
+        <span class="badge">OIDC + PKCE</span>
+      </div>
+    </header>
+
+    <section id="tong-quan">
+      <h2>1. Tổng quan</h2>
+      <p class="lead">Giao diện gồm hai ứng dụng Angular độc lập, dùng chung một thư viện giao diện và một client API sinh tự động.</p>
+      <div class="grid">
+        <div class="card">
+          <span class="tag">Ứng dụng</span>
+          <h4>fe-noibo</h4>
+          <p>Cổng nhân viên nội bộ, chạy tại <code>noibo.localhost</code>. Gồm hợp đồng, đơn hàng, chứng từ, lô hàng, kho, công nợ, danh mục và quản trị.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Ứng dụng</span>
+          <h4>fe-doitac</h4>
+          <p>Cổng đối tác bên ngoài, chạy tại <code>doitac.localhost</code>. Chỉ xem đơn hàng và chứng từ của chính đối tác.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Thư viện</span>
+          <h4>shared-ui</h4>
+          <p>Layout, đăng nhập PKCE, interceptor HTTP, bảng, form modal, quyền truy cập và theme chung.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Thư viện</span>
+          <h4>api-client</h4>
+          <p>Mã TypeScript sinh từ OpenAPI của các service. Không sửa tay, chỉ sinh lại khi API đổi.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="so-do">
+      <h2>2. Sơ đồ liên kết</h2>
+      <p class="lead">Trình duyệt chỉ nói chuyện với Nginx. Nginx định tuyến tới Angular, Keycloak và các service backend.</p>
+
+      <svg class="diagram" viewBox="0 0 960 380" role="img" aria-label="Sơ đồ kết nối giao diện, Nginx, Keycloak, backend và hạ tầng">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#1d2329"/>
+          </marker>
+          <marker id="arrBuoy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#b45309"/>
+          </marker>
+        </defs>
+
+        <!-- Cột trái: giao diện -->
+        <rect x="30" y="30" width="220" height="70" rx="8" fill="#fff" stroke="#0f5c57" stroke-width="2"/>
+        <text x="140" y="58" text-anchor="middle" font-size="15" font-weight="600" fill="#1d2329">fe-noibo (Angular)</text>
+        <text x="140" y="80" text-anchor="middle" font-size="12" fill="#6b7280">noibo.localhost · nhân viên</text>
+
+        <rect x="30" y="150" width="220" height="70" rx="8" fill="#fff" stroke="#0f5c57" stroke-width="2"/>
+        <text x="140" y="178" text-anchor="middle" font-size="15" font-weight="600" fill="#1d2329">fe-doitac (Angular)</text>
+        <text x="140" y="200" text-anchor="middle" font-size="12" fill="#6b7280">doitac.localhost · đối tác</text>
+
+        <rect x="30" y="280" width="220" height="70" rx="8" fill="#fff" stroke="#b45309" stroke-width="2"/>
+        <text x="140" y="308" text-anchor="middle" font-size="15" font-weight="600" fill="#1d2329">Keycloak 26.4</text>
+        <text x="140" y="330" text-anchor="middle" font-size="12" fill="#6b7280">auth.localhost · 2 realm</text>
+
+        <!-- Giữa: Nginx -->
+        <rect x="370" y="150" width="220" height="70" rx="8" fill="#e3f1ef" stroke="#0f5c57" stroke-width="2"/>
+        <text x="480" y="178" text-anchor="middle" font-size="15" font-weight="600" fill="#1d2329">Nginx</text>
+        <text x="480" y="200" text-anchor="middle" font-size="12" fill="#6b7280">TLS · giới hạn tần suất · chặn /internal</text>
+
+        <!-- Phải: service -->
+        <rect x="690" y="30" width="240" height="170" rx="8" fill="#fff" stroke="#1d2329" stroke-width="1.5"/>
+        <text x="810" y="56" text-anchor="middle" font-size="15" font-weight="600" fill="#1d2329">Dịch vụ Spring Boot</text>
+        <text x="710" y="82" font-size="12.5" fill="#1d2329">/api/master      · :8081</text>
+        <text x="710" y="104" font-size="12.5" fill="#1d2329">/api/trade       · :8082</text>
+        <text x="710" y="126" font-size="12.5" fill="#1d2329">/api/logistics   · :8083</text>
+        <text x="710" y="148" font-size="12.5" fill="#1d2329">/api/finance     · :8084</text>
+        <text x="710" y="170" font-size="12.5" fill="#1d2329">/api/platform    · :8085</text>
+        <text x="710" y="192" font-size="12" fill="#0f5c57">+ WebSocket STOMP /api/platform/v1/ws</text>
+
+        <!-- Dưới phải: hạ tầng -->
+        <rect x="690" y="250" width="240" height="100" rx="8" fill="#f5f6f8" stroke="#e5e7eb" stroke-width="1.5"/>
+        <text x="810" y="276" text-anchor="middle" font-size="14" font-weight="600" fill="#1d2329">Hạ tầng</text>
+        <text x="810" y="300" text-anchor="middle" font-size="12" fill="#1d2329">PostgreSQL · Redis · Kafka</text>
+        <text x="810" y="320" text-anchor="middle" font-size="12" fill="#1d2329">OpenSearch · MinIO · ClamAV</text>
+
+        <!-- Đường nối -->
+        <line x1="250" y1="65" x2="370" y2="168" stroke="#1d2329" stroke-width="1.6" marker-end="url(#arr)"/>
+        <line x1="250" y1="185" x2="370" y2="185" stroke="#1d2329" stroke-width="1.6" marker-end="url(#arr)"/>
+        <line x1="250" y1="315" x2="370" y2="208" stroke="#b45309" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrBuoy)"/>
+        <line x1="590" y1="172" x2="690" y2="120" stroke="#1d2329" stroke-width="1.6" marker-end="url(#arr)"/>
+        <line x1="810" y1="200" x2="810" y2="250" stroke="#1d2329" stroke-width="1.6" marker-end="url(#arr)"/>
+
+        <text x="300" y="118" font-size="11.5" fill="#1d2329">/api/* (REST)</text>
+        <text x="275" y="252" font-size="11.5" fill="#b45309">đăng nhập OIDC</text>
+        <text x="610" y="140" font-size="11.5" fill="#1d2329">proxy</text>
+        <text x="818" y="232" font-size="11.5" fill="#1d2329">JDBC · Kafka · S3</text>
+      </svg>
+
+      <div class="legend">
+        <span class="solid">Gọi HTTP/WebSocket</span>
+        <span class="dash">Chuyển hướng đăng nhập (Authorization Code + PKCE)</span>
+      </div>
+
+      <h3>Cách các phần liên kết</h3>
+      <ul>
+        <li>Angular không gọi thẳng service. Mọi lời gọi là <code>/api/&lt;service&gt;/...</code> và đi qua Nginx, nên cùng một origin và không cần CORS.</li>
+        <li>Lớp <code>api-client</code> (sinh từ OpenAPI) và các <code>*.api.ts</code> trong từng màn hình là nơi duy nhất gọi <code>HttpClient</code>. Component chỉ dùng các service đó.</li>
+        <li>Đăng nhập đi qua Keycloak bằng redirect. Sau khi có token, <code>authInterceptor</code> gắn <code>Bearer</code> vào mọi yêu cầu.</li>
+        <li>Thông báo thời gian thực đi qua WebSocket của <code>platform-service</code>, không đi qua HTTP thường.</li>
+      </ul>
+    </section>
+
+    <section id="cong-nghe">
+      <h2>3. Công nghệ</h2>
+      <p class="lead">Phiên bản lấy từ <code>frontend/package.json</code> và <code>angular.json</code>.</p>
+      <table>
+        <thead>
+          <tr><th>Lớp</th><th>Công nghệ</th><th>Dùng để làm gì trong dự án</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Framework</td><td>Angular 22 (<code>@angular/*</code>), Angular CLI</td><td>Ứng dụng một trang, router, form, HttpClient. Build bằng <code>@angular/build:application</code>.</td></tr>
+          <tr><td>Ngôn ngữ</td><td>TypeScript 6</td><td>Kiểu dữ liệu cho cả DTO từ backend và mã giao diện.</td></tr>
+          <tr><td>Thành phần giao diện</td><td>ng-zorro-antd 22 (Ant Design cho Angular)</td><td>Button, input, select, table, modal, drawer, date-picker, tag, timeline, tooltip, pagination.</td></tr>
+          <tr><td>Nền tảng UI</td><td>@angular/cdk</td><td>Overlay và các primitive để ng-zorro hoạt động, cùng các phần cần đo và định vị.</td></tr>
+          <tr><td>Reactive</td><td>RxJS 7.8, <code>@angular/core/rxjs-interop</code></td><td>Luồng dữ liệu, <code>toSignal</code>, hủy đăng ký khi rời trang.</td></tr>
+          <tr><td>Định kiểu</td><td>SCSS + CSS variables</td><td>Theme chung ở <code>shared-ui/src/styles/_theme.scss</code>. Đổi màu chỉ ở một nơi.</td></tr>
+          <tr><td>Chữ</td><td>Be Vietnam Pro (<code>@fontsource</code>)</td><td>Font nạp cục bộ, hỗ trợ đầy đủ tiếng Việt. Không gọi font ngoài.</td></tr>
+          <tr><td>Đa ngôn ngữ</td><td>@angular/localize (vi, en), ng-zorro i18n</td><td>Build theo ngôn ngữ, đường dẫn <code>/vi/</code> và <code>/en/</code>. Giao diện ng-zorro đổi theo <code>LOCALE_ID</code>.</td></tr>
+          <tr><td>Menu bên</td><td>metisMenu 3 và jQuery 4</td><td>Menu thanh bên trong <code>shared-ui</code> (directive <code>metismenu</code>).</td></tr>
+          <tr><td>Client API</td><td>OpenAPI Generator 7.28 (<code>typescript-angular</code>)</td><td>Sinh <code>projects/api-client</code> từ <code>specs/.../contracts/openapi</code>. Lệnh: <code>npm run generate:api-client</code>.</td></tr>
+          <tr><td>Đăng nhập</td><td>OIDC Authorization Code + PKCE (S256)</td><td>Tự cài trong <code>shared-ui/src/lib/auth</code>, không dùng thư viện OIDC ngoài.</td></tr>
+          <tr><td>Thời gian thực</td><td>WebSocket + khung STOMP (tự mã hóa)</td><td>Nhận thông báo. Có trong <code>notification.service.ts</code>.</td></tr>
+          <tr><td>Kiểm thử đơn vị</td><td>Vitest 5, jsdom 31</td><td>Logic thuần (<code>*.logic.ts</code>, <code>*.unit.spec.ts</code>) và các service với <code>HttpTestingController</code>.</td></tr>
+          <tr><td>Kiểm thử đầu cuối</td><td>Playwright 1.66</td><td>Luồng theo user story (us1 quyền truy cập, us6 cổng đối tác, us7 nhập và tìm kiếm).</td></tr>
+          <tr><td>Định dạng</td><td>Prettier 3</td><td>Cấu hình trong <code>frontend/.prettierrc</code>, <code>.editorconfig</code>.</td></tr>
+          <tr><td>Dev server</td><td>Angular dev-server + <code>proxy.conf.json</code></td><td>Chuyển <code>/api/&lt;service&gt;</code> sang <code>localhost:8081–8085</code> khi chạy cục bộ.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="ung-dung">
+      <h2>4. Hai ứng dụng</h2>
+      <p class="lead">Hai ứng dụng có cùng khung kỹ thuật nhưng khác realm, menu và quyền hiển thị.</p>
+      <table>
+        <thead><tr><th></th><th>fe-noibo</th><th>fe-doitac</th></tr></thead>
+        <tbody>
+          <tr><td>Đối tượng</td><td>Nhân viên trong tổ chức</td><td>Nhà cung cấp, khách hàng nước ngoài</td></tr>
+          <tr><td>Máy chủ ảo</td><td><code>noibo.localhost</code></td><td><code>doitac.localhost</code></td></tr>
+          <tr><td>Realm Keycloak</td><td><code>xnk-internal</code>, client <code>fe-noibo</code></td><td><code>xnk-partner</code>, client riêng</td></tr>
+          <tr><td>Ngôn ngữ mặc định</td><td>Tiếng Việt</td><td>Tiếng Anh</td></tr>
+          <tr><td>Khung giao diện</td><td>Thanh tiêu đề, menu nhóm (Nghiệp vụ, Quản lý, Danh mục, Quản trị)</td><td>Layout riêng <code>PartnerLayoutComponent</code>, menu chỉ có Tổng quan, Đơn hàng, Chứng từ</td></tr>
+          <tr><td>Chế độ dữ liệu mẫu</td><td>Có (<code>fixture-*.api.ts</code>)</td><td>Có (<code>fixture-partner.api.ts</code>)</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><strong>Lưu ý:</strong> cổng đối tác không có quản trị, danh mục, duyệt hay công nợ nội bộ. Không thêm mục menu nào mà thiếu route tương ứng.</div>
+    </section>
+
+    <section id="luong">
+      <h2>5. Luồng một màn hình</h2>
+      <p class="lead">Ví dụ: người dùng mở màn <code>/hop-dong</code> trong fe-noibo.</p>
+      <ol class="flow">
+        <li><b>Router kiểm tra đăng nhập</b><span><code>authGuard</code> giữ người dùng ở lại nếu chưa có phiên. Nếu chưa đăng nhập, chuyển sang Keycloak.</span></li>
+        <li><b>Router kiểm tra quyền</b><span><code>permissionGuard</code> đọc <code>data.permissions</code> (ví dụ <code>contract:read</code>). Thiếu quyền thì chuyển tới <code>/forbidden</code>. Đây chỉ là lớp giao diện.</span></li>
+        <li><b>Tải lười module</b><span><code>loadComponent</code> tải đúng màn hình, nên bundle ban đầu nhỏ.</span></li>
+        <li><b>Component gọi service</b><span>Component gọi service của màn hình (lớp <code>*.api.ts</code> bọc <code>api-client</code>). Không gọi <code>HttpClient</code> trực tiếp.</span></li>
+        <li><b>Interceptor xử lý yêu cầu</b><span>Thứ tự trong <code>app.config.ts</code>: <code>problemDetailsInterceptor</code>, <code>idempotencyKeyInterceptor</code>, <code>rateLimitRetryInterceptor</code>, <code>authInterceptor</code>. Yêu cầu ghi có khóa idempotency, và <code>rateLimitRetryInterceptor</code> thử lại khi nhận 429.</span></li>
+        <li><b>Nginx và service</b><span>Yêu cầu tới <code>/api/trade/...</code>, Nginx chuyển nguyên đường dẫn tới trade-service. Backend kiểm tra JWT và quyền thật, trả 403 nếu thiếu.</span></li>
+        <li><b>Hiển thị</b><span>Dữ liệu vào signal hoặc observable, bảng ng-zorro hiển thị. Lỗi theo dạng problem details được <code>problemDetailsInterceptor</code> chuẩn hóa trước khi hiển thị.</span></li>
+      </ol>
+      <div class="note"><strong>Quy tắc:</strong> quyền trong giao diện chỉ để ẩn hoặc chặn điều hướng. Mọi kiểm tra thật nằm ở backend.</div>
+    </section>
+
+    <section id="xac-thuc">
+      <h2>6. Đăng nhập và quyền</h2>
+      <div class="split">
+        <div class="card">
+          <span class="tag">Đăng nhập</span>
+          <h4>Authorization Code + PKCE</h4>
+          <p>Ứng dụng tạo <code>code_verifier</code>, gửi <code>code_challenge</code> (S256) tới Keycloak, nhận mã và đổi lấy token. Không lưu client secret trong trình duyệt.</p>
+        </div>
+        <div class="card">
+          <span class="tag">Phân quyền</span>
+          <h4>Token chỉ mang danh tính</h4>
+          <p>JWT chỉ chứa <code>sub</code> và tên realm role. Quyền, chi nhánh và phạm vi lấy từ master-service qua <code>access-context</code>. Giao diện đọc quyền từ đó để dựng menu.</p>
+        </div>
+      </div>
+      <h3>Điểm cần nhớ khi sửa mã</h3>
+      <ul>
+        <li>Callback nằm ở <code>/callback</code> theo <code>base href</code>. Đường dẫn phải khớp redirect URI đã đăng ký trong realm.</li>
+        <li>Địa chỉ Keycloak lấy từ <code>&lt;meta name="xnk-auth-base"&gt;</code> trong <code>index.html</code>, mặc định <code>https://auth.localhost</code>.</li>
+        <li>Khi thêm màn hình mới, khai báo <code>data.permissions</code> bằng mã quyền trong <code>access/permission-codes.ts</code> hoặc <code>partner-access.ts</code>.</li>
+      </ul>
+    </section>
+
+    <section id="du-lieu">
+      <h2>7. Dữ liệu và chế độ mẫu</h2>
+      <p class="lead">Mỗi lớp dữ liệu có hai cài đặt: gọi API thật, hoặc dữ liệu mẫu trong bộ nhớ.</p>
+      <table>
+        <thead><tr><th>Thẻ meta trong index.html</th><th>Giá trị</th><th>Tác dụng</th></tr></thead>
+        <tbody>
+          <tr><td><code>xnk-data-source</code></td><td><code>api</code> (mặc định)</td><td>Dùng <code>GeneratedApi</code> gọi backend.</td></tr>
+          <tr><td><code>xnk-data-source</code></td><td><code>fixture</code></td><td>Dùng dữ liệu mẫu trong bộ nhớ. Chạy giao diện không cần backend.</td></tr>
+          <tr><td><code>xnk-auth-base</code></td><td>URL Keycloak</td><td>Điểm đăng nhập OIDC.</td></tr>
+        </tbody>
+      </table>
+      <p>Các cặp <code>http-*.api.ts</code> (hoặc <code>Generated*Api</code>) và <code>fixture-*.api.ts</code> cùng một contract. Provider được chọn trong <code>provide-*.ts</code> theo meta ở trên.</p>
+    </section>
+
+    <section id="man-hinh">
+      <h2>8. Bản đồ màn hình</h2>
+      <p class="lead">Lấy từ <code>app.routes.ts</code> của từng ứng dụng.</p>
+      <h3>fe-noibo</h3>
+      <table>
+        <thead><tr><th>Khu vực</th><th>Đường dẫn</th><th>Quyền chính</th></tr></thead>
+        <tbody>
+          <tr><td>Tổng quan</td><td><code>/</code></td><td>Đăng nhập</td></tr>
+          <tr><td>Chứng từ, lô hàng, kho</td><td><code>/chung-tu</code>, <code>/lo-hang</code>, <code>/ton-kho</code></td><td><code>document:read</code>, <code>shipment:read</code>, <code>stock:read</code></td></tr>
+          <tr><td>Hợp đồng</td><td><code>/hop-dong</code>, <code>/hop-dong/moi</code>, <code>/hop-dong/:id</code></td><td><code>contract:read</code> và các quyền create, update</td></tr>
+          <tr><td>Đơn hàng</td><td><code>/don-hang</code>, <code>/don-hang/nhap</code>, <code>/don-hang/:id</code></td><td>Quyền đơn hàng</td></tr>
+          <tr><td>Công nợ, tỷ giá, mã HS, báo cáo</td><td><code>/cong-no</code>, <code>/ty-gia</code>, <code>/ma-hs</code>, <code>/bao-cao</code></td><td>Theo quyền từng màn</td></tr>
+          <tr><td>Tìm kiếm</td><td><code>/tim-kiem</code></td><td>Theo phạm vi</td></tr>
+          <tr><td>Danh mục</td><td><code>/doi-tac</code>, <code>/chi-nhanh</code>, <code>/san-pham</code></td><td>Theo quyền từng màn</td></tr>
+          <tr><td>Quản trị</td><td><code>/job-dinh-ky</code>, <code>/bao-mat</code>, <code>/nguoi-dung</code></td><td>Quyền quản trị</td></tr>
+        </tbody>
+      </table>
+      <h3>fe-doitac</h3>
+      <table>
+        <thead><tr><th>Đường dẫn</th><th>Màn hình</th></tr></thead>
+        <tbody>
+          <tr><td><code>/</code></td><td>Tổng quan</td></tr>
+          <tr><td><code>/orders</code>, <code>/orders/:id</code></td><td>Danh sách và chi tiết đơn hàng (mở trong modal)</td></tr>
+          <tr><td><code>/documents</code></td><td>Chứng từ của đối tác, tải xuống qua URL ký trước</td></tr>
+        </tbody>
+      </table>
+      <div class="note"><strong>Modal route:</strong> <code>modalRoute(...)</code> cho phép mở form và chi tiết như một modal, vẫn có URL riêng để tải lại trang không mất ngữ cảnh.</div>
+    </section>
+
+    <section id="quy-uoc">
+      <h2>9. Quy ước giao diện</h2>
+      <h3>Màu và trạng thái</h3>
+      <div class="grid">
+        <div class="card"><span class="tag">Chính</span><h4>Mực <code>#1d2329</code></h4><p>Nút chính, mục đang chọn, chữ.</p></div>
+        <div class="card"><span class="tag">Thành công</span><h4>Xanh cảng <code>#0f5c57</code></h4><p>Đã duyệt, liên kết, focus.</p></div>
+        <div class="card"><span class="tag">Chú ý</span><h4>Hổ phách <code>#b45309</code></h4><p>Chờ duyệt, cần chú ý.</p></div>
+        <div class="card"><span class="tag">Lỗi</span><h4>Đỏ <code>#b42318</code></h4><p>Từ chối, lỗi.</p></div>
+      </div>
+      <div class="note"><strong>Trạng thái luôn có chữ đi kèm màu.</strong> Không dùng màu một mình để báo trạng thái (cho người mù màu).</div>
+      <h3>Khoảng cách, chữ, bán kính</h3>
+      <ul>
+        <li>Khoảng cách theo bội số 4: <code>--xnk-space-1</code> đến <code>--xnk-space-6</code>.</li>
+        <li>Cỡ chữ: 11, 12, 13, 14, 16, 20, 22 px (<code>--xnk-text-*</code>).</li>
+        <li>Bán kính: 8 px cho thẻ, 6 px cho thành phần nhỏ.</li>
+        <li>Focus bàn phím luôn hiện rõ (<code>:focus-visible</code>, viền 2 px).</li>
+      </ul>
+      <h3>Quy tắc viết mã</h3>
+      <ul>
+        <li>Đổi màu, font, khoảng cách ở <code>_theme.scss</code>. Không hard-code màu trong component.</li>
+        <li>Logic thuần tách vào file <code>*.logic.ts</code> để kiểm thử bằng Vitest, không cần render.</li>
+        <li>Mọi chữ hiển thị đi qua i18n, không viết cứng tiếng Việt hay tiếng Anh vào template.</li>
+        <li>Bảng dữ liệu dùng <code>shared-ui/table</code> và phân trang theo cursor (<code>cursor-pager.ts</code>).</li>
+      </ul>
+    </section>
+
+    <section id="chay">
+      <h2>10. Chạy và kiểm thử</h2>
+      <p class="lead">Chạy từ thư mục <code>frontend</code>. Cần Node.js theo <code>docs/dev-setup.md</code>.</p>
+      <h3>Cài và chạy</h3>
+<pre>npm ci
+npx ng serve fe-noibo --port 4200</pre>
+      <p>Mở <code>http://localhost:4200/</code>. Để chạy cổng đối tác: <code>npx ng serve fe-doitac --port 4201</code>.</p>
+      <h3>Kiểm thử và build</h3>
+<pre>npx vitest run          # unit test
+npx playwright test     # e2e
+npx ng build fe-noibo   # build production</pre>
+      <h3>Sinh lại client API</h3>
+<pre>npm run generate:api-client</pre>
+      <div class="note"><strong>Không sửa tay</strong> <code>projects/api-client</code>. Sửa contract OpenAPI rồi sinh lại.</div>
+    </section>
+
+    <section id="cau-truc">
+      <h2>11. Cấu trúc thư mục</h2>
+<pre>frontend/
+├── angular.json            cấu hình các project và builder
+├── package.json            phụ thuộc, script
+├── playwright.config.ts    cấu hình e2e
+├── e2e/                    luồng đầu cuối theo user story
+├── openapitools.json       cấu hình sinh api-client
+└── projects/
+    ├── shared-ui/          layout, auth, interceptor, table, form modal, theme
+    │   └── src/styles/_theme.scss
+    ├── api-client/         mã sinh từ OpenAPI (không sửa tay)
+    ├── fe-noibo/           ứng dụng nhân viên
+    │   ├── src/app/app.routes.ts
+    │   ├── src/app/nav.ts
+    │   ├── proxy.conf.json     chuyển /api/* sang localhost:8081–8085
+    │   └── src/app/&lt;khu-vuc&gt;/      trade, logistics, finance, master-data, admin...
+    └── fe-doitac/          ứng dụng đối tác
+        └── src/app/app.routes.ts, layout/, orders/, documents/</pre>
+    </section>
+
+    <footer>Trang này mô tả trạng thái mã tại thời điểm viết. Khi đổi công nghệ hoặc thêm màn hình, cập nhật các mục 3, 8 và 9.</footer>
+  </main>
+</div>
+
+<script>
+  // Đánh dấu mục đang xem trong mục lục.
+  (function () {
+    const links = Array.from(document.querySelectorAll('nav.toc a'));
+    const sections = links.map(a => document.querySelector(a.getAttribute('href')));
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + e.target.id));
+        }
+      });
+    }, { rootMargin: '-30% 0px -60% 0px' });
+    sections.forEach(s => s && io.observe(s));
+  })();
+</script>
+</body>
+</html>

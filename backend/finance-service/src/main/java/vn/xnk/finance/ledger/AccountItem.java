@@ -1,9 +1,11 @@
 package vn.xnk.finance.ledger;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -39,13 +41,16 @@ public class AccountItem extends AuditableEntity {
     @Column(name = "currency", nullable = false, length = 3)
     private String currency;
 
-    @Column(name = "original_amount", nullable = false, precision = 19, scale = 4)
+    @Column(name = "original_amount", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal originalAmount;
 
-    @Column(name = "outstanding_amount", nullable = false, precision = 19, scale = 4)
+    @Column(name = "outstanding_amount", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal outstandingAmount;
 
-    @Column(name = "base_amount", precision = 19, scale = 4)
+    @Column(name = "base_amount")
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal baseAmount;
 
     @Column(name = "txn_date", nullable = false)

@@ -87,6 +87,15 @@ powershell -ExecutionPolicy Bypass -File scripts\check-prereqs.ps1
 
 Kết quả mong đợi: Node, Java, JAVA_HOME, Maven wrapper và Docker đều báo `OK`. Docker chỉ đạt khi daemon đang chạy.
 
+## Chạy các service
+
+Hướng dẫn đầy đủ (biến môi trường của từng service, bootstrap Keycloak, lỗi thường gặp) nằm trong [README.md](../README.md#khởi-động-nhanh), mục Khởi động nhanh. Tóm tắt thứ tự:
+
+1. Tạo `deploy\.env` từ `deploy\.env.example`, rồi chạy `docker compose -f deploy\docker-compose.yml up -d`.
+2. Khi Keycloak `healthy`, chạy `node deploy\keycloak\bootstrap-service-clients.mjs` với biến từ `deploy\.env`.
+3. Trong `backend`, đóng gói và chạy từng service bằng `java -jar`, bắt đầu với master-service (cổng 8081). Lệnh `spring-boot:run` từ thư mục gốc backend không chạy được.
+4. Trong `frontend`, chạy `npx ng serve fe-noibo --port 4200`. Đăng nhập thật cần `https://noibo.localhost` qua Nginx có TLS, xem README.
+
 ## Xử lý sự cố
 
 | Triệu chứng | Nguyên nhân thường gặp | Cách xử lý |
@@ -95,3 +104,6 @@ Kết quả mong đợi: Node, Java, JAVA_HOME, Maven wrapper và Docker đều 
 | `java -version` ra 17 | Terminal cũ còn giữ biến môi trường cũ | Mở terminal mới hoặc khởi động lại IDE |
 | Docker báo `dockerDesktopLinuxEngine` | Docker Desktop chưa chạy | Mở Docker Desktop, đợi Running |
 | Container OpenSearch hoặc Kafka tự thoát | Thiếu RAM | Tăng bộ nhớ Docker lên tối thiểu 8 GB |
+| Thao tác ghi (POST, PATCH, DELETE) từ `http://localhost:4200` trả `Invalid CORS request`, còn GET vẫn chạy | Origin của frontend không nằm trong `xnk.cors.allowed-origins`. Từ nay `application.yml` của 5 service đã mặc định cho `localhost:4200` và `4201`, nên lỗi này chỉ còn khi chạy bản đóng gói cũ hoặc đã ghi đè biến | Đóng gói lại và chạy lại service. Muốn đổi danh sách thì đặt `XNK_CORS_ALLOWED_ORIGINS` (phân tách bằng dấu phẩy, không dùng `*`) |
+| Service dừng khi khởi động, Flyway báo `Detected resolved migration not applied` | Migration mới của service có số phiên bản nhỏ hơn `V1000` của `xnk-common` (đã nằm trong DB) | Đặt số phiên bản lớn hơn `V1000` (ví dụ `V1001__...`). Xóa file migration cũ còn sót trong `target\classes\db\migration` rồi đóng gói lại |
+| Màn hình báo không tải được dữ liệu, log DB có `permission denied for table` | Migration tạo bảng mới nhưng thiếu `GRANT` cho role `xnk_<service>` | Thêm `GRANT` trong migration mới, theo mẫu khối `DO $$ ... pg_roles ... $$` của `V1__audit_log.sql` |

@@ -33,14 +33,18 @@ class FinanceConsumersIT extends FinanceIntegrationTest {
         Order order = approve();
 
         assertThat(count("SELECT COUNT(*) FROM account_item WHERE order_id = ? AND kind = 'AR' AND status = 'OPEN' "
-                + "AND original_amount = 1000.0000 AND outstanding_amount = 1000.0000 AND rate_id IS NOT NULL",
-                order.orderId())).isEqualTo(1L);
+                + "AND rate_id IS NOT NULL", order.orderId())).isEqualTo(1L);
+        String[] receivable = jdbc.queryForObject("SELECT original_amount, outstanding_amount FROM account_item "
+                + "WHERE order_id = ? AND kind = 'AR'", (rs, i) -> new String[] {rs.getString(1), rs.getString(2)},
+                order.orderId());
+        assertThat(dec(receivable[0])).isEqualByComparingTo("1000.0000");
+        assertThat(dec(receivable[1])).isEqualByComparingTo("1000.0000");
         assertThat(count("SELECT COUNT(*) FROM tax_calculation WHERE order_id = ? AND stage = 'ESTIMATE' "
                 + "AND tax_rate_id IS NOT NULL", order.orderId())).isEqualTo(2L);
-        assertThat(jdbc.queryForObject("SELECT tax_amount FROM tax_calculation WHERE order_id = ? AND tax_type = 'IMPORT_DUTY'",
-                java.math.BigDecimal.class, order.orderId())).isEqualByComparingTo("100.00");
-        assertThat(jdbc.queryForObject("SELECT tax_amount FROM tax_calculation WHERE order_id = ? AND tax_type = 'VAT'",
-                java.math.BigDecimal.class, order.orderId())).isEqualByComparingTo("110.00");
+        assertThat(dec(jdbc.queryForObject("SELECT tax_amount FROM tax_calculation WHERE order_id = ? AND tax_type = 'IMPORT_DUTY'",
+                String.class, order.orderId()))).isEqualByComparingTo("100.00");
+        assertThat(dec(jdbc.queryForObject("SELECT tax_amount FROM tax_calculation WHERE order_id = ? AND tax_type = 'VAT'",
+                String.class, order.orderId()))).isEqualByComparingTo("110.00");
     }
 
     @Test

@@ -62,6 +62,13 @@ spring:
 # R6: hai realm, backend là resource server nhiều issuer, chọn theo claim iss của JWT.
 # XnkSecurityProperties nhận danh sách issuer (issuer-uri và jwk-set-uri).
 xnk:
+  # CORS: mặc định cho hai frontend thật và dev server (localhost:4200, 4201). Môi trường thật đặt XNK_CORS_ALLOWED_ORIGINS.
+  cors:
+    allowed-origins: ${XNK_CORS_ALLOWED_ORIGINS:https://noibo.localhost,https://doitac.localhost,http://localhost:4200,http://localhost:4201}
+  # Mã hóa dữ liệu tiền (xnk-common crypto): đường dẫn API quản trị; XNK_CRYPTO_KEK là KEK tùy chọn để bọc khóa trong DB.
+  crypto:
+    admin-path: /api/master/v1/admin/crypto
+    kek: ${XNK_CRYPTO_KEK:}
   security:
     master-base-url: http://localhost:${SERVER_PORT:8081}
     issuers:
@@ -74,7 +81,7 @@ xnk:
     required-paths: /api/master/v1/users,/api/master/v1/branches,/api/master/v1/partners,/api/master/v1/products,/api/master/v1/tax-rates
   master:
     # azp của các service được gọi /internal/users/{sub}/access-context (client credentials).
-    internal-clients: ${MASTER_INTERNAL_CLIENTS:trade-service,logistics-service,finance-service,platform-service}
+    internal-clients: ${MASTER_INTERNAL_CLIENTS:svc-internal,trade-service,logistics-service,finance-service,platform-service}
     # AES-256 base64 cho cột mã hóa của đối tác (FR-032). Không có giá trị mặc định.
     partner-encryption-key: ${PARTNER_ENCRYPTION_KEY}
     keycloak:

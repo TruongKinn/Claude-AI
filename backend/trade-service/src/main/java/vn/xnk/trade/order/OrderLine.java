@@ -1,12 +1,14 @@
 package vn.xnk.trade.order;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.util.UUID;
 import vn.xnk.trade.common.BaseEntity;
 
@@ -40,10 +42,12 @@ public class OrderLine extends BaseEntity {
     @Column(name = "quantity", nullable = false, precision = 19, scale = 4)
     private BigDecimal quantity;
 
-    @Column(name = "unit_price", nullable = false, precision = 19, scale = 4)
+    @Column(name = "unit_price", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal unitPrice;
 
-    @Column(name = "line_total", nullable = false, precision = 19, scale = 4)
+    @Column(name = "line_total", nullable = false)
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal lineTotal;
 
     protected OrderLine() {

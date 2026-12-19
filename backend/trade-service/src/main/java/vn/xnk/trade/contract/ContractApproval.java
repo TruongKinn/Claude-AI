@@ -1,11 +1,13 @@
 package vn.xnk.trade.contract;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.time.Instant;
 import java.util.UUID;
 import vn.xnk.trade.common.BaseEntity;
@@ -27,7 +29,8 @@ public class ContractApproval extends BaseEntity {
     @Column(name = "required_role", length = 30)
     private String requiredRole;
 
-    @Column(name = "threshold_snapshot", precision = 19, scale = 4)
+    @Column(name = "threshold_snapshot")
+    @Convert(converter = MoneyAmountConverter.class)
     private BigDecimal thresholdSnapshot;
 
     @Column(name = "decided_by")

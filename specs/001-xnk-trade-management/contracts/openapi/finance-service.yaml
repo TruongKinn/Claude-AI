@@ -355,6 +355,123 @@ paths:
             application/json:
               schema: { $ref: 'common.yaml#/components/schemas/JobRef' }
         '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+  /jobs:
+    get:
+      tags: [jobs]
+      operationId: listJobs
+      summary: Danh sách job định kỳ kèm tóm tắt (lần chạy gần nhất, thất bại liên tiếp, lần chạy kế tiếp)
+      x-required-permission: user:manage
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+  /jobs/{name}/summary:
+    get:
+      tags: [jobs]
+      operationId: summary
+      summary: Tóm tắt một job
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+  /jobs/{name}/runs:
+    get:
+      tags: [jobs]
+      operationId: listRuns
+      summary: Lịch sử chạy, lọc theo trạng thái và khoảng thời gian (started_at)
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [RUNNING, SUCCESS, FAILED, SKIPPED] } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { items: { type: array, items: { type: object } } } }
+    post:
+      tags: [jobs]
+      operationId: runNow
+      summary: Chạy ngay một job (không cho job đang chạy hoặc không cho chạy thủ công)
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        '201':
+          description: Đã chạy; trả về dòng lịch sử
+          content:
+            application/json:
+              schema: { type: object }
+        '409':
+          description: Job đang chạy hoặc không cho chạy thủ công
+  /jobs/{name}/schedule:
+    get:
+      tags: [jobs]
+      operationId: schedule
+      summary: Lịch hiện hành của job
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+    put:
+      tags: [jobs]
+      operationId: updateSchedule
+      summary: Sửa lịch (cron 6 trường, múi giờ IANA, bật/tắt); có hiệu lực ngay và ghi job_schedule_history
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cron, timeZone, enabled]
+              properties:
+                cron: { type: string, maxLength: 100 }
+                timeZone: { type: string, maxLength: 64 }
+                enabled: { type: boolean }
+                reason: { type: string, maxLength: 300 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        '422':
+          description: Cron, múi giờ không hợp lệ hoặc chu kỳ nhỏ hơn 5 giây
+  /jobs/{name}/schedule/history:
+    get:
+      tags: [jobs]
+      operationId: scheduleHistory
+      summary: Lịch sử thay đổi lịch của job, mới nhất trước
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { items: { type: array, items: { type: object } } } }
 
 components:
   securitySchemes:

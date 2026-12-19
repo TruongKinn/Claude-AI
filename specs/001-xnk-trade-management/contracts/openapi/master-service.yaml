@@ -15,6 +15,7 @@ tags:
   - name: users
   - name: catalog
   - name: tax
+  - name: security
   - name: internal
 
 paths:
@@ -152,6 +153,43 @@ paths:
       responses:
         '204': { description: Đã cập nhật }
         '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /security/otp:
+    get:
+      tags: [security]
+      operationId: getOtpSecurity
+      summary: Trạng thái xác thực hai lớp (OTP) đọc trực tiếp từ Keycloak, mọi realm nội bộ và đối tác
+      x-required-permission: user:manage
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpSecurityStatus' }
+        '401': { $ref: 'common.yaml#/components/responses/Unauthorized' }
+        '503': { description: Keycloak không phản hồi }
+    put:
+      tags: [security]
+      operationId: setOtpSecurity
+      summary: Bật hoặc tắt OTP ở mọi realm (bước OTP Form và required action CONFIGURE_TOTP); ghi nhật ký kiểm toán
+      x-required-permission: user:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enabled]
+              properties:
+                enabled: { type: boolean }
+      responses:
+        '200':
+          description: Đã cập nhật; trả về trạng thái sau khi đọc lại từ Keycloak
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OtpSecurityStatus' }
+        '401': { $ref: 'common.yaml#/components/responses/Unauthorized' }
+        '503': { description: Keycloak không phản hồi hoặc một realm không cập nhật được; các realm đã đổi được hoàn tác }
 
   /roles:
     get:
@@ -580,6 +618,23 @@ components:
       bearerFormat: JWT
       description: Token dịch vụ (client credentials) cho /internal.
   schemas:
+    OtpSecurityStatus:
+      type: object
+      required: [enabled, consistent, realms]
+      properties:
+        enabled: { type: boolean, description: 'Mọi realm đều bật đủ: bước OTP REQUIRED, CONFIGURE_TOTP enabled và defaultAction' }
+        consistent: { type: boolean, description: 'false khi các realm đang khác trạng thái' }
+        realms:
+          type: array
+          items:
+            type: object
+            required: [realm, otpRequirement, requiredActionEnabled, defaultAction]
+            properties:
+              realm: { type: string, example: xnk-internal }
+              otpRequirement: { type: string, example: REQUIRED, description: 'REQUIRED hoặc DISABLED' }
+              requiredActionEnabled: { type: boolean }
+              defaultAction: { type: boolean }
+
     ScopeSet:
       type: object
       properties:

@@ -63,6 +63,7 @@ Số phân vùng khởi điểm: 6 cho mỗi topic nghiệp vụ, 12 cho `xnk.au
 | `shipment.status_changed` | logistics | Lô hàng đổi trạng thái | `shipmentId`, `no`, `orderId`, `partnerId`, `branchId`, `fromStatus`, `toStatus` |
 | `payment.received` | finance | Ghi nhận thanh toán | `paymentId`, `partnerId`, `branchId`, `direction`, `currency`, `amount`, `paidAt` |
 | `exchange_rate.updated` | finance | Có tỷ giá mới hoặc đổi tay | `currency`, `rateDate`, `rateToBase`, `source`, `isCarriedOver` |
+| `job.failed` | finance, logistics | Job định kỳ thất bại liên tiếp đạt ngưỡng `xnk.jobs.failure-alert-threshold` (mỗi lần thất bại tiếp theo khi vẫn trên ngưỡng). Chỉ phát qua outbox, không phát cho từng lần chạy. `aggregateType = JobRun`, `aggregateId` là id lần chạy thất bại gần nhất | `jobName`, `service`, `consecutiveFailures`, `threshold`, `lastRunId`, `failedAt`, `errorMessage`; `actor` là `system = <tên job>` |
 | `audit.entry` | audit | Mọi thay đổi nghiệp vụ và lượt truy cập chứng từ | `kind` (`CHANGE`/`ACCESS`), `action`, `entityType`, `entityId`, `branchId`, `partnerId`, `before`, `after` (đã che dữ liệu nhạy cảm) |
 
 ## 4. Người tiêu thụ

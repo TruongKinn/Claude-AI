@@ -267,6 +267,35 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
         assertThat(found).isTrue();
     }
 
+    @Test
+    void decryptsColumnsEncryptedWithAnotherServicesKeySet() throws Exception {
+        String schema = "keytest_" + uniq();
+        javax.crypto.SecretKey key = new javax.crypto.spec.SecretKeySpec(new byte[32], "AES");
+        jdbc.execute("CREATE SCHEMA " + schema);
+        jdbc.execute("CREATE TABLE " + schema + ".crypto_key (key_version int, key_material text)");
+        jdbc.update("INSERT INTO " + schema + ".crypto_key VALUES (77, ?)",
+                "raw:" + Base64.getEncoder().encodeToString(key.getEncoded()));
+        try {
+            byte[] iv = new byte[12];
+            javax.crypto.Cipher c = javax.crypto.Cipher.getInstance("AES/GCM/NoPadding");
+            c.init(javax.crypto.Cipher.ENCRYPT_MODE, key, new javax.crypto.spec.GCMParameterSpec(128, iv));
+            byte[] ct = c.doFinal("999.5000".getBytes(StandardCharsets.UTF_8));
+            byte[] sealed = new byte[iv.length + ct.length];
+            System.arraycopy(iv, 0, sealed, 0, iv.length);
+            System.arraycopy(ct, 0, sealed, iv.length, ct.length);
+            String enc = "enc:v1:77:" + Base64.getEncoder().encodeToString(sealed);
+
+            String test = JSON.writeValueAsString(Map.of("sqlData", "SELECT :v AS total_value",
+                    "params", Map.of("v", enc), "decryptColumns", java.util.List.of("total_value")));
+            MvcResult r = call(post(ADMIN_BASE + "/endpoints/test").contentType("application/json").content(test), adminAuth);
+            assertStatus(r, 200);
+            assertThat(JSON.readTree(r.getResponse().getContentAsString()).get("data").get(0).get("total_value")
+                    .decimalValue()).isEqualByComparingTo("999.5");
+        } finally {
+            jdbc.execute("DROP SCHEMA " + schema + " CASCADE");
+        }
+    }
+
     private String createClient(String code) throws Exception {
         MvcResult result = createClientRequest(code, "Đối tác " + code);
         assertStatus(result, 200);

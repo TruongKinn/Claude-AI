@@ -38,10 +38,10 @@ public class DynamicApiService {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate readOnlyTx;
 
-    private final FieldCipher cipher;
+    private final ServiceKeyring keyring;
 
-    public DynamicApiService(DataSource dataSource, PlatformTransactionManager txManager, FieldCipher cipher) {
-        this.cipher = cipher;
+    public DynamicApiService(DataSource dataSource, PlatformTransactionManager txManager, ServiceKeyring keyring) {
+        this.keyring = keyring;
         this.jdbc = new JdbcTemplate(dataSource);
         this.named = new NamedParameterJdbcTemplate(jdbc);
         this.readOnlyTx = new TransactionTemplate(txManager);
@@ -117,7 +117,7 @@ public class DynamicApiService {
                     continue;
                 }
                 try {
-                    String plain = cipher.decryptText(s);
+                    String plain = keyring.decrypt(s);
                     e.setValue(toNumberIfPossible(plain));
                 } catch (RuntimeException ex) {
                     throw new ApiException(ErrorCode.VALIDATION_ERROR,

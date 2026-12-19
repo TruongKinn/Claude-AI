@@ -36,6 +36,9 @@ model/models.ts
 model/offset-page-info.model.ts
 model/problem.model.ts
 model/reject-request.model.ts
+model/shipment-document-check-issues-inner.model.ts
+model/shipment-document-check-items-inner.model.ts
+model/shipment-document-check.model.ts
 model/shipment-status.model.ts
 model/shipment-write.model.ts
 model/shipment.model.ts

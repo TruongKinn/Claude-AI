@@ -27,6 +27,8 @@ import { Problem } from '../model/problem.model';
 // @ts-ignore
 import { Shipment } from '../model/shipment.model';
 // @ts-ignore
+import { ShipmentDocumentCheck } from '../model/shipment-document-check.model';
+// @ts-ignore
 import { ShipmentStatus } from '../model/shipment-status.model';
 // @ts-ignore
 import { ShipmentWrite } from '../model/shipment-write.model';
@@ -46,6 +48,10 @@ export interface ChangeShipmentStatusRequestParams {
     /** Giá trị ETag (version) của tài nguyên đang sửa. */
     ifMatch: string;
     changeShipmentStatusRequest: ChangeShipmentStatusRequest;
+}
+
+export interface CheckShipmentDocumentsRequestParams {
+    id: string;
 }
 
 export interface CreateShipmentRequestParams {
@@ -172,6 +178,66 @@ export class ShipmentsApi extends BaseService {
             {
                 context: localVarHttpContext,
                 body: changeShipmentStatusRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Kiểm tra bộ chứng từ của lô hàng (thiếu, chưa duyệt, lệch số vận đơn)
+     * @endpoint get /shipments/{id}/document-check
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public checkShipmentDocuments(requestParameters: CheckShipmentDocumentsRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<ShipmentDocumentCheck>;
+    public checkShipmentDocuments(requestParameters: CheckShipmentDocumentsRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ShipmentDocumentCheck>>;
+    public checkShipmentDocuments(requestParameters: CheckShipmentDocumentsRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ShipmentDocumentCheck>>;
+    public checkShipmentDocuments(requestParameters: CheckShipmentDocumentsRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const id = requestParameters?.id;
+        if (id === null || id === undefined) {
+            throw new Error('Required parameter id was null or undefined when calling checkShipmentDocuments.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/shipments/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: "uuid"})}/document-check`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<ShipmentDocumentCheck>('get', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

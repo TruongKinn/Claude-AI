@@ -21,7 +21,7 @@ class ShipmentDocumentChecklistTest {
 
     @Test
     void seaShipmentWithoutDocumentsIsNotReady() {
-        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.BOOKED, null, null, List.of());
+        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.BOOKED, List.of());
         assertThat(r.ready()).isFalse();
         assertThat(codes(r)).contains("REQUIRED_MISSING:COMMERCIAL_INVOICE", "REQUIRED_MISSING:PACKING_LIST",
                 "REQUIRED_MISSING:BILL_OF_LADING", "OPTIONAL_MISSING:CERTIFICATE_OF_ORIGIN");
@@ -29,13 +29,13 @@ class ShipmentDocumentChecklistTest {
 
     @Test
     void airShipmentNeedsAirWaybillNotBillOfLading() {
-        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.AIR, ShipmentStatus.BOOKED, null, null, List.of());
+        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.AIR, ShipmentStatus.BOOKED, List.of());
         assertThat(codes(r)).contains("REQUIRED_MISSING:AIR_WAYBILL").doesNotContain("REQUIRED_MISSING:BILL_OF_LADING");
     }
 
     @Test
     void readyWhenRequiredApprovedEvenWithoutOrigin() {
-        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.IN_TRANSIT, "BL1", null, List.of(
+        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.IN_TRANSIT, List.of(
                 d(DocumentType.COMMERCIAL_INVOICE, DocumentStatus.APPROVED, "CI1"),
                 d(DocumentType.PACKING_LIST, DocumentStatus.APPROVED, "PL1"),
                 d(DocumentType.BILL_OF_LADING, DocumentStatus.APPROVED, "bl1")));
@@ -45,7 +45,7 @@ class ShipmentDocumentChecklistTest {
 
     @Test
     void submittedIsNotEnoughAndSupersededIsIgnored() {
-        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.BOOKED, null, null, List.of(
+        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.BOOKED, List.of(
                 d(DocumentType.COMMERCIAL_INVOICE, DocumentStatus.SUBMITTED, "CI1"),
                 d(DocumentType.PACKING_LIST, DocumentStatus.SUPERSEDED, "PL0"),
                 d(DocumentType.PACKING_LIST, DocumentStatus.APPROVED, "PL1"),
@@ -61,19 +61,9 @@ class ShipmentDocumentChecklistTest {
                 d(DocumentType.COMMERCIAL_INVOICE, DocumentStatus.APPROVED, "CI1"),
                 d(DocumentType.PACKING_LIST, DocumentStatus.APPROVED, "PL1"),
                 d(DocumentType.BILL_OF_LADING, DocumentStatus.APPROVED, "BL1"));
-        assertThat(ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.ARRIVED, null, null, docs).ready()).isTrue();
-        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.CUSTOMS_CLEARANCE, null, null, docs);
+        assertThat(ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.ARRIVED, docs).ready()).isTrue();
+        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.CUSTOMS_CLEARANCE, docs);
         assertThat(r.ready()).isFalse();
         assertThat(codes(r)).contains("REQUIRED_MISSING:CUSTOMS_DECLARATION");
-    }
-
-    @Test
-    void blockerWhenBillNumberDiffersFromShipment() {
-        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.BOOKED, "BL-999", null, List.of(
-                d(DocumentType.COMMERCIAL_INVOICE, DocumentStatus.APPROVED, "CI1"),
-                d(DocumentType.PACKING_LIST, DocumentStatus.APPROVED, "PL1"),
-                d(DocumentType.BILL_OF_LADING, DocumentStatus.APPROVED, "BL-111")));
-        assertThat(r.ready()).isFalse();
-        assertThat(codes(r)).contains("BL_NO_MISMATCH:BILL_OF_LADING");
     }
 }

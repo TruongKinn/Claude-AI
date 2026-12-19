@@ -14,7 +14,6 @@ import vn.xnk.logistics.shipment.ShipmentStatus;
  *   <li>Bắt buộc: hóa đơn thương mại, phiếu đóng gói, và vận đơn (đường biển) hoặc vận đơn hàng không (đường hàng không).</li>
  *   <li>Tờ khai hải quan bắt buộc từ khi lô vào bước thông quan trở đi.</li>
  *   <li>C/O khuyến nghị (cảnh báo, không chặn).</li>
- *   <li>Số vận đơn trên chứng từ phải khớp số trên lô hàng.</li>
  * </ul>
  */
 public final class ShipmentDocumentChecklist {
@@ -42,7 +41,7 @@ public final class ShipmentDocumentChecklist {
     private ShipmentDocumentChecklist() {
     }
 
-    public static Result evaluate(ShipmentMode mode, ShipmentStatus status, String blNo, String awbNo,
+    public static Result evaluate(ShipmentMode mode, ShipmentStatus status,
             List<DocInput> docs) {
         List<DocumentType> required = new ArrayList<>(List.of(DocumentType.COMMERCIAL_INVOICE, DocumentType.PACKING_LIST,
                 mode == ShipmentMode.AIR ? DocumentType.AIR_WAYBILL : DocumentType.BILL_OF_LADING));
@@ -72,23 +71,8 @@ public final class ShipmentDocumentChecklist {
             String msg = state == ItemState.MISSING ? "Thiếu chứng từ bắt buộc." : "Chứng từ chưa được duyệt (" + state + ").";
             issues.add(new Issue(Severity.BLOCKER, code, type, msg));
         }
-        checkNumber(DocumentType.BILL_OF_LADING, blNo, "BL_NO_MISMATCH", "vận đơn", docs, issues);
-        checkNumber(DocumentType.AIR_WAYBILL, awbNo, "AWB_NO_MISMATCH", "vận đơn hàng không", docs, issues);
         boolean ready = issues.stream().noneMatch(i -> i.severity() == Severity.BLOCKER);
         return new Result(ready, List.copyOf(items), List.copyOf(issues));
-    }
-
-    private static void checkNumber(DocumentType type, String shipmentNo, String code, String label, List<DocInput> docs,
-            List<Issue> issues) {
-        if (shipmentNo == null || shipmentNo.isBlank()) {
-            return;
-        }
-        DocInput doc = best(type, docs);
-        if (doc != null && doc.no() != null && !doc.no().isBlank()
-                && !doc.no().trim().equalsIgnoreCase(shipmentNo.trim())) {
-            issues.add(new Issue(Severity.BLOCKER, code, type,
-                    "Số " + label + " trên chứng từ (" + doc.no() + ") khác số trên lô hàng (" + shipmentNo + ")."));
-        }
     }
 
     /** Chứng từ tốt nhất của loại đó; bỏ qua {@code SUPERSEDED}. */

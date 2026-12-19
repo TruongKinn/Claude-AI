@@ -163,3 +163,12 @@ export interface StockBalanceQuery {
   cursor?: string;
   limit?: number;
 }
+
+export type DocumentCheckState = 'MISSING' | 'REJECTED' | 'DRAFT' | 'SUBMITTED' | 'APPROVED';
+
+/** Kết quả kiểm tra bộ chứng từ của lô hàng (GET /shipments/{id}/document-check). */
+export interface ShipmentDocumentCheckResult {
+  ready: boolean;
+  items: { type: DocumentType; required: boolean; state: DocumentCheckState; documentNo?: string | null }[];
+  issues: { severity: 'BLOCKER' | 'WARNING'; code: string; type: DocumentType; message: string }[];
+}

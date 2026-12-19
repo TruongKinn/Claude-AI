@@ -45,7 +45,6 @@ public class ShipmentDocumentCheckController {
         List<DocInput> docs = documents.findAll(spec).stream()
                 .map(d -> new DocInput(d.getType(), d.getStatus(), d.getNo()))
                 .toList();
-        return ShipmentDocumentChecklist.evaluate(shipment.mode(), shipment.status(), shipment.blNo(),
-                shipment.awbNo(), docs);
+        return ShipmentDocumentChecklist.evaluate(shipment.mode(), shipment.status(), docs);
     }
 }

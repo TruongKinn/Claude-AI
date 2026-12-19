@@ -8,6 +8,7 @@ import type {
   DocumentQuery,
   DocumentWriteBody,
   DownloadUrlItem,
+  ShipmentDocumentCheckResult,
   ShipmentItem,
   ShipmentQuery,
   ShipmentStatus,
@@ -47,6 +48,8 @@ export interface LogisticsApi {
   changeShipmentStatus(id: string, etag: string, toStatus: ShipmentStatus, note?: string): Observable<ShipmentItem>;
   setShipmentContainers(id: string, containers: ContainerItem[]): Observable<ContainerItem[]>;
   getShipmentHistory(id: string): Observable<StatusHistoryItem[]>;
+  /** Kiểm tra bộ chứng từ của lô hàng (shipment:read, ngoài phạm vi thì 404). */
+  checkShipmentDocuments(id: string): Observable<ShipmentDocumentCheckResult>;
   /** Tạo lô hàng từ đơn đã duyệt (shipment:manage). */
   createShipment(body: ShipmentWriteBody, idempotencyKey: string): Observable<ShipmentItem>;
 

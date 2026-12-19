@@ -11,6 +11,7 @@ import type {
   DocumentStatus,
   DocumentWriteBody,
   DownloadUrlItem,
+  ShipmentDocumentCheckResult,
   ShipmentItem,
   ShipmentQuery,
   ShipmentStatus,
@@ -25,6 +26,7 @@ import type {
 } from './logistics.models';
 import { checkUploadFile, filesOfCurrentVersion, scanSummary } from './documents/document.logic';
 import { canCancelShipment, isInboundAllowed, nextShipmentStatus } from './shipments/shipment.logic';
+import { evaluateDocumentCheck } from './shipments/document-check.logic';
 import { projectStock } from './warehouse/stock.logic';
 /** Đơn hàng mẫu của trade/fixture-trade.api.ts (DH-2026-0001 và DH-2026-0002). */
 const TRADE_ORDER_IDS = ['50000000-0000-4000-8000-000000000001', '50000000-0000-4000-8000-000000000002'] as const;
@@ -272,6 +274,16 @@ export class FixtureLogisticsApi implements LogisticsApi {
       s.containers = clone(containers);
       s.version = (s.version ?? 1) + 1;
       return [clone(containers)];
+    });
+  }
+
+  checkShipmentDocuments(id: string): Observable<ShipmentDocumentCheckResult> {
+    return defer(() => {
+      const s = this.requireShipment(id);
+      const docs = this.documents
+        .filter((d) => d.shipmentId === id)
+        .map((d) => ({ type: d.type, status: d.status, no: d.no }));
+      return [evaluateDocumentCheck(s.mode, s.status, docs)];
     });
   }
 

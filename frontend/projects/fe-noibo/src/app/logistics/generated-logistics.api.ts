@@ -11,6 +11,7 @@ import type {
   DocumentQuery,
   DocumentWriteBody,
   DownloadUrlItem,
+  ShipmentDocumentCheckResult,
   ShipmentItem,
   ShipmentQuery,
   ShipmentStatus,
@@ -102,6 +103,10 @@ export class GeneratedLogisticsApi implements LogisticsApi {
 
   setShipmentContainers(id: string, containers: ContainerItem[]): Observable<ContainerItem[]> {
     return this.shipments.setShipmentContainers({ id, container: containers as LogisticsService.Container[] }) as unknown as Observable<ContainerItem[]>;
+  }
+
+  checkShipmentDocuments(id: string): Observable<ShipmentDocumentCheckResult> {
+    return this.shipments.checkShipmentDocuments({ id }) as unknown as Observable<ShipmentDocumentCheckResult>;
   }
 
   getShipmentHistory(id: string): Observable<StatusHistoryItem[]> {

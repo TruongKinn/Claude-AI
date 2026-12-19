@@ -7,7 +7,9 @@ import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { formatDate } from '../../trade/trade-labels';
 import { LOGISTICS_API } from '../logistics.api';
-import type { ContainerItem, ShipmentItem, ShipmentStatus, StatusHistoryItem } from '../logistics.models';
+import type { ContainerItem, ShipmentDocumentCheckResult, ShipmentItem, ShipmentStatus, StatusHistoryItem } from '../logistics.models';
+import { documentTypeLabel } from '../logistics-labels';
+import { documentCheckStateLabel } from './document-check.labels';
 import { canCancelShipment, duplicateContainerNos, nextShipmentStatus } from './shipment.logic';
 import {
   logisticsErrorMessage,
@@ -86,6 +88,19 @@ interface ContainerRow {
         padding: 6px 14px;
         font: inherit;
         cursor: pointer;
+      }
+      .doc-check {
+        font-weight: 600;
+        margin: 0 0 var(--xnk-space-3);
+      }
+      .doc-check--ok {
+        color: var(--xnk-status-approved-fg);
+      }
+      .doc-check--blocked {
+        color: var(--xnk-status-rejected-fg);
+      }
+      .doc-check--warn {
+        color: var(--xnk-status-pending-fg);
       }
       .error-text {
         color: var(--xnk-status-rejected-fg);
@@ -209,6 +224,46 @@ interface ContainerRow {
           <h2 class="card__title" id="timeline-title" i18n>{{ i18n.t('Dòng thời gian') }}</h2>
           <xnk-status-timeline [events]="timeline()" [current]="s.status" />
         </section>
+
+        <section class="card" aria-labelledby="doccheck-title" data-testid="doc-check">
+          <h2 class="card__title" id="doccheck-title" i18n>{{ i18n.t('Bộ chứng từ') }}</h2>
+          @if (docCheck(); as check) {
+            <p [class]="check.ready ? 'doc-check doc-check--ok' : 'doc-check doc-check--blocked'" role="status" data-testid="doc-check-verdict">
+              {{ check.ready ? i18n.t('Đủ chứng từ để tiếp tục') : i18n.t('Chưa đủ chứng từ') }}
+            </p>
+            <table style="width: 100%; border-collapse: collapse">
+              <thead>
+                <tr>
+                  <th scope="col" style="text-align: left" i18n>{{ i18n.t('Chứng từ') }}</th>
+                  <th scope="col" style="text-align: left" i18n>{{ i18n.t('Bắt buộc') }}</th>
+                  <th scope="col" style="text-align: left" i18n>{{ i18n.t('Trạng thái') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (item of check.items; track item.type) {
+                  <tr>
+                    <td>{{ documentTypeLabel(item.type) }}</td>
+                    <td>{{ item.required ? i18n.t('Có') : '—' }}</td>
+                    <td [class]="item.state === 'APPROVED' ? 'doc-check--ok' : 'doc-check--blocked'">
+                      {{ documentCheckStateLabel(item.state) }}@if (item.documentNo) { <span class="mono"> · {{ item.documentNo }}</span> }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (check.issues.length) {
+              <ul class="doc-check__issues" style="margin: var(--xnk-space-3) 0 0; padding-left: 18px">
+                @for (issue of check.issues; track issue.code + issue.type) {
+                  <li [class]="issue.severity === 'BLOCKER' ? 'doc-check--blocked' : 'doc-check--warn'">
+                    {{ issue.severity === 'BLOCKER' ? i18n.t('Chặn') : i18n.t('Cảnh báo') }}: {{ issue.message }}
+                  </li>
+                }
+              </ul>
+            }
+          } @else {
+            <p class="state" i18n>{{ i18n.t('Không tải được bộ chứng từ.') }}</p>
+          }
+        </section>
       </div>
     } @else if (!loadError()) {
       <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
@@ -217,6 +272,8 @@ interface ContainerRow {
 })
 export class ShipmentDetailComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
+  protected readonly documentTypeLabel = documentTypeLabel;
+  protected readonly documentCheckStateLabel = documentCheckStateLabel;
   /** Có từ route /lo-hang/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
@@ -229,6 +286,7 @@ export class ShipmentDetailComponent implements OnInit {
   readonly shipment = signal<ShipmentItem | null>(null);
   private etag: string | null = null;
   readonly history = signal<StatusHistoryItem[]>([]);
+  readonly docCheck = signal<ShipmentDocumentCheckResult | null>(null);
   readonly loadError = signal(false);
   readonly busy = signal(false);
   readonly actionError = signal<string | null>(null);
@@ -275,6 +333,10 @@ export class ShipmentDetailComponent implements OnInit {
         this.loadError.set(false);
       },
       error: () => this.loadError.set(true),
+    });
+    this.api.checkShipmentDocuments(this.id()).subscribe({
+      next: (result) => this.docCheck.set(result),
+      error: () => this.docCheck.set(null),
     });
     this.api.getShipmentHistory(this.id()).subscribe({
       next: (rows) => this.history.set(rows),

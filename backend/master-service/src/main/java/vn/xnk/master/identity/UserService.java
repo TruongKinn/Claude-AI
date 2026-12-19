@@ -276,7 +276,9 @@ public class UserService {
     private void publishScopeChanged(UserAccount user) {
         events.publish("user.scope_changed", "User", user.getId(), Map.of(
                 "userId", user.getId().toString(),
-                "keycloakSub", user.getKeycloakSub()));
+                "keycloakSub", user.getKeycloakSub(),
+                "email", user.getEmail() == null ? "" : user.getEmail(),
+                "locale", user.getLocale() == null ? "vi" : user.getLocale()));
     }
 
     /** Tên realm thật trong Keycloak (R6): khác với tên enum {@link Realm}. */

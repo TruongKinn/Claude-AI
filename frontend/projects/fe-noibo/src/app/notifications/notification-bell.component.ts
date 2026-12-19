@@ -1,4 +1,5 @@
-import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
+import { OverlayModule, type ConnectedPosition } from '@angular/cdk/overlay';
 import { Router } from '@angular/router';
 import { XnkIconComponent, xnkT, XnkI18n } from 'shared-ui';
 import { notificationRoute } from './notification.logic';
@@ -10,7 +11,7 @@ import { NotificationService } from './notification.service';
  */
 @Component({
   selector: 'xnk-notification-bell',
-  imports: [XnkIconComponent],
+  imports: [XnkIconComponent, OverlayModule],
   styles: `
     :host {
       position: relative;
@@ -54,11 +55,7 @@ import { NotificationService } from './notification.service';
       text-align: center;
     }
     .panel {
-      position: fixed;
-      top: 60px;
-      left: 252px;
-      z-index: 50;
-      width: min(380px, calc(100vw - 268px));
+      width: min(380px, calc(100vw - 32px));
       max-height: min(480px, calc(100vh - 80px));
       display: flex;
       flex-direction: column;
@@ -165,6 +162,8 @@ import { NotificationService } from './notification.service';
     <button
       type="button"
       class="bell__btn"
+      cdkOverlayOrigin
+      #origin="cdkOverlayOrigin"
       aria-haspopup="dialog"
       [attr.aria-expanded]="open()"
       [attr.aria-label]="label()"
@@ -178,8 +177,8 @@ import { NotificationService } from './notification.service';
       }
     </button>
 
-    @if (open()) {
-      <section class="panel" role="dialog" [attr.aria-label]="i18n.t('Thông báo')" i18n-aria-label>
+    <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open()" [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayPush]="true">
+      <section #panel class="panel" role="dialog" [attr.aria-label]="i18n.t('Thông báo')" i18n-aria-label>
         <header class="panel__head">
           <h2 class="panel__title" i18n>{{ i18n.t('Thông báo') }}</h2>
           <button type="button" class="link-btn" [disabled]="service.unreadCount() === 0" (click)="service.markAllRead()" i18n>{{ i18n.t('Đánh dấu tất cả đã đọc') }}</button>
@@ -208,7 +207,7 @@ import { NotificationService } from './notification.service';
           }
         </ul>
       </section>
-    }
+    </ng-template>
   `,
 })
 export class NotificationBellComponent {
@@ -216,6 +215,14 @@ export class NotificationBellComponent {
   readonly service = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
+
+  /** Panel nằm trong lớp phủ của CDK (gắn vào body) để không bị nội dung trang che. */
+  readonly positions: ConnectedPosition[] = [
+    { originX: 'start', originY: 'bottom', overlayX: 'start', overlayY: 'top', offsetY: 8 },
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 8 },
+    { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -8 },
+  ];
+  @ViewChild('panel') private panelRef?: ElementRef<HTMLElement>;
 
   readonly open = signal(false);
   readonly badge = computed(() => {
@@ -248,7 +255,9 @@ export class NotificationBellComponent {
 
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: Event): void {
-    if (this.open() && !this.host.nativeElement.contains(event.target as Node)) this.open.set(false);
+    const target = event.target as Node;
+    const inside = this.host.nativeElement.contains(target) || !!this.panelRef?.nativeElement.contains(target);
+    if (this.open() && !inside) this.open.set(false);
   }
 
   @HostListener('document:keydown.escape')

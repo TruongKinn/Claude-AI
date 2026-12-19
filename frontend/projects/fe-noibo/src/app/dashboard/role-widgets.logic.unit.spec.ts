@@ -5,23 +5,23 @@ import { dashboardWidgetsFor, widgetValue, WIDGETS } from './role-widgets.logic'
 const ids = (roles: string[], perms: string[]) => dashboardWidgetsFor(roles, perms).map((w) => w.id);
 
 describe('dashboardWidgetsFor (widget theo vai trò)', () => {
-  it('giám đốc XNK thấy mục duyệt, vận chuyển và công nợ, không thấy tồn kho', () => {
-    const perms = ['contract:approve', 'order:approve', 'document:approve', 'shipment:read', 'finance:view', 'stock:read'];
-    const got = ids(['GIAM_DOC_XNK'], perms);
-    expect(got).toEqual(['approvals-contracts', 'approvals-orders', 'approvals-documents', 'shipments-transit', 'receivables-overdue']);
-    expect(got).not.toContain('stock-low');
+  it('giám đốc XNK thấy thẻ chứng từ chờ duyệt', () => {
+    const perms = ['order:approve', 'document:approve', 'shipment:read', 'finance:view'];
+    expect(ids(['GIAM_DOC_XNK'], perms)).toEqual(['approvals-documents']);
+    expect(ids(['GIAM_DOC_XNK'], ['order:approve'])).toEqual([]);
   });
 
-  it('nhân viên kinh doanh chỉ thấy widget mà quyền của mình cho phép', () => {
-    expect(ids(['NV_KINH_DOANH'], ['order:read', 'contract:read', 'shipment:read'])).toEqual(['orders-open', 'shipments-transit']);
+  it('nhân viên kinh doanh không có thẻ số (đơn và hợp đồng nằm ở biểu đồ)', () => {
+    expect(ids(['NV_KINH_DOANH'], ['order:read', 'contract:read', 'shipment:read'])).toEqual([]);
   });
 
   it('nhân viên chứng từ thấy đủ ba widget chứng từ khi có document:read', () => {
     expect(ids(['NV_CHUNG_TU'], ['document:read'])).toEqual(['documents-draft', 'documents-rejected', 'documents-pending']);
   });
 
-  it('kế toán không có finance:view thì không thấy widget nào', () => {
-    expect(ids(['KE_TOAN'], ['document:read'])).toEqual([]);
+  it('kế toán, kho, logistics không có thẻ số (đã có biểu đồ riêng)', () => {
+    expect(ids(['KE_TOAN'], ['finance:view', 'order:read'])).toEqual([]);
+    expect(ids(['THU_KHO'], ['stock:read', 'shipment:read'])).toEqual([]);
   });
 
   it('vai trò không có trong bảng, hoặc không có vai trò, nhận danh sách rỗng', () => {
@@ -30,12 +30,11 @@ describe('dashboardWidgetsFor (widget theo vai trò)', () => {
   });
 
   it('nhiều vai trò: hợp các widget, không trùng lặp', () => {
-    expect(ids(['NV_CHUNG_TU', 'THU_KHO'], ['document:read', 'stock:read', 'shipment:read'])).toEqual([
+    expect(ids(['NV_CHUNG_TU', 'GIAM_DOC_XNK'], ['document:read', 'document:approve'])).toEqual([
       'documents-draft',
       'documents-rejected',
       'documents-pending',
-      'stock-low',
-      'shipments-transit',
+      'approvals-documents',
     ]);
   });
 });
@@ -43,18 +42,19 @@ describe('dashboardWidgetsFor (widget theo vai trò)', () => {
 describe('widgetValue', () => {
   const summary = {
     counters: [
-      { key: 'orders.pending_approval', value: 3 },
-      { key: 'orders.open', value: 11 },
+      { key: 'documents.submitted', value: 3 },
+      { key: 'documents.pending_approval', value: 0 },
+      { key: 'documents.rejected', value: 2 },
     ],
   };
 
   it('cộng các counter khớp với widget', () => {
-    const widget = WIDGETS.find((w) => w.id === 'approvals-orders');
+    const widget = WIDGETS.find((w) => w.id === 'approvals-documents');
     expect(widget && widgetValue(widget, summary)).toBe(3);
   });
 
   it('không có counter khớp thì trả về null (hiện dấu gạch)', () => {
-    const widget = WIDGETS.find((w) => w.id === 'stock-low');
+    const widget = WIDGETS.find((w) => w.id === 'documents-draft');
     expect(widget && widgetValue(widget, summary)).toBeNull();
   });
 });

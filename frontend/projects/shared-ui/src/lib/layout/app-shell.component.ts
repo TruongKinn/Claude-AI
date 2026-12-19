@@ -83,20 +83,6 @@ function routeMatches(route: string, path: string): boolean {
       <aside class="xnk-shell__rail">
         <div class="xnk-shell__top">
           <span class="xnk-shell__mark" aria-hidden="true">X</span>
-          <button
-            type="button"
-            class="xnk-shell__icon-btn xnk-shell__rail-btn"
-            aria-controls="xnk-shell-menu"
-            [attr.aria-expanded]="!compact()"
-            [attr.aria-label]="compact() ? i18n.t('Mở rộng thanh bên') : i18n.t('Thu gọn thanh bên')"
-            [title]="(compact() ? i18n.t('Mở rộng thanh bên') : i18n.t('Thu gọn thanh bên')) + ' (' + shortcutHint + ')'"
-            (click)="sidebar.toggle()"
-          >
-            <svg class="xnk-shell__rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false">
-              <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
-              <path d="M9.5 4.5v15" />
-            </svg>
-          </button>
           <span class="xnk-shell__name" [title]="t(title())">{{ t(title()) }}</span>
           <div class="xnk-shell__tools">
             <button type="button" class="xnk-shell__icon-btn" data-xnk-action="search" [attr.aria-label]="i18n.t('Tìm kiếm')" [title]="i18n.t('Tìm kiếm')">
@@ -279,6 +265,22 @@ function routeMatches(route: string, path: string): boolean {
             }
           </div>
         </div>
+        <button
+          type="button"
+          class="xnk-shell__collapse"
+          aria-controls="xnk-shell-menu"
+          [attr.aria-expanded]="!compact()"
+          [attr.aria-label]="compact() ? i18n.t('Mở rộng thanh bên') : i18n.t('Thu gọn thanh bên')"
+          [title]="(compact() ? i18n.t('Mở rộng thanh bên') : i18n.t('Thu gọn thanh bên')) + ' (' + shortcutHint + ')'"
+          (click)="sidebar.toggle()"
+        >
+          <svg class="xnk-shell__collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" />
+          </svg>
+          @if (!compact()) {
+            <span class="xnk-shell__collapse-label">{{ i18n.t('Thu gọn thanh bên') }}</span>
+          }
+        </button>
       </aside>
 
       <main class="xnk-shell__content">
@@ -398,13 +400,50 @@ function routeMatches(route: string, path: string): boolean {
     }
 
     /* Nút thu gọn: chỉ trên màn hình rộng (dưới 900px dùng nút ☰) */
-    .xnk-shell__rail-btn {
+    /* Thu gọn: một dòng ở đáy thanh bên, chỉ hiện trên màn hình rộng */
+    .xnk-shell__collapse {
       display: none;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 34px;
+      margin-top: 10px;
+      padding: 0 10px;
+      box-sizing: border-box;
+      border: 0;
+      border-top: 1px solid var(--xnk-rule);
+      border-radius: 0;
+      background: transparent;
+      color: var(--xnk-text-muted);
+      font: inherit;
+      font-size: var(--xnk-text-sm);
+      cursor: pointer;
+      transition: color 150ms ease;
+
+      &:hover {
+        color: var(--xnk-text);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--xnk-focus);
+        outline-offset: -2px;
+      }
     }
 
-    .xnk-shell__rail-icon {
+    .xnk-shell__collapse-icon {
+      flex: none;
       width: 18px;
       height: 18px;
+      transition: transform 200ms ease;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__collapse {
+      justify-content: center;
+      padding: 0;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__collapse-icon {
+      transform: rotate(180deg);
     }
 
     /* Nút menu chỉ hiện dưới 900px (thanh bên thu gọn) */
@@ -716,7 +755,7 @@ function routeMatches(route: string, path: string): boolean {
       height: 30px;
       padding: 2px;
       box-sizing: border-box;
-      border-radius: 8px;
+      border-radius: 999px;
       background: var(--xnk-hover);
     }
 
@@ -724,7 +763,7 @@ function routeMatches(route: string, path: string): boolean {
       margin: 0;
       padding: 0 8px;
       border: 0;
-      border-radius: 6px;
+      border-radius: 999px;
       background: transparent;
       color: var(--xnk-text-muted);
       font: inherit;
@@ -744,9 +783,18 @@ function routeMatches(route: string, path: string): boolean {
       }
 
       &.is-active {
-        background: var(--xnk-ink);
-        color: #ffffff;
+        background: var(--xnk-paper);
+        color: var(--xnk-text);
+        box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
       }
+    }
+
+    /* Nút trợ giúp: tròn, viền mảnh, đồng bộ với khối ngôn ngữ */
+    .xnk-shell__foot-row > .xnk-shell__icon-btn {
+      width: 32px;
+      height: 32px;
+      border: 1px solid var(--xnk-rule);
+      border-radius: 999px;
     }
 
     /* Thu gọn: nút ngôn ngữ dạng biểu tượng (mã ngắn), bấm để đổi */
@@ -900,8 +948,8 @@ function routeMatches(route: string, path: string): boolean {
 
     /* Nút thu gọn chỉ có trên màn hình rộng */
     @media (min-width: 901px) {
-      .xnk-shell__rail-btn {
-        display: inline-grid;
+      .xnk-shell__collapse {
+        display: flex;
       }
     }
 

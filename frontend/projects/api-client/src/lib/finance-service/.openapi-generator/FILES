@@ -5,7 +5,9 @@ api.base.service.ts
 api.module.ts
 api/account-items.service.ts
 api/api.ts
+api/dashboards.service.ts
 api/exchange-rates.service.ts
+api/jobs.service.ts
 api/payments.service.ts
 api/revaluations.service.ts
 api/tax.service.ts
@@ -27,6 +29,7 @@ model/list-exchange-rates200-response.model.ts
 model/list-payments200-response.model.ts
 model/list-reconciliation-files200-response.model.ts
 model/list-revaluations200-response.model.ts
+model/list-runs200-response.model.ts
 model/models.ts
 model/offset-page-info.model.ts
 model/payment-write-allocations-inner.model.ts
@@ -35,9 +38,12 @@ model/payment.model.ts
 model/preview-tax-request-lines-inner.model.ts
 model/preview-tax-request.model.ts
 model/problem.model.ts
+model/receivables-due-items-inner.model.ts
+model/receivables-due.model.ts
 model/reconciliation-file.model.ts
 model/revaluation-entry.model.ts
 model/tax-calculation.model.ts
+model/update-schedule-request.model.ts
 param.ts
 provide-api.ts
 query.params.ts

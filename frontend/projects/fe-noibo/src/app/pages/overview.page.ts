@@ -1,16 +1,64 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { AccessContextStore, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkI18n } from 'shared-ui';
 import { ApprovalInboxComponent } from '../dashboard/approval-inbox.component';
+import { DashboardAsideComponent } from '../dashboard/dashboard-aside.component';
 import { RoleDashboardComponent } from '../dashboard/role-dashboard.component';
-import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data';
 
+/**
+ * Tổng quan: số liệu thật theo vai trò (thẻ số và biểu đồ ở RoleDashboardComponent, tải lười), hàng chờ duyệt,
+ * và cột phải (hồ sơ + thống kê đơn hàng). Mọi con số đến từ backend và đã thu hẹp theo phạm vi của người dùng.
+ *
+ * Bảng màu tối của vùng này nằm ở đây dưới dạng biến --dash-*; các thành phần con chỉ dùng biến, không tự đặt màu.
+ * Chế độ sáng (prefers-color-scheme: light) dùng bảng sáng cùng biến.
+ */
 @Component({
   selector: 'xnk-overview-page',
-  imports: [RouterLink, TopbarComponent, ApprovalInboxComponent, RoleDashboardComponent],
+  imports: [TopbarComponent, ApprovalInboxComponent, RoleDashboardComponent, DashboardAsideComponent],
   styles: `
     :host {
       display: block;
+    }
+    .dash {
+      --dash-bg: #0d0d14;
+      --dash-card: #15151f;
+      --dash-card-hi: #1b1a2b;
+      --dash-rule: #26263a;
+      --dash-text: #f4f4f8;
+      --dash-muted: #8b8ca3;
+      --dash-accent: #8b5cf6;
+      --dash-accent-glow: rgba(139, 92, 246, 0.45);
+      --dash-green: #4ade80;
+      --dash-amber: #f59e0b;
+      --dash-red: #f87171;
+      --dash-gray: #6b7280;
+      --dash-track: #22223a;
+      --dash-hover: #1f1e33;
+
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: var(--xnk-space-6);
+      padding: var(--xnk-space-6);
+      border-radius: 14px;
+      background: var(--dash-bg);
+      color: var(--dash-text);
+    }
+    @media (prefers-color-scheme: light) {
+      .dash {
+        --dash-bg: #f5f6f8;
+        --dash-card: #ffffff;
+        --dash-card-hi: #f3f0ff;
+        --dash-rule: #e5e7eb;
+        --dash-text: #1d2329;
+        --dash-muted: #6b7280;
+        --dash-accent: #6d4aff;
+        --dash-accent-glow: rgba(109, 74, 255, 0.25);
+        --dash-green: #15803d;
+        --dash-amber: #b45309;
+        --dash-red: #b42318;
+        --dash-gray: #6b7280;
+        --dash-track: #eceef1;
+        --dash-hover: #f3f4f6;
+      }
     }
     .greeting {
       margin: 0 0 var(--xnk-space-1);
@@ -19,127 +67,14 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
     }
     .sub {
       margin: 0 0 var(--xnk-space-6);
-      color: var(--xnk-text-muted);
+      color: var(--dash-muted);
     }
-    .kpis {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: var(--xnk-space-4);
-      margin-bottom: var(--xnk-space-6);
-    }
-    .kpi {
-      background: var(--xnk-paper);
-      border: 1px solid var(--xnk-rule);
-      border-radius: 8px;
-      padding: var(--xnk-space-4) var(--xnk-space-6);
-    }
-    .kpi__label {
-      color: var(--xnk-text-muted);
-      font-size: var(--xnk-text-sm);
-    }
-    .kpi__value {
-      margin-top: var(--xnk-space-1);
-      font-size: var(--xnk-text-xl);
-      font-weight: 600;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .kpi--attention .kpi__value {
-      color: var(--xnk-status-pending-fg);
-    }
-    .columns {
-      display: grid;
-      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-      gap: var(--xnk-space-6);
-      align-items: start;
-    }
-    .card {
-      background: var(--xnk-paper);
-      border: 1px solid var(--xnk-rule);
-      border-radius: 8px;
-      padding: var(--xnk-space-4) var(--xnk-space-6);
-    }
-    .card__head {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: var(--xnk-space-3);
-    }
-    .card__title {
-      margin: 0;
-      font-size: var(--xnk-text-md);
-      font-weight: 600;
-    }
-    .link {
-      color: var(--xnk-harbor);
-      font-size: var(--xnk-text-sm);
-      font-weight: 500;
-      text-decoration: none;
-    }
-    .link:hover {
-      text-decoration: underline;
-    }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: var(--xnk-text-base);
-    }
-    th,
-    td {
-      text-align: left;
-      padding: 10px 8px;
-      border-top: 1px solid var(--xnk-rule);
-      white-space: nowrap;
-    }
-    th {
-      color: var(--xnk-text-muted);
-      font-weight: 500;
-      font-size: var(--xnk-text-sm);
-      border-top: 0;
-    }
-    .num {
-      text-align: right;
-    }
-    .task {
-      display: flex;
-      justify-content: space-between;
-      gap: var(--xnk-space-3);
-      padding: var(--xnk-space-3) 0;
-      border-top: 1px solid var(--xnk-rule);
-    }
-    .task:first-child {
-      border-top: 0;
-    }
-    .task__code {
-      font-weight: 500;
-      color: var(--xnk-harbor);
-      font-variant-numeric: tabular-nums;
-    }
-    .task__text {
-      margin-top: 2px;
-      color: var(--xnk-text-muted);
-      font-size: var(--xnk-text-sm);
-    }
-    .age {
-      font-size: var(--xnk-text-xs);
-      font-weight: 500;
-      border-radius: 999px;
-      padding: 2px 10px;
-      height: fit-content;
-      white-space: nowrap;
-      background: var(--xnk-status-pending-bg);
-      color: var(--xnk-status-pending-fg);
-    }
-    .age--rejected {
-      background: var(--xnk-status-rejected-bg);
-      color: var(--xnk-status-rejected-fg);
+    .main,
+    .aside {
+      min-width: 0;
     }
     @media (max-width: 1100px) {
-      .kpis {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-      .columns {
+      .dash {
         grid-template-columns: minmax(0, 1fr);
       }
     }
@@ -147,65 +82,20 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Tổng quan')]" />
 
-    <h1 class="greeting">{{ i18n.t('Xin chào') }}{{ greetingName() }}</h1>
-    <p class="sub">{{ i18n.t('Hôm nay bạn có 3 việc cần xử lý tại chi nhánh Hải Phòng.') }}</p>
+    <div class="dash">
+      <div class="main">
+        <h1 class="greeting">{{ i18n.t('Xin chào') }}{{ greetingName() }}</h1>
+        <p class="sub">{{ i18n.t('Số liệu dưới đây theo quyền và phạm vi làm việc của bạn.') }}</p>
 
-    <xnk-role-dashboard />
+        <xnk-role-dashboard />
 
-    <div class="kpis">
-      @for (kpi of kpis; track kpi.label) {
-        <div class="kpi" [class.kpi--attention]="kpi.attention">
-          <div class="kpi__label">{{ kpi.label }}</div>
-          <div class="kpi__value xnk-num">{{ kpi.value }}</div>
-        </div>
-      }
+        <xnk-approval-inbox />
+      </div>
+
+      <aside class="aside">
+        <xnk-dashboard-aside />
+      </aside>
     </div>
-
-    <div class="columns">
-      <section class="card" aria-labelledby="recent-docs">
-        <div class="card__head">
-          <h2 class="card__title" id="recent-docs">{{ i18n.t('Chứng từ gần đây') }}</h2>
-          <a class="link" routerLink="/chung-tu">{{ i18n.t('Xem tất cả') }}</a>
-        </div>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{{ i18n.t('Mã chứng từ') }}</th>
-              <th scope="col">{{ i18n.t('Đối tác') }}</th>
-              <th scope="col" class="num">{{ i18n.t('Giá trị') }}</th>
-              <th scope="col">{{ i18n.t('Trạng thái') }}</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (doc of recentDocs; track doc.code) {
-              <tr>
-                <td class="xnk-num">{{ doc.code }}</td>
-                <td>{{ doc.partner }}</td>
-                <td class="num xnk-num">{{ formatAmount(doc.amount) }}</td>
-                <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + doc.tone">{{ doc.status }}</span></td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </section>
-
-      <section class="card" aria-labelledby="todo-title">
-        <div class="card__head">
-          <h2 class="card__title" id="todo-title">{{ i18n.t('Việc cần xử lý') }}</h2>
-        </div>
-        @for (task of tasks; track task.code) {
-          <div class="task">
-            <div>
-              <div class="task__code">{{ task.code }}</div>
-              <div class="task__text">{{ task.text }}</div>
-            </div>
-            <span class="age" [class.age--rejected]="task.tone === 'rejected'">{{ task.age }}</span>
-          </div>
-        }
-      </section>
-    </div>
-
-    <xnk-approval-inbox />
   `,
 })
 export class OverviewPageComponent {
@@ -215,13 +105,4 @@ export class OverviewPageComponent {
     const name = this.store.user()?.fullName;
     return name ? `, ${name}` : '';
   });
-  readonly formatAmount = formatAmount;
-  readonly tasks = OVERVIEW_TASKS;
-  readonly recentDocs = DOCUMENTS.slice(0, 3);
-  readonly kpis = [
-    { label: xnkT('Chứng từ chờ duyệt'), value: '14', attention: true },
-    { label: xnkT('Lô hàng đang vận chuyển'), value: '7', attention: false },
-    { label: xnkT('Công nợ phải thu'), value: xnkT('2,48 tỷ ₫'), attention: false },
-    { label: xnkT('Tỷ giá cần cập nhật'), value: '3', attention: false },
-  ];
 }

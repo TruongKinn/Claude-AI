@@ -14,31 +14,40 @@ public final class NotificationTemplates {
     private record Template(String titleVi, String bodyVi, String titleEn, String bodyEn) {
     }
 
-    private static final Map<String, Template> TEMPLATES = Map.of(
-            "document.approved", new Template(
+    private static final Map<String, Template> TEMPLATES = Map.ofEntries(
+            Map.entry("document.submitted", new Template(
+                    "Chứng từ chờ duyệt", "Chứng từ {type} {no} đang chờ bạn duyệt.",
+                    "Document awaiting approval", "Document {type} {no} is waiting for your approval.")),
+            Map.entry("contract.submitted", new Template(
+                    "Hợp đồng chờ duyệt", "Hợp đồng {no} ({totalValue} {currency}) đang chờ duyệt.",
+                    "Contract awaiting approval", "Contract {no} ({totalValue} {currency}) is waiting for approval.")),
+            Map.entry("order.submitted", new Template(
+                    "Đơn hàng chờ duyệt", "Đơn hàng {no} ({totalAmount} {currency}) đang chờ duyệt.",
+                    "Order awaiting approval", "Order {no} ({totalAmount} {currency}) is waiting for approval.")),
+            Map.entry("document.approved", new Template(
                     "Chứng từ đã được duyệt", "Chứng từ {type} của đơn {orderId} đã được duyệt.",
-                    "Document approved", "Document {type} for order {orderId} was approved."),
-            "document.rejected", new Template(
+                    "Document approved", "Document {type} for order {orderId} was approved.")),
+            Map.entry("document.rejected", new Template(
                     "Chứng từ bị từ chối", "Chứng từ {type} bị từ chối: {reason}",
-                    "Document rejected", "Document {type} was rejected: {reason}"),
-            "order.approved", new Template(
+                    "Document rejected", "Document {type} was rejected: {reason}")),
+            Map.entry("order.approved", new Template(
                     "Đơn hàng đã được duyệt", "Đơn hàng {no} đã được duyệt.",
-                    "Order approved", "Order {no} was approved."),
-            "order.cancelled", new Template(
+                    "Order approved", "Order {no} was approved.")),
+            Map.entry("order.cancelled", new Template(
                     "Đơn hàng bị hủy", "Đơn hàng {orderId} đã bị hủy: {reason}",
-                    "Order cancelled", "Order {orderId} was cancelled: {reason}"),
-            "contract.approved", new Template(
+                    "Order cancelled", "Order {orderId} was cancelled: {reason}")),
+            Map.entry("contract.approved", new Template(
                     "Hợp đồng đã được duyệt", "Hợp đồng {no} đã được duyệt.",
-                    "Contract approved", "Contract {no} was approved."),
-            "shipment.status_changed", new Template(
+                    "Contract approved", "Contract {no} was approved.")),
+            Map.entry("shipment.status_changed", new Template(
                     "Lô hàng đổi trạng thái", "Lô hàng {no}: {fromStatus} chuyển sang {toStatus}.",
-                    "Shipment status changed", "Shipment {no}: {fromStatus} changed to {toStatus}."),
-            "payment.received", new Template(
+                    "Shipment status changed", "Shipment {no}: {fromStatus} changed to {toStatus}.")),
+            Map.entry("payment.received", new Template(
                     "Đã ghi nhận thanh toán", "Đã ghi nhận thanh toán {amount} {currency}.",
-                    "Payment received", "Payment of {amount} {currency} was recorded."),
-            "exchange_rate.updated", new Template(
+                    "Payment received", "Payment of {amount} {currency} was recorded.")),
+            Map.entry("exchange_rate.updated", new Template(
                     "Tỷ giá đã cập nhật", "Tỷ giá {currency} ngày {rateDate}: {rateToBase}.",
-                    "Exchange rate updated", "{currency} rate for {rateDate}: {rateToBase}."));
+                    "Exchange rate updated", "{currency} rate for {rateDate}: {rateToBase}.")));
 
     private NotificationTemplates() {
     }

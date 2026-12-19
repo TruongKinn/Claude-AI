@@ -5,6 +5,7 @@ api.base.service.ts
 api.module.ts
 api/api.ts
 api/contracts.service.ts
+api/dashboards.service.ts
 api/order-imports.service.ts
 api/orders.service.ts
 configuration.ts
@@ -32,6 +33,9 @@ model/order-line.model.ts
 model/order-status.model.ts
 model/order-write.model.ts
 model/order.model.ts
+model/orders-by-status-contracts-inner.model.ts
+model/orders-by-status-items-inner.model.ts
+model/orders-by-status.model.ts
 model/problem.model.ts
 model/reject-request.model.ts
 param.ts

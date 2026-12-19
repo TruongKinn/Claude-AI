@@ -1,10 +1,11 @@
 import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
+import { initialFiltersFrom } from '../../shared/query-filters';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
 import type { Direction, OrderItem, OrderQuery, OrderStatus } from '../models';
@@ -45,7 +46,7 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
     <p class="sub" i18n>{{ i18n.t('Đơn nhập và xuất gắn với hợp đồng đã duyệt. Đơn chờ duyệt nằm trong hộp duyệt ở Tổng quan.') }}</p>
 
     <div class="toolbar">
-      <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
+      <xnk-filter-bar [filters]="filters" [initial]="initialFilters" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
@@ -132,7 +133,9 @@ export class OrderListComponent implements OnInit {
   private readonly contractNos = signal<Map<string, string>>(new Map());
   private readonly partnerNames = signal<Map<string, string>>(new Map());
 
-  private query: OrderQuery = {};
+  /** Bộ lọc đến từ đường dẫn (bảng điều khiển bấm vào một trạng thái): ?status=...; giá trị lạ bị bỏ. */
+  readonly initialFilters: FilterValues = initialFiltersFrom(inject(ActivatedRoute).snapshot.queryParamMap);
+  private query: OrderQuery = toOrderQuery(this.initialFilters);
 
   ngOnInit(): void {
     this.api

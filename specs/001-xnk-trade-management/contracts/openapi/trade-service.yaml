@@ -13,6 +13,7 @@ tags:
   - name: contracts
   - name: orders
   - name: order-imports
+  - name: dashboards
 
 paths:
   /contracts:
@@ -423,6 +424,20 @@ paths:
                             field: { type: string }
                             message: { type: string }
 
+  /dashboards/orders-by-status:
+    get:
+      tags: [dashboards]
+      operationId: getOrdersByStatus
+      summary: Số đơn hàng theo trạng thái cho bảng điều khiển; luôn trong phạm vi của người gọi
+      x-required-permission: order:read
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK. Đủ mọi trạng thái theo thứ tự vòng đời, trạng thái chưa có đơn có count 0
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrdersByStatus' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -441,6 +456,29 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Order' }
   schemas:
+    OrdersByStatus:
+      type: object
+      required: [generatedAt, total, items, contracts]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        total: { type: integer, format: int64 }
+        items:
+          type: array
+          items:
+            type: object
+            required: [status, count]
+            properties:
+              status: { $ref: '#/components/schemas/OrderStatus' }
+              count: { type: integer, format: int64 }
+        contracts:
+          type: array
+          description: Số hợp đồng theo trạng thái; rỗng khi người gọi không có contract:read
+          items:
+            type: object
+            required: [status, count]
+            properties:
+              status: { $ref: '#/components/schemas/ContractStatus' }
+              count: { type: integer, format: int64 }
     Direction:
       type: string
       enum: [IMPORT, EXPORT]

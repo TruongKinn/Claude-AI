@@ -146,6 +146,13 @@ public class OrderService {
         order.changeStatus(OrderStateMachine.submit(order.getStatus()));
         order.markSubmittedBy(ctx.userId());
         orders.saveAndFlush(order);
+        events.publish("order.submitted", "Order", order.getId(), Map.of(
+                "orderId", order.getId().toString(),
+                "no", order.getNo(),
+                "partnerId", order.getPartnerId().toString(),
+                "branchId", order.getBranchId().toString(),
+                "currency", order.getCurrency(),
+                "totalAmount", money(order.getTotalAmount(), order.getCurrency())));
         return view(order);
     }
 

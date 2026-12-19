@@ -1,11 +1,15 @@
 export * from './account-items.service';
 import { AccountItemsApi } from './account-items.service';
+export * from './dashboards.service';
+import { DashboardsApi } from './dashboards.service';
 export * from './exchange-rates.service';
 import { ExchangeRatesApi } from './exchange-rates.service';
+export * from './jobs.service';
+import { JobsApi } from './jobs.service';
 export * from './payments.service';
 import { PaymentsApi } from './payments.service';
 export * from './revaluations.service';
 import { RevaluationsApi } from './revaluations.service';
 export * from './tax.service';
 import { TaxApi } from './tax.service';
-export const APIS = [AccountItemsApi, ExchangeRatesApi, PaymentsApi, RevaluationsApi, TaxApi];
+export const APIS = [AccountItemsApi, DashboardsApi, ExchangeRatesApi, JobsApi, PaymentsApi, RevaluationsApi, TaxApi];

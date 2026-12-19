@@ -4,7 +4,9 @@ README.md
 api.base.service.ts
 api.module.ts
 api/api.ts
+api/dashboards.service.ts
 api/documents.service.ts
+api/jobs.service.ts
 api/shipments.service.ts
 api/warehouses.service.ts
 configuration.ts
@@ -19,9 +21,12 @@ model/document-status.model.ts
 model/document-type.model.ts
 model/document-write.model.ts
 model/document.model.ts
+model/documents-by-status-items-inner.model.ts
+model/documents-by-status.model.ts
 model/download-url.model.ts
 model/field-error.model.ts
 model/list-documents200-response.model.ts
+model/list-runs200-response.model.ts
 model/list-shipments200-response.model.ts
 model/list-stock-balances200-response-all-of-items-inner.model.ts
 model/list-stock-balances200-response.model.ts
@@ -34,9 +39,12 @@ model/reject-request.model.ts
 model/shipment-status.model.ts
 model/shipment-write.model.ts
 model/shipment.model.ts
+model/shipments-in-flight-items-inner.model.ts
+model/shipments-in-flight.model.ts
 model/status-history-entry.model.ts
 model/stock-movement-write.model.ts
 model/stock-movement.model.ts
+model/update-schedule-request.model.ts
 model/warehouse.model.ts
 param.ts
 provide-api.ts

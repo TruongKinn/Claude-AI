@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, OnInit, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -49,13 +49,19 @@ export type FilterValues = Record<string, string>;
     </div>
   `,
 })
-export class FilterBarComponent {
+export class FilterBarComponent implements OnInit {
   readonly filters = input<readonly FilterDef[]>([]);
   readonly applyLabel = input(xnkT('Lọc'));
   readonly resetLabel = input(xnkT('Xóa lọc'));
   readonly filtersChange = output<FilterValues>();
 
+  /** Giá trị lọc ban đầu (ví dụ từ đường dẫn bảng điều khiển); không phát filtersChange, trang tự đọc cùng giá trị. */
+  readonly initial = input<FilterValues>({});
   readonly values = signal<FilterValues>({});
+
+  ngOnInit(): void {
+    this.values.set({ ...this.initial() });
+  }
 
   setValue(key: string, value: unknown): void {
     const text = value === null || value === undefined ? '' : String(value);

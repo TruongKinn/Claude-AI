@@ -1,7 +1,8 @@
 import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { initialFiltersFrom } from '../../shared/query-filters';
 import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
@@ -38,7 +39,7 @@ export function toContractQuery(values: FilterValues): ContractQuery {
     <p class="sub" i18n>{{ i18n.t('Hợp đồng ngoại thương. Hợp đồng vượt ngưỡng cần Giám đốc XNK duyệt.') }}</p>
 
     <div class="toolbar">
-      <xnk-filter-bar [filters]="filters()" (filtersChange)="onFilters($event)" />
+      <xnk-filter-bar [filters]="filters()" [initial]="initialFilters" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
@@ -130,7 +131,9 @@ export class ContractListComponent implements OnInit {
     { key: 'currency', label: xnkT('Đồng tiền (ISO)'), type: 'text' },
   ]);
 
-  private query: ContractQuery = {};
+  /** Bộ lọc đến từ đường dẫn (bảng điều khiển): giá trị lạ bị bỏ khi đổi sang tham số API. */
+  readonly initialFilters: FilterValues = initialFiltersFrom(inject(ActivatedRoute).snapshot.queryParamMap, ['status']);
+  private query: ContractQuery = toContractQuery(this.initialFilters);
 
   ngOnInit(): void {
     this.master

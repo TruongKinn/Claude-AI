@@ -1,6 +1,7 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
 import { EN_MESSAGES } from './messages.en';
+import { EN_DASHBOARD_MESSAGES } from './messages.dashboard.en';
 import { EN_SCREEN_MESSAGES } from './messages.screens.en';
 
 export type UiLocale = 'vi' | 'en';
@@ -23,7 +24,7 @@ function readStoredLocale(): UiLocale {
 const localeSignal = signal<UiLocale>(readStoredLocale());
 
 /** Bảng dịch tiếng Anh: khung ứng dụng và các màn hình. Khóa là chuỗi tiếng Việt gốc. */
-const EN_DICTIONARY: Readonly<Record<string, string>> = { ...EN_MESSAGES, ...EN_SCREEN_MESSAGES };
+const EN_DICTIONARY: Readonly<Record<string, string>> = { ...EN_DASHBOARD_MESSAGES, ...EN_MESSAGES, ...EN_SCREEN_MESSAGES };
 
 /**
  * Hàm dịch thống nhất của giao diện. Dùng được trong mã TypeScript bất kỳ (kể cả hằng số, hàm thuần):

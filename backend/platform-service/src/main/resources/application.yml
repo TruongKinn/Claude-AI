@@ -69,13 +69,13 @@ spring:
 
 xnk:
   security:
+    master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
     issuers:
       - issuer-uri: ${KEYCLOAK_ISSUER_INTERNAL:http://auth.localhost:8080/realms/xnk-internal}
         jwk-set-uri: ${KEYCLOAK_JWKS_INTERNAL:http://localhost:8080/realms/xnk-internal/protocol/openid-connect/certs}
       - issuer-uri: ${KEYCLOAK_ISSUER_PARTNER:http://auth.localhost:8080/realms/xnk-partner}
         jwk-set-uri: ${KEYCLOAK_JWKS_PARTNER:http://localhost:8080/realms/xnk-partner/protocol/openid-connect/certs}
   access-context:
-    master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
     cache-ttl: 3m
     max-stale: 10m
 

@@ -1,7 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FilterBarComponent, FilterDef, FilterValues, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { CursorPager } from '../../shared/cursor-pager';
+import { initialFiltersFrom } from '../../shared/query-filters';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { formatDate } from '../../trade/trade-labels';
@@ -42,7 +43,7 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
     <p class="sub" i18n>{{ i18n.t('Theo dõi lô hàng từ đơn đã duyệt đến khi giao và đóng. Trạng thái chỉ đi tiến theo thứ tự.') }}</p>
 
     <div class="toolbar">
-      <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
+      <xnk-filter-bar [filters]="filters" [initial]="initialFilters" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
@@ -102,7 +103,9 @@ export class ShipmentListComponent implements OnInit {
   readonly nextCursor = signal<string | null>(null);
   readonly loading = signal(false);
   readonly error = signal(false);
-  private query: ShipmentQuery = {};
+  /** Bộ lọc đến từ đường dẫn (bảng điều khiển bấm vào một trạng thái): ?status=...; giá trị lạ bị bỏ. */
+  readonly initialFilters: FilterValues = initialFiltersFrom(inject(ActivatedRoute).snapshot.queryParamMap);
+  private query: ShipmentQuery = toShipmentQuery(this.initialFilters);
 
   readonly filters: FilterDef[] = [
     {

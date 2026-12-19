@@ -18,5 +18,8 @@ export * from './order-line.model';
 export * from './order-line-write.model';
 export * from './order-status.model';
 export * from './order-write.model';
+export * from './orders-by-status.model';
+export * from './orders-by-status-contracts-inner.model';
+export * from './orders-by-status-items-inner.model';
 export * from './problem.model';
 export * from './reject-request.model';

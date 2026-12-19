@@ -48,7 +48,7 @@ export function userSaveErrorMessage(err: unknown): string {
     LIST_PAGE_STYLES,
     `
       .card {
-        max-width: 720px;
+        max-width: 960px;
         background: var(--xnk-paper);
         border: 1px solid var(--xnk-rule);
         border-radius: 8px;
@@ -69,7 +69,15 @@ export function userSaveErrorMessage(err: unknown): string {
         display: flex;
         gap: 8px;
         justify-content: flex-end;
-        max-width: 720px;
+        max-width: 960px;
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        column-gap: var(--xnk-space-4);
+      }
+      .field--wide {
+        grid-column: 1 / -1;
       }
       .banner {
         margin: 0 0 var(--xnk-space-4);
@@ -92,54 +100,54 @@ export function userSaveErrorMessage(err: unknown): string {
     }
 
     @if (!loading() && !loadError()) {
-      <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
-        <label class="field">
+      <form [formGroup]="form" (ngSubmit)="save()" class="card form-grid" novalidate>
+        <div class="field">
           <span i18n>{{ i18n.t('Khu vực') }}</span>
           <nz-select formControlName="realm" [nzOptions]="realmOptions" [attr.aria-label]="i18n.t('Khu vực')" />
-        </label>
+        </div>
+
+        <div class="field">
+          <span i18n>Email</span>
+          <input nz-input formControlName="email" type="email" autocomplete="off" [attr.aria-label]="i18n.t('Email')" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="error" role="alert" i18n>{{ i18n.t('Email chưa đúng định dạng.') }}</small>
+          }
+        </div>
+
+        <div class="field">
+          <span i18n>{{ i18n.t('Họ tên') }}</span>
+          <input nz-input formControlName="fullName" maxlength="200" [attr.aria-label]="i18n.t('Họ tên')" />
+          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
+            <small class="error" role="alert" i18n>{{ i18n.t('Nhập họ tên.') }}</small>
+          }
+        </div>
+
+        <div class="field">
+          <span i18n>{{ i18n.t('Ngôn ngữ') }}</span>
+          <nz-select formControlName="locale" [nzOptions]="localeOptions" [attr.aria-label]="i18n.t('Ngôn ngữ')" />
+        </div>
+
+        @if (isEdit()) {
+          <div class="field">
+            <span i18n>{{ i18n.t('Trạng thái') }}</span>
+            <nz-select formControlName="status" [nzOptions]="statusOptions" [attr.aria-label]="i18n.t('Trạng thái')" />
+          </div>
+        }
 
         @if (realm() === 'PARTNER') {
-          <label class="field">
+          <div class="field">
             <span i18n>{{ i18n.t('Đối tác') }}</span>
             <nz-select formControlName="partnerId" [nzOptions]="partnerOptions()" [nzPlaceHolder]="partnerPlaceholder" [attr.aria-label]="i18n.t('Đối tác')" />
             @if (partnerMissing()) {
               <small class="error" role="alert" i18n>{{ i18n.t('Tài khoản đối tác bắt buộc có đối tác.') }}</small>
             }
-          </label>
+          </div>
         }
 
-        <label class="field">
-          <span i18n>Email</span>
-          <input nz-input formControlName="email" type="email" autocomplete="off" />
-          @if (form.controls.email.touched && form.controls.email.invalid) {
-            <small class="error" role="alert" i18n>{{ i18n.t('Email chưa đúng định dạng.') }}</small>
-          }
-        </label>
-
-        <label class="field">
-          <span i18n>{{ i18n.t('Họ tên') }}</span>
-          <input nz-input formControlName="fullName" maxlength="200" />
-          @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-            <small class="error" role="alert" i18n>{{ i18n.t('Nhập họ tên.') }}</small>
-          }
-        </label>
-
-        <label class="field">
-          <span i18n>{{ i18n.t('Ngôn ngữ') }}</span>
-          <nz-select formControlName="locale" [nzOptions]="localeOptions" [attr.aria-label]="i18n.t('Ngôn ngữ')" />
-        </label>
-
-        @if (isEdit()) {
-          <label class="field">
-            <span i18n>{{ i18n.t('Trạng thái') }}</span>
-            <nz-select formControlName="status" [nzOptions]="statusOptions" [attr.aria-label]="i18n.t('Trạng thái')" />
-          </label>
-        }
-
-        <label class="field">
+        <div class="field field--wide">
           <span i18n>{{ i18n.t('Vai trò') }}</span>
           <nz-select formControlName="roles" nzMode="multiple" [nzOptions]="roleOptions()" [nzPlaceHolder]="rolePlaceholder" [attr.aria-label]="i18n.t('Vai trò')" />
-        </label>
+        </div>
       </form>
 
       @if (canManage()) {
@@ -235,9 +243,19 @@ export class UserFormComponent implements OnInit {
   private scopeDirty = false;
   private latestScopes: ScopeSetBody = {};
 
+  /** Khu vực đang có trong form. Chỉ xóa vai trò khi khu vực thật sự đổi, không phải khi control phát lại cùng giá trị. */
+  private lastRealm = this.form.controls.realm.value;
+
   constructor() {
     // Đổi khu vực thì bỏ vai trò đã chọn (vai trò theo khu vực).
-    this.form.controls.realm.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.form.controls.roles.setValue([]));
+    // Khi ô Khu vực render, ng-zorro có thể phát lại cùng giá trị và làm mất vai trò vừa nạp từ máy chủ.
+    this.form.controls.realm.valueChanges.pipe(takeUntilDestroyed()).subscribe((realm) => {
+      if (realm === this.lastRealm) {
+        return;
+      }
+      this.lastRealm = realm;
+      this.form.controls.roles.setValue([]);
+    });
   }
 
   async ngOnInit(): Promise<void> {

@@ -53,7 +53,10 @@ public class NotificationConsumer {
             "contract.approved", new Rule("contract:read", null, true),
             "shipment.status_changed", new Rule("shipment:read", "order:read", true),
             "payment.received", new Rule("finance:view", null, true),
-            "exchange_rate.updated", new Rule("finance:view", null, false));
+            "exchange_rate.updated", new Rule("finance:view", null, false),
+            "contract.submitted", new Rule("contract:approve", null, true),
+            "order.submitted", new Rule("order:approve", null, true),
+            DOCUMENT_SUBMITTED, new Rule("document:approve", null, true));
 
     private final ObjectMapper json;
     private final IdempotentEventHandler idempotent;
@@ -82,7 +85,10 @@ public class NotificationConsumer {
         EventEnvelope envelope = json.readValue(message, EventEnvelope.class);
         String type = envelope.eventType();
         if (DOCUMENT_SUBMITTED.equals(type)) {
-            idempotent.handle(CONSUMER, envelope.eventId(), () -> rememberSubmission(envelope));
+            idempotent.handle(CONSUMER, envelope.eventId(), () -> {
+                rememberSubmission(envelope);
+                notifyByRule(envelope, RULES.get(DOCUMENT_SUBMITTED));
+            });
         } else if ("document.approved".equals(type) || "document.rejected".equals(type)) {
             idempotent.handle(CONSUMER, envelope.eventId(), () -> notifyDocument(envelope));
         } else if (RULES.containsKey(type)) {
@@ -223,9 +229,12 @@ public class NotificationConsumer {
         if (eventType.startsWith("order.")) {
             prefix = "/orders/";
             idField = "orderId";
-        } else if (eventType.equals("contract.approved")) {
+        } else if (eventType.equals("contract.approved") || eventType.equals("contract.submitted")) {
             prefix = "/contracts/";
             idField = "contractId";
+        } else if (eventType.equals(DOCUMENT_SUBMITTED)) {
+            prefix = "/documents/";
+            idField = "documentId";
         } else if (eventType.equals("shipment.status_changed")) {
             prefix = "/shipments/";
             idField = "shipmentId";

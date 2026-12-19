@@ -15,6 +15,7 @@ tags:
   - name: payments
   - name: tax
   - name: revaluations
+  - name: dashboards
 
 paths:
   /exchange-rates:
@@ -473,6 +474,24 @@ paths:
             application/json:
               schema: { type: object, properties: { items: { type: array, items: { type: object } } } }
 
+  /dashboards/receivables-due:
+    get:
+      tags: [dashboards]
+      operationId: getReceivablesDue
+      summary: Công nợ còn số dư theo nhóm hạn (quá hạn, đến hạn trong 7 ngày, trong 30 ngày), theo loại và đồng tiền
+      description: >
+        Các nhóm không chồng nhau: OVERDUE là hạn trước hôm nay; DUE_7D là từ hôm nay đến hôm nay + 7 ngày;
+        DUE_30D là từ hôm nay + 8 ngày đến hôm nay + 30 ngày. Chỉ tính khoản OPEN hoặc PARTIAL có hạn thanh toán;
+        khoản chưa có hạn được đếm riêng ở withoutDueDate.
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ReceivablesDue' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -480,6 +499,24 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    ReceivablesDue:
+      type: object
+      required: [generatedAt, asOf, withoutDueDate, items]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        asOf: { $ref: 'common.yaml#/components/schemas/Date' }
+        withoutDueDate: { type: integer, format: int64 }
+        items:
+          type: array
+          items:
+            type: object
+            required: [kind, bucket, currency, count, outstandingAmount]
+            properties:
+              kind: { type: string, enum: [AR, AP] }
+              bucket: { type: string, enum: [OVERDUE, DUE_7D, DUE_30D] }
+              currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+              count: { type: integer, format: int64 }
+              outstandingAmount: { $ref: 'common.yaml#/components/schemas/Money', description: Số dư còn lại theo đơn vị của đồng tiền }
     AccountItemStatus:
       type: string
       enum: [OPEN, PARTIAL, SETTLED, CANCELLED]

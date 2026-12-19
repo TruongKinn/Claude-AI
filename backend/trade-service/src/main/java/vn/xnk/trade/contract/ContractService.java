@@ -215,6 +215,14 @@ public class ContractService {
         approvals.save(new ContractApproval(Ids.newUuidV7(), contract.getId(), submissionNo,
                 decision.requiredRole(), decision.thresholdSnapshot()));
         contract.markSubmittedBy(ctx.userId());
+        events.publish("contract.submitted", "Contract", contract.getId(), Map.of(
+                "contractId", contract.getId().toString(),
+                "no", contract.getNo(),
+                "partnerId", contract.getPartnerId().toString(),
+                "branchId", contract.getBranchId().toString(),
+                "currency", contract.getCurrency(),
+                "totalValue", contract.getTotalValue().toPlainString(),
+                "requiredRole", decision.requiredRole()));
     }
 
     private ContractApproval pendingApproval(Contract contract) {

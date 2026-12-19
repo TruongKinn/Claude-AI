@@ -1,7 +1,11 @@
+export * from './dashboards.service';
+import { DashboardsApi } from './dashboards.service';
 export * from './documents.service';
 import { DocumentsApi } from './documents.service';
+export * from './jobs.service';
+import { JobsApi } from './jobs.service';
 export * from './shipments.service';
 import { ShipmentsApi } from './shipments.service';
 export * from './warehouses.service';
 import { WarehousesApi } from './warehouses.service';
-export const APIS = [DocumentsApi, ShipmentsApi, WarehousesApi];
+export const APIS = [DashboardsApi, DocumentsApi, JobsApi, ShipmentsApi, WarehousesApi];

@@ -6,6 +6,7 @@
 export const EN_MESSAGES: Readonly<Record<string, string>> = {
   // Khung ứng dụng
   'XNK Nội bộ': 'XNK Internal',
+  'Email': 'Email',
   'Cổng đối tác XNK': 'XNK Partner Portal',
   'Tìm kiếm': 'Search',
   'Mở menu': 'Open menu',

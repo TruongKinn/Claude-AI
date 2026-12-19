@@ -16,6 +16,7 @@ import { provideMasterData, resolveMasterDataSource } from './master-data/provid
 import { provideTrade } from './trade/provide-trade';
 import { providePlatform } from './platform/provide-platform';
 import { provideJobs } from './admin/jobs/provide-jobs';
+import { provideDashboardData } from './dashboard/provide-dashboard-data';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -41,5 +42,6 @@ export const appConfig: ApplicationConfig = {
     provideTrade(resolveMasterDataSource(document)),
     providePlatform(resolveMasterDataSource(document)),
     provideJobs(resolveMasterDataSource(document)),
+    provideDashboardData(resolveMasterDataSource(document)),
   ],
 };

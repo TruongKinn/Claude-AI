@@ -1,5 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { initialFiltersFrom } from '../../shared/query-filters';
 import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -39,7 +40,7 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
     <p class="sub" i18n>{{ i18n.t('Số tiền theo đồng tiền gốc. Quy đổi VND theo tỷ giá đúng ngày của giao dịch.') }}</p>
 
     <div class="toolbar">
-      <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
+      <xnk-filter-bar [filters]="filters" [initial]="initialFilters" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
@@ -101,7 +102,9 @@ export class AccountItemListComponent implements OnInit {
   readonly nextCursor = signal<string | null>(null);
   readonly loading = signal(false);
   readonly error = signal(false);
-  private query: AccountItemQuery = {};
+  /** Bộ lọc đến từ đường dẫn (bảng điều khiển): giá trị lạ bị bỏ khi đổi sang tham số API. */
+  readonly initialFilters: FilterValues = initialFiltersFrom(inject(ActivatedRoute).snapshot.queryParamMap, ['kind', 'status']);
+  private query: AccountItemQuery = toAccountItemQuery(this.initialFilters);
 
   readonly filters: FilterDef[] = [
     {

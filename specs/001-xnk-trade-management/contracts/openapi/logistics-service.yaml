@@ -13,6 +13,7 @@ tags:
   - name: documents
   - name: shipments
   - name: warehouses
+  - name: dashboards
 
 paths:
   /documents:
@@ -613,6 +614,34 @@ paths:
             application/json:
               schema: { type: object, properties: { items: { type: array, items: { type: object } } } }
 
+  /dashboards/shipments-in-flight:
+    get:
+      tags: [dashboards]
+      operationId: getShipmentsInFlight
+      summary: Số lô hàng đang đi theo trạng thái (PLANNED đến CUSTOMS_CLEARANCE); luôn trong phạm vi của người gọi
+      x-required-permission: shipment:read
+      x-scope: [BRANCH, PARTNER]
+      responses:
+        '200':
+          description: OK. Đủ các trạng thái đang đi theo thứ tự vòng đời, trạng thái chưa có lô có count 0
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ShipmentsInFlight' }
+
+  /dashboards/documents-by-status:
+    get:
+      tags: [dashboards]
+      operationId: getDocumentsByStatus
+      summary: Số chứng từ theo trạng thái cho bảng điều khiển; luôn trong phạm vi của người gọi
+      x-required-permission: document:read
+      x-scope: [BRANCH, PARTNER]
+      responses:
+        '200':
+          description: OK. Đủ mọi trạng thái theo thứ tự vòng đời, trạng thái chưa có chứng từ có count 0
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentsByStatus' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -626,6 +655,34 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Document' }
   schemas:
+    DocumentsByStatus:
+      type: object
+      required: [generatedAt, total, items]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        total: { type: integer, format: int64 }
+        items:
+          type: array
+          items:
+            type: object
+            required: [status, count]
+            properties:
+              status: { $ref: '#/components/schemas/DocumentStatus' }
+              count: { type: integer, format: int64 }
+    ShipmentsInFlight:
+      type: object
+      required: [generatedAt, total, items]
+      properties:
+        generatedAt: { type: string, format: date-time }
+        total: { type: integer, format: int64 }
+        items:
+          type: array
+          items:
+            type: object
+            required: [status, count]
+            properties:
+              status: { $ref: '#/components/schemas/ShipmentStatus' }
+              count: { type: integer, format: int64 }
     DocumentType:
       type: string
       description: CUSTOMS_DECLARATION nằm ngoài FR-011, thêm theo mục Assumptions của spec.

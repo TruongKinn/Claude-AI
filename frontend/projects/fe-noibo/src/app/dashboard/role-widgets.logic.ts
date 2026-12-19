@@ -14,31 +14,22 @@ export interface DashboardWidget {
   attention?: boolean;
 }
 
-/** Danh mục widget. Mỗi vai trò chỉ thấy tập con theo ROLE_WIDGETS. */
+/**
+ * Danh mục thẻ số. Mỗi khóa counter là một trạng thái do GET /dashboards/summary trả về ("documents.<trạng thái>");
+ * chỉ giữ thẻ có nguồn dữ liệu thật. Đơn hàng, hợp đồng, lô hàng và công nợ có biểu đồ riêng (dashboard-charts) lấy
+ * từ service sở hữu dữ liệu nên không lặp lại thành thẻ số.
+ */
 export const WIDGETS: readonly DashboardWidget[] = [
-  { id: 'approvals-contracts', title: 'Hợp đồng chờ duyệt', attention: true, counterKeys: ['contracts.pending_approval'], route: '/hop-dong', permission: 'contract:approve' },
-  { id: 'approvals-orders', title: 'Đơn hàng chờ duyệt', attention: true, counterKeys: ['orders.pending_approval'], route: '/don-hang', permission: 'order:approve' },
-  { id: 'approvals-documents', title: 'Chứng từ chờ duyệt', attention: true, counterKeys: ['documents.pending_approval'], route: '/chung-tu', permission: 'document:approve' },
-  { id: 'orders-open', title: 'Đơn hàng đang mở', counterKeys: ['orders.open'], route: '/don-hang', permission: 'order:read' },
+  { id: 'approvals-documents', title: 'Chứng từ chờ duyệt', attention: true, counterKeys: ['documents.submitted', 'documents.pending_approval'], route: '/chung-tu', permission: 'document:approve' },
   { id: 'documents-draft', title: 'Chứng từ nháp', counterKeys: ['documents.draft'], route: '/chung-tu', permission: 'document:read' },
   { id: 'documents-rejected', title: 'Chứng từ bị từ chối', attention: true, counterKeys: ['documents.rejected'], route: '/chung-tu', permission: 'document:read' },
-  { id: 'documents-pending', title: 'Chứng từ đang chờ duyệt', counterKeys: ['documents.pending_approval'], route: '/chung-tu', permission: 'document:read' },
-  { id: 'shipments-transit', title: 'Lô hàng đang vận chuyển', counterKeys: ['shipments.in_transit'], route: '/lo-hang', permission: 'shipment:read' },
-  { id: 'stock-low', title: 'Hàng tồn dưới mức', attention: true, counterKeys: ['stock.low'], route: '/ton-kho', permission: 'stock:read' },
-  { id: 'receivables-overdue', title: 'Công nợ phải thu quá hạn', attention: true, counterKeys: ['receivables.overdue'], route: '/cong-no', permission: 'finance:view' },
-  { id: 'payables-due-soon', title: 'Phải trả sắp đến hạn', attention: true, counterKeys: ['payables.due_soon'], route: '/cong-no', permission: 'finance:view' },
-  { id: 'rates-missing', title: 'Tỷ giá chưa cập nhật hôm nay', attention: true, counterKeys: ['rates.missing_today'], route: '/ty-gia', permission: 'finance:view' },
+  { id: 'documents-pending', title: 'Chứng từ đang chờ duyệt', counterKeys: ['documents.submitted', 'documents.pending_approval'], route: '/chung-tu', permission: 'document:read' },
 ];
 
-/** Widget theo vai trò nội bộ (contracts/permissions.md). Vai trò không có trong bảng không thấy widget nào. */
+/** Thẻ số theo vai trò nội bộ (contracts/permissions.md). Vai trò không có trong bảng không thấy thẻ nào. */
 export const ROLE_WIDGETS: Readonly<Record<string, readonly string[]>> = {
-  GIAM_DOC_XNK: ['approvals-contracts', 'approvals-orders', 'approvals-documents', 'shipments-transit', 'receivables-overdue'],
-  NV_KINH_DOANH: ['orders-open', 'approvals-contracts', 'shipments-transit'],
+  GIAM_DOC_XNK: ['approvals-documents'],
   NV_CHUNG_TU: ['documents-draft', 'documents-rejected', 'documents-pending'],
-  LOGISTICS: ['shipments-transit'],
-  THU_KHO: ['stock-low', 'shipments-transit'],
-  KE_TOAN: ['receivables-overdue', 'payables-due-soon', 'rates-missing'],
-  HAI_QUAN_XEM: ['shipments-transit'],
 };
 
 /**

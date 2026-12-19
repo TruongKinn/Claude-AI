@@ -54,6 +54,8 @@ Số phân vùng khởi điểm: 6 cho mỗi topic nghiệp vụ, 12 cho `xnk.au
 | `product.changed` | master | Tạo, sửa sản phẩm | `productId`, `sku`, `name`, `hsCode`, `status` |
 | `tax_rate.changed` | master | Thêm hoặc đổi biểu thuế | `taxRateId`, `hsCode`, `taxType`, `rate`, `effectiveFrom`, `effectiveTo` |
 | `contract.approved` | trade | Hợp đồng được duyệt | `contractId`, `no`, `partnerId`, `branchId`, `currency`, `totalValue`, `direction` |
+| `contract.submitted` | trade | Hợp đồng được nộp duyệt | `contractId`, `no`, `partnerId`, `branchId`, `currency`, `totalValue`, `requiredRole` |
+| `order.submitted` | trade | Đơn được nộp duyệt | `orderId`, `no`, `partnerId`, `branchId`, `currency`, `totalAmount` |
 | `order.created` | trade | Tạo đơn | `orderId`, `no`, `contractId`, `partnerId`, `branchId`, `currency`, `direction`, `totalAmount` |
 | `order.approved` | trade | Đơn được duyệt | `orderId`, `no`, `partnerId`, `branchId`, `currency`, `direction`, `totalAmount`, `orderDate`, `lines[]` (`productId`, `hsCode`, `quantity`, `lineTotal`) |
 | `order.cancelled` | trade | Hủy đơn | `orderId`, `reason` |
@@ -70,7 +72,7 @@ Số phân vùng khởi điểm: 6 cho mỗi topic nghiệp vụ, 12 cho `xnk.au
 
 | Consumer (group) | Tiêu thụ | Hành động |
 |------------------|----------|-----------|
-| `platform.notification` | `contract.approved`, `order.approved`, `order.cancelled`, `document.*`, `shipment.status_changed`, `payment.received`, `exchange_rate.updated` | Tạo `notification`, đẩy WebSocket, gửi email theo `notification_preference` (FR-027) |
+| `platform.notification` | `contract.submitted`, `order.submitted`, `document.submitted`, `contract.approved`, `order.approved`, `order.cancelled`, `document.*`, `shipment.status_changed`, `payment.received`, `exchange_rate.updated` | Tạo `notification`, đẩy WebSocket, gửi email theo `notification_preference` (FR-027) |
 | `platform.search` | `order.*`, `document.*`, `partner.changed` | Cập nhật chỉ mục OpenSearch (FR-026) |
 | `platform.audit` | `xnk.audit.v1` | Ghi `audit_log` (FR-030, FR-031) |
 | `finance.orders` | `order.approved`, `order.cancelled` | Tạo hoặc hủy `account_item`, tính thuế ước tính |

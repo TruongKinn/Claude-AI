@@ -26,6 +26,7 @@ services:
       XNK_DB_PASSWORD_LOGISTICS: ${XNK_DB_PASSWORD_LOGISTICS:?Đặt trong deploy/.env}
       XNK_DB_PASSWORD_FINANCE: ${XNK_DB_PASSWORD_FINANCE:?Đặt trong deploy/.env}
       XNK_DB_PASSWORD_PLATFORM: ${XNK_DB_PASSWORD_PLATFORM:?Đặt trong deploy/.env}
+      XNK_DB_PASSWORD_KEYCLOAK: ${XNK_DB_PASSWORD_KEYCLOAK:?Đặt trong deploy/.env}
     ports:
       - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
@@ -148,7 +149,7 @@ services:
 
   keycloak:
     # Hai realm (research.md R6): xnk-internal và xnk-partner, nạp từ deploy/keycloak khi khởi động.
-    # Dev dùng H2 dạng file (dev-file) để không cần thêm một database PostgreSQL. Không dùng cấu hình này cho sản xuất.
+    # Lưu trữ trên PostgreSQL: database keycloak, role xnk_keycloak (tạo bởi postgres/init/02-keycloak.sql).
     image: quay.io/keycloak/keycloak:26.4.0
     restart: unless-stopped
     mem_limit: 1g
@@ -157,7 +158,10 @@ services:
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_BOOTSTRAP_ADMIN_USERNAME:?Đặt trong deploy/.env}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_BOOTSTRAP_ADMIN_PASSWORD:?Đặt trong deploy/.env}
       KC_HEALTH_ENABLED: "true"
-      KC_DB: dev-file
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: xnk_keycloak
+      KC_DB_PASSWORD: ${XNK_DB_PASSWORD_KEYCLOAK:?Đặt trong deploy/.env}
       KC_HOSTNAME: auth.localhost
     ports:
       - "127.0.0.1:${KEYCLOAK_PORT:-8080}:8080"

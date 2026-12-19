@@ -21,7 +21,7 @@ Mẫu nằm ở [`deploy/.env.example`](.env.example). Mọi giá trị trong m�
 | Nhóm | Biến | Mô tả |
 |------|------|-------|
 | PostgreSQL | `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT` | Superuser của container. Dùng để quản trị, service không dùng. |
-| PostgreSQL | `XNK_DB_PASSWORD_MASTER`, `_TRADE`, `_LOGISTICS`, `_FINANCE`, `_PLATFORM` | Mật khẩu role riêng của từng service. Chỉ có tác dụng khi volume trống (lần khởi tạo đầu). |
+| PostgreSQL | `XNK_DB_PASSWORD_MASTER`, `_TRADE`, `_LOGISTICS`, `_FINANCE`, `_PLATFORM`, `_KEYCLOAK` | Mật khẩu role riêng của từng service (Keycloak dùng `_KEYCLOAK`). Chỉ có tác dụng khi volume trống (lần khởi tạo đầu). |
 | Redis | `REDIS_PASSWORD`, `REDIS_PORT` | Mật khẩu Redis, không nằm trong dòng lệnh. |
 | Kafka | `KAFKA_CLUSTER_ID` (tùy chọn), `KAFKA_PORT` | Để trống `KAFKA_CLUSTER_ID` sẽ dùng mã mặc định của dự án. |
 | OpenSearch | `OPENSEARCH_PORT` | Chỉ phát triển, tắt plugin bảo mật. |
@@ -99,5 +99,5 @@ Các service Spring chạy riêng bằng `backend\mvnw.cmd` (cổng 8081 đến 
 ## Ghi chú
 
 - Realm Keycloak được nạp từ `deploy/keycloak/*.json` khi khởi động. CI kiểm tra JSON hợp lệ.
-- Cấu hình Keycloak dùng H2 dạng file (`KC_DB: dev-file`), chỉ cho phát triển. Sản xuất cần cơ sở dữ liệu riêng.
+- Keycloak dùng PostgreSQL (database `keycloak`, role `xnk_keycloak`), tạo bởi `postgres/init/02-keycloak.sql` khi volume PostgreSQL trống. Volume đã có sẵn thì chạy script đó thủ công (xem mục Keycloak trong báo cáo thay đổi).
 - OpenSearch và MinIO trong file này dành cho phát triển. Triển khai thật cần bật bảo mật và cấu hình lưu trữ riêng.

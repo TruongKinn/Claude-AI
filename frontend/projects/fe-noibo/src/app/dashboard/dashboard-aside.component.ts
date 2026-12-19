@@ -25,106 +25,142 @@ const TONE_COLOR: Record<ChartTone, string> = {
       display: grid;
       gap: var(--xnk-space-4);
     }
+    /* Hai thẻ cùng nhịp: padding 20px, bo 12px, viền và tiêu đề cùng độ đậm */
     .card {
       background: var(--dash-card);
       border: 1px solid var(--dash-rule);
       border-radius: 12px;
-      padding: var(--xnk-space-4);
+      padding: 20px;
       min-width: 0;
     }
     .profile {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding-block: 24px;
       text-align: center;
       background: linear-gradient(180deg, var(--dash-card-hi), var(--dash-card));
     }
     .avatar {
-      width: 84px;
-      height: 84px;
-      margin: 0 auto var(--xnk-space-3);
+      width: 76px;
+      height: 76px;
+      margin-bottom: var(--xnk-space-3);
       border-radius: 50%;
       display: grid;
       place-items: center;
-      font-size: 26px;
+      font-size: 24px;
       font-weight: 600;
+      letter-spacing: 0.02em;
       color: var(--dash-text);
       background: var(--dash-track);
       box-shadow: 0 0 0 3px var(--dash-card), 0 0 0 4px var(--dash-accent);
     }
     .name {
       margin: 0;
+      max-width: 100%;
       font-size: var(--xnk-text-md);
       font-weight: 600;
+      line-height: 1.3;
+      overflow-wrap: anywhere;
     }
+    /* Vai trò dạng viên thuốc nhỏ, tách khỏi tên mà không cần thêm màu cứng */
     .role {
-      margin: 2px 0 0;
+      margin: 4px 0 0;
+      padding: 2px 12px;
+      border-radius: 999px;
+      background: var(--dash-track);
       color: var(--dash-muted);
-      font-size: var(--xnk-text-sm);
+      font-size: var(--xnk-text-xs);
+      font-weight: 500;
+      letter-spacing: 0.04em;
     }
     .title {
-      margin: 0 0 var(--xnk-space-3);
+      margin: 0 0 var(--xnk-space-4);
       font-size: var(--xnk-text-md);
       font-weight: 600;
+      line-height: 1.3;
     }
     .donut-wrap {
       display: grid;
       place-items: center;
-      margin: var(--xnk-space-2) 0 var(--xnk-space-4);
+      margin: 0 0 20px;
     }
     .donut {
       position: relative;
-      width: 180px;
-      height: 180px;
+      width: 176px;
+      height: 176px;
       border-radius: 50%;
     }
     .donut::after {
       content: '';
       position: absolute;
-      inset: 26px;
+      inset: 24px;
       border-radius: 50%;
       background: var(--dash-card);
     }
+    /* Số ở tâm vòng: flex giữa theo cả hai chiều. Class .xnk-num mặc định căn phải nên phải đặt text-align: center. */
     .donut__center {
       position: absolute;
       inset: 0;
       z-index: 1;
-      display: grid;
-      place-content: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
       text-align: center;
     }
     .donut__value {
-      font-size: var(--xnk-text-xl);
+      font-size: 32px;
       font-weight: 600;
+      line-height: 1;
+      text-align: center;
     }
     .donut__label {
       color: var(--dash-muted);
       font-size: var(--xnk-text-xs);
+      text-align: center;
     }
     .legend {
       list-style: none;
       margin: 0;
       padding: 0;
       display: grid;
-      gap: var(--xnk-space-3);
+      gap: 14px;
     }
+    /* Ba cột thẳng hàng: tên trạng thái | số đơn | phần trăm (cùng độ rộng nên cột số liệu không lệch) */
     .legend__head {
-      display: flex;
-      justify-content: space-between;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto 3.5rem;
+      align-items: baseline;
+      column-gap: var(--xnk-space-2);
+      margin-bottom: 6px;
       font-size: var(--xnk-text-sm);
       color: var(--dash-text);
-      margin-bottom: 4px;
     }
-    .legend__head span:last-child {
+    .legend__count {
+      font-weight: 600;
+    }
+    .legend__pct {
       color: var(--dash-muted);
     }
     .legend__track {
       height: 6px;
-      border-radius: 3px;
+      border-radius: 999px;
       background: var(--dash-track);
       overflow: hidden;
     }
     .legend__fill {
       display: block;
       height: 100%;
-      border-radius: 3px;
+      border-radius: 999px;
+      transition: width 500ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .legend__fill {
+        transition: none;
+      }
     }
     .state {
       margin: 0;
@@ -164,7 +200,8 @@ const TONE_COLOR: Record<ChartTone, string> = {
               <li>
                 <div class="legend__head">
                   <span>{{ s.label }}</span>
-                  <span class="xnk-num">{{ s.count }} · {{ s.percent }}%</span>
+                  <span class="xnk-num legend__count">{{ s.count }}</span>
+                  <span class="xnk-num legend__pct">{{ s.percent }}%</span>
                 </div>
                 <div class="legend__track" aria-hidden="true">
                   <span class="legend__fill" [style.width.%]="s.percent" [style.background]="s.color"></span>

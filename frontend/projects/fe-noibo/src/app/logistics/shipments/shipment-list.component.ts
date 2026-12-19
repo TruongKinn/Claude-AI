@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
@@ -36,31 +36,31 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
   imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent],
   styles: [LIST_PAGE_STYLES],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Lô hàng']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Lô hàng')]" />
 
-    <h1 class="page-title" i18n>Lô hàng</h1>
-    <p class="sub" i18n>Theo dõi lô hàng từ đơn đã duyệt đến khi giao và đóng. Trạng thái chỉ đi tiến theo thứ tự.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Lô hàng') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Theo dõi lô hàng từ đơn đã duyệt đến khi giao và đóng. Trạng thái chỉ đi tiến theo thứ tự.') }}</p>
 
     <div class="toolbar">
       <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>Không tải được danh sách lô hàng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được danh sách lô hàng. Thử lại sau.') }}</p>
     }
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Số lô hàng</th>
-            <th scope="col" i18n>Chế độ</th>
-            <th scope="col" i18n>Đối tác</th>
-            <th scope="col" i18n>Hãng vận chuyển</th>
-            <th scope="col" i18n>Số vận đơn</th>
-            <th scope="col" i18n>Dự kiến đến</th>
-            <th scope="col" i18n>Trạng thái</th>
-            <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+            <th scope="col" i18n>{{ i18n.t('Số lô hàng') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Chế độ') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Đối tác') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Hãng vận chuyển') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Số vận đơn') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Dự kiến đến') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
+            <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -73,11 +73,11 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
               <td class="mono">{{ s.mode === 'SEA' ? (s.blNo || '—') : (s.awbNo || '—') }}</td>
               <td class="xnk-num">{{ dateText(s.eta) }}</td>
               <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(s.status)">{{ statusText(s.status) }}</span></td>
-              <td class="actions"><a xnkIconBtn="eye" label="Xem lô hàng" [routerLink]="['/lo-hang', s.id]"></a></td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem lô hàng')" [routerLink]="['/lo-hang', s.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="8" class="state" i18n>Không có lô hàng phù hợp.</td></tr>
+              <tr><td colspan="8" class="state" i18n>{{ i18n.t('Không có lô hàng phù hợp.') }}</td></tr>
             }
           }
         </tbody>
@@ -86,12 +86,13 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>Trước</button>
+      <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })
 export class ShipmentListComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(LOGISTICS_API);
   readonly partners = inject(PartnerDirectory);
 
@@ -106,13 +107,13 @@ export class ShipmentListComponent implements OnInit {
   readonly filters: FilterDef[] = [
     {
       key: 'status',
-      label: $localize`Trạng thái`,
+      label: xnkT('Trạng thái'),
       type: 'select',
       options: SHIPMENT_STATUSES.map((s) => ({ label: shipmentStatusLabel(s), value: s })),
     },
     {
       key: 'mode',
-      label: $localize`Chế độ`,
+      label: xnkT('Chế độ'),
       type: 'select',
       options: MODES.map((m) => ({ label: shipmentModeLabel(m), value: m })),
     },

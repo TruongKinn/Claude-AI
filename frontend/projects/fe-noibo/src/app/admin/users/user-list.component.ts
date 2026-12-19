@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API, UserQuery } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -23,33 +23,33 @@ export function toUserQuery(values: FilterValues): UserQuery {
   imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
-    <xnk-topbar [breadcrumb]="['Quản trị', 'Người dùng']">
+    <xnk-topbar [breadcrumb]="[i18n.t('Quản trị'), i18n.t('Người dùng')]">
       <div xnkActions>
-        <a *xnkHasPermission="'user:manage'" class="primary-btn" routerLink="/nguoi-dung/moi" i18n>Thêm người dùng</a>
+        <a *xnkHasPermission="'user:manage'" class="primary-btn" routerLink="/nguoi-dung/moi" i18n>{{ i18n.t('Thêm người dùng') }}</a>
       </div>
     </xnk-topbar>
 
-    <h1 class="page-title" i18n>Người dùng</h1>
-    <p class="sub" i18n>Tài khoản nội bộ và đối tác, vai trò và phạm vi truy cập.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Người dùng') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Tài khoản nội bộ và đối tác, vai trò và phạm vi truy cập.') }}</p>
 
     <div class="toolbar">
       <xnk-filter-bar [filters]="filters" [applyLabel]="applyLabel" [resetLabel]="resetLabel" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>Không tải được danh sách người dùng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được danh sách người dùng. Thử lại sau.') }}</p>
     }
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Họ tên</th>
+            <th scope="col" i18n>{{ i18n.t('Họ tên') }}</th>
             <th scope="col" i18n>Email</th>
-            <th scope="col" i18n>Khu vực</th>
-            <th scope="col" i18n>Vai trò</th>
-            <th scope="col" i18n>Trạng thái</th>
-            <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+            <th scope="col" i18n>{{ i18n.t('Khu vực') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Vai trò') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
+            <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -62,11 +62,11 @@ export function toUserQuery(values: FilterValues): UserQuery {
               <td>
                 <span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(u.status)">{{ statusLabel(u.status) }}</span>
               </td>
-              <td class="actions"><a xnkIconBtn="edit" label="Sửa người dùng" [routerLink]="['/nguoi-dung', u.id]"></a></td>
+              <td class="actions"><a xnkIconBtn="edit" [label]="i18n.t('Sửa người dùng')" [routerLink]="['/nguoi-dung', u.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="6" class="state" i18n>Không có người dùng phù hợp.</td></tr>
+              <tr><td colspan="6" class="state" i18n>{{ i18n.t('Không có người dùng phù hợp.') }}</td></tr>
             }
           }
         </tbody>
@@ -75,37 +75,38 @@ export function toUserQuery(values: FilterValues): UserQuery {
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>Trước</button>
+      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })
 export class UserListComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(MASTER_DATA_API);
   private readonly destroyRef = inject(DestroyRef);
   private readonly pager = new CursorPager();
   readonly pageSize = signal(PAGE_SIZE);
 
-  readonly applyLabel = $localize`Lọc`;
-  readonly resetLabel = $localize`Xóa lọc`;
+  readonly applyLabel = xnkT('Lọc');
+  readonly resetLabel = xnkT('Xóa lọc');
   readonly filters: FilterDef[] = [
-    { key: 'q', label: $localize`Tìm theo tên hoặc email`, type: 'text' },
+    { key: 'q', label: xnkT('Tìm theo tên hoặc email'), type: 'text' },
     {
       key: 'realm',
-      label: $localize`Khu vực`,
+      label: xnkT('Khu vực'),
       type: 'select',
       options: [
-        { label: $localize`Nội bộ`, value: 'INTERNAL' },
-        { label: $localize`Đối tác`, value: 'PARTNER' },
+        { label: xnkT('Nội bộ'), value: 'INTERNAL' },
+        { label: xnkT('Đối tác'), value: 'PARTNER' },
       ],
     },
     {
       key: 'status',
-      label: $localize`Trạng thái`,
+      label: xnkT('Trạng thái'),
       type: 'select',
       options: [
-        { label: $localize`Đang hoạt động`, value: 'ACTIVE' },
-        { label: $localize`Đã khóa`, value: 'DISABLED' },
+        { label: xnkT('Đang hoạt động'), value: 'ACTIVE' },
+        { label: xnkT('Đã khóa'), value: 'DISABLED' },
       ],
     },
   ];
@@ -148,11 +149,11 @@ export class UserListComponent implements OnInit {
   }
 
   realmLabel(realm: string): string {
-    return realm === 'PARTNER' ? $localize`Đối tác` : $localize`Nội bộ`;
+    return realm === 'PARTNER' ? xnkT('Đối tác') : xnkT('Nội bộ');
   }
 
   statusLabel(status: string): string {
-    return status === 'DISABLED' ? $localize`Đã khóa` : $localize`Đang hoạt động`;
+    return status === 'DISABLED' ? xnkT('Đã khóa') : xnkT('Đang hoạt động');
   }
 
   statusTone(status: string): 'approved' | 'cancelled' {

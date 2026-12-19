@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { TradeService } from 'api-client';
-import { AccessContextStore } from 'shared-ui';
+import { AccessContextStore, XnkI18n } from 'shared-ui';
 import type { StatusTone } from 'shared-ui';
 import { isOwnedByPartner } from '../access/partner-access';
 import { directionLabel, formatDate, formatMoney, orderStatusLabel, orderStatusTone } from '../partner-api/labels';
@@ -37,20 +37,20 @@ import type { PartnerOrder } from '../partner-api/partner.api';
         <span class="xnk-status" [ngClass]="'xnk-status--' + tone(o.status)">{{ statusLabel(o.status) }}</span>
       </div>
       @if (o.rejectReason) {
-        <p class="reason">Lý do từ chối: {{ o.rejectReason }}</p>
+        <p class="reason">{{ i18n.t('Lý do từ chối:') }} {{ o.rejectReason }}</p>
       }
       <dl class="facts">
-        <div><dt>Hướng</dt><dd>{{ direction(o.direction) }}</dd></div>
-        <div><dt>Ngày đặt</dt><dd>{{ date(o.orderDate) }}</dd></div>
-        <div><dt>Đồng tiền</dt><dd>{{ o.currency }}</dd></div>
-        <div><dt>Tổng tiền</dt><dd>{{ o.currency }} {{ money(o.totalAmount) }}</dd></div>
+        <div><dt>{{ i18n.t('Hướng') }}</dt><dd>{{ direction(o.direction) }}</dd></div>
+        <div><dt>{{ i18n.t('Ngày đặt') }}</dt><dd>{{ date(o.orderDate) }}</dd></div>
+        <div><dt>{{ i18n.t('Đồng tiền') }}</dt><dd>{{ o.currency }}</dd></div>
+        <div><dt>{{ i18n.t('Tổng tiền') }}</dt><dd>{{ o.currency }} {{ money(o.totalAmount) }}</dd></div>
       </dl>
 
-      <h3>Các dòng hàng</h3>
+      <h3>{{ i18n.t('Các dòng hàng') }}</h3>
       <nz-table #t [nzData]="o.lines ?? []" [nzFrontPagination]="false" [nzShowPagination]="false" nzSize="small">
         <thead>
           <tr>
-            <th>STT</th><th>Mã hàng</th><th>Mã HS</th><th class="num">Số lượng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th>
+            <th>STT</th><th>{{ i18n.t('Mã hàng') }}</th><th>{{ i18n.t('Mã HS') }}</th><th class="num">{{ i18n.t('Số lượng') }}</th><th class="num">{{ i18n.t('Đơn giá') }}</th><th class="num">{{ i18n.t('Thành tiền') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -67,13 +67,14 @@ import type { PartnerOrder } from '../partner-api/partner.api';
         </tbody>
       </nz-table>
     } @else if (loading()) {
-      <p class="state">Đang tải đơn hàng…</p>
+      <p class="state">{{ i18n.t('Đang tải đơn hàng…') }}</p>
     } @else {
-      <p class="state"><strong>Không tìm thấy đơn hàng</strong><br />Đơn này không nằm trong danh sách của công ty bạn.</p>
+      <p class="state"><strong>{{ i18n.t('Không tìm thấy đơn hàng') }}</strong><br />{{ i18n.t('Đơn này không nằm trong danh sách của công ty bạn.') }}</p>
     }
   `,
 })
 export class PartnerOrderDetailComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(PARTNER_API);
   private readonly access = inject(AccessContextStore);
   private readonly destroyRef = inject(DestroyRef);

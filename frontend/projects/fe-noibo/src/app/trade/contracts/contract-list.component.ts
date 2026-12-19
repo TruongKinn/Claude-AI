@@ -2,7 +2,7 @@ import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -28,35 +28,35 @@ export function toContractQuery(values: FilterValues): ContractQuery {
   imports: [XnkIconButtonComponent, XnkPageSizeComponent, NgClass, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Hợp đồng']">
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Hợp đồng')]">
       <div xnkActions>
-        <a *xnkHasPermission="'contract:create'" class="primary-btn" routerLink="/hop-dong/moi" i18n>Tạo hợp đồng</a>
+        <a *xnkHasPermission="'contract:create'" class="primary-btn" routerLink="/hop-dong/moi" i18n>{{ i18n.t('Tạo hợp đồng') }}</a>
       </div>
     </xnk-topbar>
 
-    <h1 class="page-title" i18n>Hợp đồng</h1>
-    <p class="sub" i18n>Hợp đồng ngoại thương. Hợp đồng vượt ngưỡng cần Giám đốc XNK duyệt.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Hợp đồng') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Hợp đồng ngoại thương. Hợp đồng vượt ngưỡng cần Giám đốc XNK duyệt.') }}</p>
 
     <div class="toolbar">
       <xnk-filter-bar [filters]="filters()" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>Không tải được danh sách hợp đồng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được danh sách hợp đồng. Thử lại sau.') }}</p>
     }
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Số hợp đồng</th>
-            <th scope="col" i18n>Đối tác</th>
-            <th scope="col" i18n>Hướng</th>
+            <th scope="col" i18n>{{ i18n.t('Số hợp đồng') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Đối tác') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Hướng') }}</th>
             <th scope="col" i18n>Incoterms</th>
-            <th scope="col" class="num" i18n>Giá trị</th>
-            <th scope="col" i18n>Hiệu lực đến</th>
-            <th scope="col" i18n>Trạng thái</th>
-            <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Giá trị') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Hiệu lực đến') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
+            <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -71,11 +71,11 @@ export function toContractQuery(values: FilterValues): ContractQuery {
               <td>
                 <span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(c.status)">{{ statusText(c.status) }}</span>
               </td>
-              <td class="actions"><a xnkIconBtn="eye" label="Xem hợp đồng" [routerLink]="['/hop-dong', c.id]"></a>@if (c.status === 'DRAFT' || c.status === 'APPROVED') {<ng-container *xnkHasPermission="'contract:update'"><a xnkIconBtn="edit" label="Sửa hợp đồng" [routerLink]="['/hop-dong', c.id, 'sua']"></a></ng-container>}</td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem hợp đồng')" [routerLink]="['/hop-dong', c.id]"></a>@if (c.status === 'DRAFT' || c.status === 'APPROVED') {<ng-container *xnkHasPermission="'contract:update'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa hợp đồng')" [routerLink]="['/hop-dong', c.id, 'sua']"></a></ng-container>}</td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="8" class="state" i18n>Không có hợp đồng phù hợp.</td></tr>
+              <tr><td colspan="8" class="state" i18n>{{ i18n.t('Không có hợp đồng phù hợp.') }}</td></tr>
             }
           }
         </tbody>
@@ -84,12 +84,13 @@ export function toContractQuery(values: FilterValues): ContractQuery {
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>Trước</button>
+      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })
 export class ContractListComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(TRADE_API);
   private readonly master = inject(MASTER_DATA_API);
   private readonly destroyRef = inject(DestroyRef);
@@ -107,26 +108,26 @@ export class ContractListComponent implements OnInit {
   readonly filters = computed<FilterDef[]>(() => [
     {
       key: 'status',
-      label: $localize`Trạng thái`,
+      label: xnkT('Trạng thái'),
       type: 'select',
       options: CONTRACT_STATUSES.map((s) => ({ label: contractStatusLabel(s), value: s })),
     },
     {
       key: 'direction',
-      label: $localize`Hướng`,
+      label: xnkT('Hướng'),
       type: 'select',
       options: [
-        { label: $localize`Nhập`, value: 'IMPORT' },
-        { label: $localize`Xuất`, value: 'EXPORT' },
+        { label: xnkT('Nhập'), value: 'IMPORT' },
+        { label: xnkT('Xuất'), value: 'EXPORT' },
       ],
     },
     {
       key: 'partnerId',
-      label: $localize`Đối tác`,
+      label: xnkT('Đối tác'),
       type: 'select',
       options: [...this.partners().entries()].map(([id, name]) => ({ label: name, value: id })),
     },
-    { key: 'currency', label: $localize`Đồng tiền (ISO)`, type: 'text' },
+    { key: 'currency', label: xnkT('Đồng tiền (ISO)'), type: 'text' },
   ]);
 
   private query: ContractQuery = {};

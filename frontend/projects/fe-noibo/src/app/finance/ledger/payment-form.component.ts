@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
+import { TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
 import { WorkingBranchStore } from '../../branch/working-branch.store';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { PartnerDirectory } from '../../shared/partner-directory';
@@ -20,15 +20,15 @@ const OPEN_STATUSES = ['OPEN', 'PARTIAL'];
 export function allocationErrorText(error: AllocationError): string {
   switch (error) {
     case 'NO_LINES':
-      return $localize`Thêm ít nhất một khoản phân bổ.`;
+      return xnkT('Thêm ít nhất một khoản phân bổ.');
     case 'NON_POSITIVE':
-      return $localize`Số tiền phân bổ phải lớn hơn 0.`;
+      return xnkT('Số tiền phân bổ phải lớn hơn 0.');
     case 'INVALID_AMOUNT':
-      return $localize`Số tiền không hợp lệ, tối đa 4 chữ số thập phân.`;
+      return xnkT('Số tiền không hợp lệ, tối đa 4 chữ số thập phân.');
     case 'EXCEEDS_PAYMENT':
-      return $localize`Tổng phân bổ vượt số tiền thanh toán.`;
+      return xnkT('Tổng phân bổ vượt số tiền thanh toán.');
     case 'EXCEEDS_OUTSTANDING':
-      return $localize`Số phân bổ vượt số còn lại của khoản công nợ.`;
+      return xnkT('Số phân bổ vượt số còn lại của khoản công nợ.');
   }
 }
 
@@ -95,62 +95,62 @@ export function allocationErrorText(error: AllocationError): string {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Quản lý', 'Công nợ', 'Ghi thanh toán']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Công nợ'), i18n.t('Ghi thanh toán')]" />
 
-    <h1 class="page-title" i18n>Ghi thanh toán</h1>
-    <p class="sub" i18n>Phân bổ số tiền thanh toán vào các khoản công nợ còn mở. Tổng phân bổ không vượt số tiền.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Ghi thanh toán') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Phân bổ số tiền thanh toán vào các khoản công nợ còn mở. Tổng phân bổ không vượt số tiền.') }}</p>
 
     <section class="card">
       <form [formGroup]="form" (ngSubmit)="save()" class="grid">
         <label>
-          <span i18n>Đối tác</span>
+          <span i18n>{{ i18n.t('Đối tác') }}</span>
           <select class="field" formControlName="partnerId" aria-required="true">
-            <option value="" i18n>Chọn đối tác</option>
+            <option value="" i18n>{{ i18n.t('Chọn đối tác') }}</option>
             @for (p of partners.options(); track p.value) {
               <option [value]="p.value">{{ p.label }}</option>
             }
           </select>
         </label>
         <label>
-          <span i18n>Chi nhánh</span>
+          <span i18n>{{ i18n.t('Chi nhánh') }}</span>
           <select class="field" formControlName="branchId" aria-required="true">
-            <option value="" i18n>Chọn chi nhánh</option>
+            <option value="" i18n>{{ i18n.t('Chọn chi nhánh') }}</option>
             @for (b of branches(); track b.id) {
               <option [value]="b.id">{{ b.name }}</option>
             }
           </select>
         </label>
         <label>
-          <span i18n>Đồng tiền (ví dụ USD)</span>
+          <span i18n>{{ i18n.t('Đồng tiền (ví dụ USD)') }}</span>
           <input class="field" formControlName="currency" maxlength="3" aria-required="true" />
         </label>
         <label>
-          <span i18n>Số tiền thanh toán</span>
+          <span i18n>{{ i18n.t('Số tiền thanh toán') }}</span>
           <input class="field" formControlName="amount" inputmode="decimal" placeholder="0.0000" aria-required="true" />
         </label>
         <label>
-          <span i18n>Ngày thanh toán</span>
-          <xnk-date-picker formControlName="paidAt" ariaLabel="Ngày thanh toán" />
+          <span i18n>{{ i18n.t('Ngày thanh toán') }}</span>
+          <xnk-date-picker formControlName="paidAt" [ariaLabel]="i18n.t('Ngày thanh toán')" />
         </label>
         <label>
-          <span i18n>Hướng</span>
+          <span i18n>{{ i18n.t('Hướng') }}</span>
           <input class="field" [value]="directionText()" disabled />
         </label>
 
         @if (carryOver()) {
           <div class="notice" role="status" i18n>
-            Ngày thanh toán dùng tỷ giá mang sang vì nguồn lỗi. Quy đổi VND của khoản này sẽ dùng tỷ giá đó.
+            {{ i18n.t('Ngày thanh toán dùng tỷ giá mang sang vì nguồn lỗi. Quy đổi VND của khoản này sẽ dùng tỷ giá đó.') }}
           </div>
         }
 
         <div class="wide">
-          <h2 style="font-size: var(--xnk-text-md); font-weight: 600; margin: 8px 0" i18n>Phân bổ vào khoản công nợ</h2>
+          <h2 style="font-size: var(--xnk-text-md); font-weight: 600; margin: 8px 0" i18n>{{ i18n.t('Phân bổ vào khoản công nợ') }}</h2>
           <table style="width: 100%; border-collapse: collapse">
             <thead>
               <tr>
-                <th scope="col" style="text-align: left" i18n>Khoản công nợ</th>
-                <th scope="col" style="text-align: left" i18n>Còn lại</th>
-                <th scope="col" style="text-align: left" i18n>Số tiền phân bổ</th>
+                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Khoản công nợ') }}</th>
+                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Còn lại') }}</th>
+                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Số tiền phân bổ') }}</th>
                 <th scope="col"></th>
               </tr>
             </thead>
@@ -158,26 +158,26 @@ export function allocationErrorText(error: AllocationError): string {
               @for (row of allocations.controls; track $index; let idx = $index) {
                 <tr [formGroupName]="idx">
                   <td>
-                    <select class="field" formControlName="accountItemId" aria-label="Khoản công nợ">
-                      <option value="" i18n>Chọn khoản</option>
+                    <select class="field" formControlName="accountItemId" [attr.aria-label]="i18n.t('Khoản công nợ')">
+                      <option value="" i18n>{{ i18n.t('Chọn khoản') }}</option>
                       @for (o of openItems(); track o.id) {
                         <option [value]="o.id">{{ kindText(o) }} · {{ o.currency }} · {{ o.id.slice(0, 8) }}</option>
                       }
                     </select>
                   </td>
                   <td class="xnk-num">{{ outstandingOf(row.controls.accountItemId.value) }}</td>
-                  <td><input class="field" formControlName="amount" inputmode="decimal" aria-label="Số tiền phân bổ" /></td>
-                  <td><button type="button" class="link" style="background: none; border: 0; cursor: pointer" (click)="removeLine(idx)" i18n>Xóa</button></td>
+                  <td><input class="field" formControlName="amount" inputmode="decimal" [attr.aria-label]="i18n.t('Số tiền phân bổ')" /></td>
+                  <td><button type="button" class="link" style="background: none; border: 0; cursor: pointer" (click)="removeLine(idx)" i18n>{{ i18n.t('Xóa') }}</button></td>
                 </tr>
               }
             </tbody>
           </table>
-          <button type="button" class="ghost-btn" style="margin-top: 8px" (click)="addLine()" i18n>Thêm dòng phân bổ</button>
+          <button type="button" class="ghost-btn" style="margin-top: 8px" (click)="addLine()" i18n>{{ i18n.t('Thêm dòng phân bổ') }}</button>
         </div>
 
         <div class="wide" style="display: flex; gap: 24px" aria-live="polite">
-          <span i18n>Tổng phân bổ: <strong class="xnk-num">{{ totalText() }}</strong></span>
-          <span i18n>Chưa phân bổ: <strong class="xnk-num">{{ remainderText() }}</strong></span>
+          <span i18n>{{ i18n.t('Tổng phân bổ:') }} <strong class="xnk-num">{{ totalText() }}</strong></span>
+          <span i18n>{{ i18n.t('Chưa phân bổ:') }} <strong class="xnk-num">{{ remainderText() }}</strong></span>
         </div>
 
         @if (formError(); as message) {
@@ -185,14 +185,15 @@ export function allocationErrorText(error: AllocationError): string {
         }
 
         <div class="wide bar">
-          <a class="ghost-btn" routerLink="/cong-no" i18n>Hủy</a>
-          <button type="submit" class="primary-btn" [disabled]="busy() || !canSave()" i18n>Ghi thanh toán</button>
+          <a class="ghost-btn" routerLink="/cong-no" i18n>{{ i18n.t('Hủy') }}</a>
+          <button type="submit" class="primary-btn" [disabled]="busy() || !canSave()" i18n>{{ i18n.t('Ghi thanh toán') }}</button>
         </div>
       </form>
     </section>
   `,
 })
 export class PaymentFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Khoản công nợ được mở từ chi tiết (?accountItemId=...). */
   readonly accountItemId = input<string>();
 
@@ -247,7 +248,7 @@ export class PaymentFormComponent implements OnInit {
     return r === null ? '—' : formatMoney(r);
   });
 
-  readonly directionText = computed(() => (this.direction() === 'IN' ? $localize`Thu tiền (phải thu)` : $localize`Chi tiền (phải trả)`));
+  readonly directionText = computed(() => (this.direction() === 'IN' ? xnkT('Thu tiền (phải thu)') : xnkT('Chi tiền (phải trả)')));
 
   ngOnInit(): void {
     this.partners.load();
@@ -274,7 +275,7 @@ export class PaymentFormComponent implements OnInit {
   }
 
   kindText(item: AccountItem): string {
-    return item.kind === 'AR' ? $localize`Phải thu` : $localize`Phải trả`;
+    return item.kind === 'AR' ? xnkT('Phải thu') : xnkT('Phải trả');
   }
 
   outstandingOf(id: string): string {
@@ -294,7 +295,7 @@ export class PaymentFormComponent implements OnInit {
     const error = this.lineError();
     if (!this.canSave()) {
       this.form.markAllAsTouched();
-      this.formError.set(error ? allocationErrorText(error) : $localize`Điền đủ thông tin và phân bổ.`);
+      this.formError.set(error ? allocationErrorText(error) : xnkT('Điền đủ thông tin và phân bổ.'));
       return;
     }
     const raw = this.form.getRawValue();
@@ -316,7 +317,7 @@ export class PaymentFormComponent implements OnInit {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.message.success($localize`Đã ghi nhận thanh toán.`);
+          this.message.success(xnkT('Đã ghi nhận thanh toán.'));
           void this.router.navigate(['/cong-no']);
         },
         error: (err: unknown) => {

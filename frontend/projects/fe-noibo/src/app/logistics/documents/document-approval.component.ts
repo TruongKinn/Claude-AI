@@ -6,7 +6,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
-import { AccessContextStore } from 'shared-ui';
+import { AccessContextStore, xnkT, XnkI18n } from 'shared-ui';
 import { LOGISTICS_API } from '../logistics.api';
 import type { DocumentItem } from '../logistics.models';
 import { documentActions } from './document.logic';
@@ -83,37 +83,37 @@ import { logisticsErrorMessage } from '../logistics-labels';
   `,
   template: `
     <section class="card" aria-labelledby="approval-title">
-      <h2 class="card__title" id="approval-title" i18n>Duyệt chứng từ</h2>
+      <h2 class="card__title" id="approval-title" i18n>{{ i18n.t('Duyệt chứng từ') }}</h2>
 
       @if (actions().selfApprovalBlocked) {
         <div class="notice" role="status" i18n>
-          Bạn là người lập hoặc nộp chứng từ này, nên không được tự duyệt. Người có quyền duyệt khác sẽ xử lý.
+          {{ i18n.t('Bạn là người lập hoặc nộp chứng từ này, nên không được tự duyệt. Người có quyền duyệt khác sẽ xử lý.') }}
         </div>
       } @else if (!actions().canApprove && document().status !== 'SUBMITTED') {
-        <p class="sub" style="margin: 0; color: var(--xnk-text-muted)" i18n>Chứng từ không ở trạng thái chờ duyệt.</p>
+        <p class="sub" style="margin: 0; color: var(--xnk-text-muted)" i18n>{{ i18n.t('Chứng từ không ở trạng thái chờ duyệt.') }}</p>
       }
 
       @if (actions().canApprove || actions().canReject) {
         <div class="bar">
           @if (actions().canReject) {
-            <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>Từ chối</button>
+            <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
           }
           @if (actions().canApprove) {
-            <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>Duyệt</button>
+            <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
           }
         </div>
       }
 
       @if (rejectOpen()) {
         <div class="reject">
-          <label for="reject-reason" i18n>Lý do từ chối</label>
+          <label for="reject-reason" i18n>{{ i18n.t('Lý do từ chối') }}</label>
           <textarea nz-input id="reject-reason" [formControl]="reason" rows="3" maxlength="1000"></textarea>
           @if (reason.touched && reason.invalid) {
-            <small class="error-text" role="alert" i18n>Nhập lý do từ chối.</small>
+            <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do từ chối.') }}</small>
           }
           <div class="bar">
-            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>Đóng</button>
-            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>Xác nhận từ chối</button>
+            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
+            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
           </div>
         </div>
       }
@@ -125,6 +125,7 @@ import { logisticsErrorMessage } from '../logistics-labels';
   `,
 })
 export class DocumentApprovalComponent {
+  protected readonly i18n = inject(XnkI18n);
   readonly document = input.required<DocumentItem>();
   readonly etag = input.required<string | null>();
   /** Phát khi duyệt hoặc từ chối thành công; trang cha tải lại để lấy ETag mới. */
@@ -153,11 +154,11 @@ export class DocumentApprovalComponent {
 
   confirmApprove(): void {
     this.modal.confirm({
-      nzTitle: $localize`Duyệt chứng từ này?`,
-      nzContent: $localize`Sau khi duyệt, chứng từ không sửa được nữa.`,
-      nzOkText: $localize`Duyệt`,
-      nzCancelText: $localize`Hủy`,
-      nzOnOk: () => this.run(() => this.api.approveDocument(this.document().id, this.requireEtag()), $localize`Đã duyệt chứng từ.`),
+      nzTitle: xnkT('Duyệt chứng từ này?'),
+      nzContent: xnkT('Sau khi duyệt, chứng từ không sửa được nữa.'),
+      nzOkText: xnkT('Duyệt'),
+      nzCancelText: xnkT('Hủy'),
+      nzOnOk: () => this.run(() => this.api.approveDocument(this.document().id, this.requireEtag()), xnkT('Đã duyệt chứng từ.')),
     });
   }
 
@@ -169,7 +170,7 @@ export class DocumentApprovalComponent {
     }
     const ok = await this.run(
       () => this.api.rejectDocument(this.document().id, this.requireEtag(), text),
-      $localize`Đã từ chối chứng từ.`,
+      xnkT('Đã từ chối chứng từ.'),
     );
     if (ok) {
       this.rejectOpen.set(false);

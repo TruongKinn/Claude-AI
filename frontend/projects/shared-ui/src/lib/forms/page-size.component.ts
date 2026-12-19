@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 import { FormsModule } from '@angular/forms';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 
+import { xnkT } from '../i18n/xnk-i18n';
 export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 
 /** Chọn số dòng mỗi trang cho danh sách. Phát sizeChange; trang cha tải lại từ trang đầu. */
@@ -33,7 +34,7 @@ export const PAGE_SIZE_OPTIONS = [10, 20, 50, 100] as const;
 })
 export class XnkPageSizeComponent {
   readonly size = input<number>(20);
-  readonly ariaLabel = input<string>('Số dòng mỗi trang');
+  readonly ariaLabel = input<string>(xnkT('Số dòng mỗi trang'));
   readonly sizeChange = output<number>();
   protected readonly options = PAGE_SIZE_OPTIONS;
 }

@@ -7,7 +7,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { Observable, firstValueFrom } from 'rxjs';
-import { AccessContextStore, HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, HasPermissionDirective, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { WorkingBranchStore } from '../../branch/working-branch.store';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -112,108 +112,108 @@ import {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Hợp đồng', contract()?.no ?? '…']" [status]="statusInfo()">
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Hợp đồng'), contract()?.no ?? '…']" [status]="statusInfo()">
       <div xnkActions class="bar">
         @if (actions().canEdit) {
-          <a class="ghost-btn" [routerLink]="['/hop-dong', id(), 'sua']" i18n>Sửa</a>
+          <a class="ghost-btn" [routerLink]="['/hop-dong', id(), 'sua']" i18n>{{ i18n.t('Sửa') }}</a>
         }
         @if (actions().canSubmit) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>Nộp duyệt</button>
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
         }
         @if (actions().canApprove) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>Duyệt</button>
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
         }
         @if (actions().canReject) {
-          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>Từ chối</button>
+          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
         }
         @if (actions().canCancel) {
-          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>Hủy hợp đồng</button>
+          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy hợp đồng') }}</button>
         }
         @if (canCreateOrder()) {
-          <a *xnkHasPermission="'order:create'" class="ghost-btn" routerLink="/don-hang/moi" [queryParams]="orderQueryParams()" i18n>Tạo đơn hàng</a>
+          <a *xnkHasPermission="'order:create'" class="ghost-btn" routerLink="/don-hang/moi" [queryParams]="orderQueryParams()" i18n>{{ i18n.t('Tạo đơn hàng') }}</a>
         }
       </div>
     </xnk-topbar>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được hợp đồng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được hợp đồng. Thử lại sau.') }}</p>
     }
 
     @if (contract(); as c) {
       @if (actions().directorBlocked) {
         <div class="notice" role="status" i18n>
-          Hợp đồng này vượt ngưỡng và cần Giám đốc XNK duyệt. Tài khoản của bạn không có vai trò này nên không duyệt được.
+          {{ i18n.t('Hợp đồng này vượt ngưỡng và cần Giám đốc XNK duyệt. Tài khoản của bạn không có vai trò này nên không duyệt được.') }}
         </div>
       } @else if (c.status === 'PENDING_APPROVAL' && c.requiresDirectorApproval) {
-        <div class="notice" role="status" i18n>Hợp đồng này cần Giám đốc XNK duyệt vì giá trị đã vượt ngưỡng.</div>
+        <div class="notice" role="status" i18n>{{ i18n.t('Hợp đồng này cần Giám đốc XNK duyệt vì giá trị đã vượt ngưỡng.') }}</div>
       }
 
       @if (c.status === 'PENDING_APPROVAL' && actions().isSubmitter) {
-        <div class="notice" role="status" i18n>Bạn là người nộp hợp đồng này, nên không được tự duyệt.</div>
+        <div class="notice" role="status" i18n>{{ i18n.t('Bạn là người nộp hợp đồng này, nên không được tự duyệt.') }}</div>
       }
 
       @if (rejectOpen()) {
-        <section class="card reject" style="max-width: 1080px; margin-bottom: 16px" aria-label="Lý do từ chối">
-          <label for="reject-reason" i18n>Lý do từ chối</label>
+        <section class="card reject" style="max-width: 1080px; margin-bottom: 16px" [attr.aria-label]="i18n.t('Lý do từ chối')">
+          <label for="reject-reason" i18n>{{ i18n.t('Lý do từ chối') }}</label>
           <textarea nz-input id="reject-reason" [formControl]="rejectReason" rows="3" maxlength="1000"></textarea>
           @if (rejectReason.touched && rejectReason.invalid) {
-            <small class="error-text" role="alert" i18n>Nhập lý do từ chối.</small>
+            <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do từ chối.') }}</small>
           }
           <div class="bar">
-            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>Đóng</button>
-            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>Xác nhận từ chối</button>
+            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
+            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
           </div>
         </section>
       }
 
       @if (c.rejectReason) {
-        <div class="notice" role="status"><strong i18n>Lý do từ chối gần nhất:</strong> {{ c.rejectReason }}</div>
+        <div class="notice" role="status"><strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ c.rejectReason }}</div>
       }
 
       <div class="layout">
         <section class="card" aria-labelledby="terms-title">
-          <h2 class="card__title" id="terms-title" i18n>Điều khoản</h2>
+          <h2 class="card__title" id="terms-title" i18n>{{ i18n.t('Điều khoản') }}</h2>
           <dl>
-            <dt i18n>Đối tác</dt>
+            <dt i18n>{{ i18n.t('Đối tác') }}</dt>
             <dd>{{ partnerName() }}</dd>
-            <dt i18n>Chi nhánh</dt>
+            <dt i18n>{{ i18n.t('Chi nhánh') }}</dt>
             <dd>{{ branchName() }}</dd>
-            <dt i18n>Hướng</dt>
+            <dt i18n>{{ i18n.t('Hướng') }}</dt>
             <dd>{{ directionText(c.direction) }}</dd>
             <dt>Incoterms</dt>
             <dd class="mono">{{ c.incoterm }} {{ c.incotermPlace ?? '' }}</dd>
-            <dt i18n>Ngày ký</dt>
+            <dt i18n>{{ i18n.t('Ngày ký') }}</dt>
             <dd class="xnk-num">{{ dateText(c.signedDate) }}</dd>
-            <dt i18n>Hiệu lực</dt>
+            <dt i18n>{{ i18n.t('Hiệu lực') }}</dt>
             <dd class="xnk-num">{{ dateText(c.validFrom) }} – {{ dateText(c.validTo) }}</dd>
           </dl>
         </section>
 
         <section class="card" aria-labelledby="value-title">
-          <h2 class="card__title" id="value-title" i18n>Giá trị và duyệt</h2>
+          <h2 class="card__title" id="value-title" i18n>{{ i18n.t('Giá trị và duyệt') }}</h2>
           <dl>
-            <dt i18n>Giá trị</dt>
+            <dt i18n>{{ i18n.t('Giá trị') }}</dt>
             <dd class="xnk-num">{{ amount(c) }}</dd>
-            <dt i18n>Trạng thái</dt>
+            <dt i18n>{{ i18n.t('Trạng thái') }}</dt>
             <dd><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(c.status)">{{ statusText(c.status) }}</span></dd>
-            <dt i18n>Cần Giám đốc XNK</dt>
+            <dt i18n>{{ i18n.t('Cần Giám đốc XNK') }}</dt>
             <dd>{{ c.requiresDirectorApproval ? yes : no }}</dd>
-            <dt i18n>Số đơn hàng</dt>
+            <dt i18n>{{ i18n.t('Số đơn hàng') }}</dt>
             <dd class="xnk-num">{{ orders().length }}</dd>
           </dl>
         </section>
       </div>
 
       <section class="table-wrap" aria-labelledby="orders-title" style="max-width: 1080px">
-        <h2 class="card__title" id="orders-title" style="padding: 16px 16px 0; margin: 0" i18n>Đơn hàng thuộc hợp đồng</h2>
+        <h2 class="card__title" id="orders-title" style="padding: 16px 16px 0; margin: 0" i18n>{{ i18n.t('Đơn hàng thuộc hợp đồng') }}</h2>
         <table>
           <thead>
             <tr>
-              <th scope="col" i18n>Số đơn</th>
-              <th scope="col" i18n>Ngày đơn</th>
-              <th scope="col" class="num" i18n>Tổng tiền</th>
-              <th scope="col" i18n>Trạng thái</th>
-              <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+              <th scope="col" i18n>{{ i18n.t('Số đơn') }}</th>
+              <th scope="col" i18n>{{ i18n.t('Ngày đơn') }}</th>
+              <th scope="col" class="num" i18n>{{ i18n.t('Tổng tiền') }}</th>
+              <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
+              <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -223,20 +223,21 @@ import {
                 <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
                 <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
                 <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + orderTone(o.status)">{{ orderText(o.status) }}</span></td>
-                <td><a class="link" [routerLink]="['/don-hang', o.id]" i18n>Mở</a></td>
+                <td><a class="link" [routerLink]="['/don-hang', o.id]" i18n>{{ i18n.t('Mở') }}</a></td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="state" i18n>Chưa có đơn hàng nào.</td></tr>
+              <tr><td colspan="5" class="state" i18n>{{ i18n.t('Chưa có đơn hàng nào.') }}</td></tr>
             }
           </tbody>
         </table>
       </section>
     } @else if (!loadError()) {
-      <p class="state" i18n>Đang tải…</p>
+      <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
     }
   `,
 })
 export class ContractDetailComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có từ route /hop-dong/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
@@ -248,8 +249,8 @@ export class ContractDetailComponent implements OnInit {
   private readonly modal = inject(NzModalService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly yes = $localize`Có`;
-  readonly no = $localize`Không`;
+  readonly yes = xnkT('Có');
+  readonly no = xnkT('Không');
 
   readonly contract = signal<ContractItem | null>(null);
   readonly loadError = signal(false);
@@ -291,16 +292,16 @@ export class ContractDetailComponent implements OnInit {
   }
 
   async submit(): Promise<void> {
-    await this.act(() => this.api.submitContract(this.id(), this.requireEtag()), $localize`Đã nộp hợp đồng.`);
+    await this.act(() => this.api.submitContract(this.id(), this.requireEtag()), xnkT('Đã nộp hợp đồng.'));
   }
 
   confirmApprove(): void {
     this.modal.confirm({
-      nzTitle: $localize`Duyệt hợp đồng này?`,
-      nzContent: $localize`Sau khi duyệt, hợp đồng dùng được để lập đơn hàng.`,
-      nzOkText: $localize`Duyệt`,
-      nzCancelText: $localize`Hủy`,
-      nzOnOk: () => this.act(() => this.api.approveContract(this.id(), this.requireEtag()), $localize`Đã duyệt hợp đồng.`),
+      nzTitle: xnkT('Duyệt hợp đồng này?'),
+      nzContent: xnkT('Sau khi duyệt, hợp đồng dùng được để lập đơn hàng.'),
+      nzOkText: xnkT('Duyệt'),
+      nzCancelText: xnkT('Hủy'),
+      nzOnOk: () => this.act(() => this.api.approveContract(this.id(), this.requireEtag()), xnkT('Đã duyệt hợp đồng.')),
     });
   }
 
@@ -315,18 +316,18 @@ export class ContractDetailComponent implements OnInit {
     if (this.rejectReason.invalid || reason === '') {
       return;
     }
-    await this.act(() => this.api.rejectContract(this.id(), this.requireEtag(), reason), $localize`Đã từ chối hợp đồng.`);
+    await this.act(() => this.api.rejectContract(this.id(), this.requireEtag(), reason), xnkT('Đã từ chối hợp đồng.'));
     this.rejectOpen.set(false);
   }
 
   confirmCancel(): void {
     this.modal.confirm({
-      nzTitle: $localize`Hủy hợp đồng này?`,
-      nzContent: $localize`Hợp đồng đã hủy không lập thêm đơn hàng được.`,
-      nzOkText: $localize`Hủy hợp đồng`,
+      nzTitle: xnkT('Hủy hợp đồng này?'),
+      nzContent: xnkT('Hợp đồng đã hủy không lập thêm đơn hàng được.'),
+      nzOkText: xnkT('Hủy hợp đồng'),
       nzOkDanger: true,
-      nzCancelText: $localize`Đóng`,
-      nzOnOk: () => this.act(() => this.api.cancelContract(this.id(), this.requireEtag()), $localize`Đã hủy hợp đồng.`),
+      nzCancelText: xnkT('Đóng'),
+      nzOnOk: () => this.act(() => this.api.cancelContract(this.id(), this.requireEtag()), xnkT('Đã hủy hợp đồng.')),
     });
   }
 

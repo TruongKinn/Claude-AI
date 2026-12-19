@@ -1,5 +1,5 @@
 import type { ContractStatus, Direction, OrderStatus } from './models';
-import { serverValidationDetail } from 'shared-ui';
+import { serverValidationDetail, xnkT } from 'shared-ui';
 
 export type TradeTone = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
@@ -7,17 +7,17 @@ export type TradeTone = 'pending' | 'approved' | 'rejected' | 'cancelled';
 export function contractStatusLabel(status: ContractStatus): string {
   switch (status) {
     case 'DRAFT':
-      return $localize`Nháp`;
+      return xnkT('Nháp');
     case 'PENDING_APPROVAL':
-      return $localize`Chờ duyệt`;
+      return xnkT('Chờ duyệt');
     case 'APPROVED':
-      return $localize`Đã duyệt`;
+      return xnkT('Đã duyệt');
     case 'REJECTED':
-      return $localize`Bị từ chối`;
+      return xnkT('Bị từ chối');
     case 'CANCELLED':
-      return $localize`Đã hủy`;
+      return xnkT('Đã hủy');
     case 'CLOSED':
-      return $localize`Đã đóng`;
+      return xnkT('Đã đóng');
   }
 }
 
@@ -38,19 +38,19 @@ export function contractStatusTone(status: ContractStatus): TradeTone {
 export function orderStatusLabel(status: OrderStatus): string {
   switch (status) {
     case 'DRAFT':
-      return $localize`Nháp`;
+      return xnkT('Nháp');
     case 'SUBMITTED':
-      return $localize`Chờ duyệt`;
+      return xnkT('Chờ duyệt');
     case 'APPROVED':
-      return $localize`Đã duyệt`;
+      return xnkT('Đã duyệt');
     case 'REJECTED':
-      return $localize`Bị từ chối`;
+      return xnkT('Bị từ chối');
     case 'IN_FULFILLMENT':
-      return $localize`Đang thực hiện`;
+      return xnkT('Đang thực hiện');
     case 'COMPLETED':
-      return $localize`Hoàn tất`;
+      return xnkT('Hoàn tất');
     case 'CANCELLED':
-      return $localize`Đã hủy`;
+      return xnkT('Đã hủy');
   }
 }
 
@@ -70,7 +70,7 @@ export function orderStatusTone(status: OrderStatus): TradeTone {
 }
 
 export function directionLabel(direction: Direction): string {
-  return direction === 'IMPORT' ? $localize`Nhập` : $localize`Xuất`;
+  return direction === 'IMPORT' ? xnkT('Nhập') : xnkT('Xuất');
 }
 
 /**
@@ -83,33 +83,33 @@ export function tradeErrorMessage(err: unknown): string {
     (err as { status?: number } | null)?.status;
   switch (code) {
     case 'APPROVAL_ROLE_REQUIRED':
-      return $localize`Hợp đồng này vượt ngưỡng, cần Giám đốc XNK duyệt.`;
+      return xnkT('Hợp đồng này vượt ngưỡng, cần Giám đốc XNK duyệt.');
     case 'SELF_APPROVAL_FORBIDDEN':
-      return $localize`Người lập hoặc nộp không được tự duyệt.`;
+      return xnkT('Người lập hoặc nộp không được tự duyệt.');
     case 'SCOPE_VALUE_LIMIT_EXCEEDED':
-      return $localize`Giá trị vượt hạn mức được phép của bạn.`;
+      return xnkT('Giá trị vượt hạn mức được phép của bạn.');
     case 'SCOPE_CURRENCY_DENIED':
-      return $localize`Đồng tiền này nằm ngoài phạm vi được phép.`;
+      return xnkT('Đồng tiền này nằm ngoài phạm vi được phép.');
     case 'SCOPE_PARTNER_DENIED':
-      return $localize`Đối tác này nằm ngoài phạm vi được phép.`;
+      return xnkT('Đối tác này nằm ngoài phạm vi được phép.');
     case 'CONTRACT_NOT_APPROVED':
-      return $localize`Chỉ tạo đơn cho hợp đồng đã duyệt và còn hiệu lực.`;
+      return xnkT('Chỉ tạo đơn cho hợp đồng đã duyệt và còn hiệu lực.');
     case 'INVALID_STATE_TRANSITION':
-      return $localize`Trạng thái đã thay đổi. Tải lại trang rồi thử lại.`;
+      return xnkT('Trạng thái đã thay đổi. Tải lại trang rồi thử lại.');
     default:
       break;
   }
   switch (status) {
     case 403:
-      return $localize`Bạn không có quyền thực hiện thao tác này.`;
+      return xnkT('Bạn không có quyền thực hiện thao tác này.');
     case 404:
-      return $localize`Không tìm thấy dữ liệu, có thể đã bị ẩn theo phạm vi của bạn.`;
+      return xnkT('Không tìm thấy dữ liệu, có thể đã bị ẩn theo phạm vi của bạn.');
     case 409:
-      return $localize`Dữ liệu đã được người khác thay đổi. Tải lại trang rồi thử lại.`;
+      return xnkT('Dữ liệu đã được người khác thay đổi. Tải lại trang rồi thử lại.');
     case 422:
-      return serverValidationDetail(err) ?? $localize`Dữ liệu chưa hợp lệ. Kiểm tra lại các trường.`;
+      return serverValidationDetail(err) ?? xnkT('Dữ liệu chưa hợp lệ. Kiểm tra lại các trường.');
     default:
-      return $localize`Không thực hiện được. Thử lại sau.`;
+      return xnkT('Không thực hiện được. Thử lại sau.');
   }
 }
 

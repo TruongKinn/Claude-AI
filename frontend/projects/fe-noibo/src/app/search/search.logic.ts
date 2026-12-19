@@ -1,6 +1,7 @@
 import type { MasterService } from 'api-client';
 import type { SearchHit, SearchType } from '../platform/platform.api';
 
+import { xnkT } from 'shared-ui';
 export const SEARCH_MIN_LENGTH = 2;
 /** Thứ tự nhóm kết quả và chip lọc. */
 export const SEARCH_TYPES: readonly SearchType[] = ['order', 'document', 'partner'];
@@ -19,11 +20,11 @@ export function isSearchable(raw: string): boolean {
 export function searchTypeLabel(type: SearchType): string {
   switch (type) {
     case 'order':
-      return $localize`Đơn hàng`;
+      return xnkT('Đơn hàng');
     case 'document':
-      return $localize`Chứng từ`;
+      return xnkT('Chứng từ');
     case 'partner':
-      return $localize`Đối tác`;
+      return xnkT('Đối tác');
   }
 }
 
@@ -67,22 +68,22 @@ export interface ScopeContext {
 export function scopeLabels(scopes: MasterService.ScopeSet | null | undefined, ctx: ScopeContext): string[] {
   const labels: string[] = [];
   if (ctx.isPartner) {
-    labels.push($localize`Chỉ dữ liệu của đối tác bạn`);
+    labels.push(xnkT('Chỉ dữ liệu của đối tác bạn'));
   }
   const branchIds = scopes?.branchIds ?? [];
   if (branchIds.length) {
     const names = branchIds.map((id) => ctx.branchNames.get(id) ?? id.slice(0, 8)).join(', ');
-    labels.push($localize`Chi nhánh: ${names}:branches:`);
+    labels.push(`${xnkT('Chi nhánh:')} ${names}`);
   }
   const partnerCount = scopes?.partnerIds?.length ?? 0;
   if (!ctx.isPartner && partnerCount) {
-    labels.push($localize`Số đối tác trong phạm vi: ${partnerCount}:count:`);
+    labels.push(`${xnkT('Số đối tác trong phạm vi:')} ${partnerCount}`);
   }
   const currencies = scopes?.currencies ?? [];
   if (currencies.length) {
-    labels.push($localize`Đồng tiền: ${currencies.join(', ')}:currencies:`);
+    labels.push(`${xnkT('Đồng tiền:')} ${currencies.join(', ')}`);
   }
-  return labels.length ? labels : [$localize`Toàn bộ dữ liệu bạn được xem`];
+  return labels.length ? labels : [xnkT('Toàn bộ dữ liệu bạn được xem')];
 }
 
 /** 429 là giới hạn tốc độ tìm kiếm; mọi lỗi khác là không tìm được. */

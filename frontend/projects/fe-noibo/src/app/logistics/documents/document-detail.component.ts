@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AccessContextStore, StatusEvent, StatusTimelineComponent, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, StatusEvent, StatusTimelineComponent, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
@@ -30,7 +30,7 @@ import {
     `
       .layout {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
         gap: var(--xnk-space-4);
         max-width: 1080px;
         margin-bottom: var(--xnk-space-4);
@@ -82,6 +82,41 @@ import {
         color: var(--xnk-status-rejected-fg);
         font-size: var(--xnk-text-sm);
       }
+      /* Bảng tệp: cuộn ngang trong card nếu hẹp; tên tệp xuống dòng, cột quét và tải không bị cắt. */
+      .files-wrap {
+        overflow-x: auto;
+      }
+      .files {
+        width: 100%;
+        border-collapse: collapse;
+        table-layout: auto;
+      }
+      .files th,
+      .files td {
+        padding: var(--xnk-space-2) var(--xnk-space-3) var(--xnk-space-2) 0;
+        text-align: left;
+        vertical-align: middle;
+      }
+      .files th:last-child,
+      .files td:last-child {
+        padding-right: 0;
+      }
+      .files td:first-child {
+        overflow-wrap: anywhere;
+        min-width: 140px;
+      }
+      .files .nowrap {
+        white-space: nowrap;
+      }
+      .timeline-empty {
+        margin: 0 0 var(--xnk-space-3);
+        color: var(--xnk-text-muted);
+        font-size: var(--xnk-text-sm);
+      }
+      .timeline-status {
+        margin: 0;
+        font-size: var(--xnk-text-sm);
+      }
       @media (max-width: 900px) {
         .layout {
           grid-template-columns: 1fr;
@@ -90,28 +125,28 @@ import {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Chứng từ', doc()?.no ?? '…']" [status]="statusInfo()">
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Chứng từ'), doc()?.no ?? '…']" [status]="statusInfo()">
       <div xnkActions class="bar">
         @if (actions().canEdit) {
-          <a class="ghost-btn" [routerLink]="['/chung-tu', id(), 'sua']" i18n>Sửa và tải tệp</a>
+          <a class="ghost-btn" [routerLink]="['/chung-tu', id(), 'sua']" i18n>{{ i18n.t('Sửa và tải tệp') }}</a>
         }
         @if (actions().canSubmit) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>Nộp duyệt</button>
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
         }
       </div>
     </xnk-topbar>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được chứng từ. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được chứng từ. Thử lại sau.') }}</p>
     }
 
     @if (doc(); as d) {
       @if (d.rejectReason) {
-        <div class="notice" role="status"><strong i18n>Lý do từ chối gần nhất:</strong> {{ d.rejectReason }}</div>
+        <div class="notice" role="status"><strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ d.rejectReason }}</div>
       }
       @if (!actions().canSubmit && (d.status === 'DRAFT' || d.status === 'REJECTED') && files().length > 0 && scanState() !== 'clean') {
         <div class="notice" role="status" style="border-color: var(--xnk-status-pending-fg); background: var(--xnk-status-pending-bg)" i18n>
-          Chưa nộp được: còn tệp đang quét hoặc nhiễm mã độc. Chỉ nộp khi mọi tệp đã sạch.
+          {{ i18n.t('Chưa nộp được: còn tệp đang quét hoặc nhiễm mã độc. Chỉ nộp khi mọi tệp đã sạch.') }}
         </div>
       }
       @if (actionError(); as message) {
@@ -121,67 +156,78 @@ import {
       <div class="layout">
         <div class="stack">
           <section class="card" aria-labelledby="info-title">
-            <h2 class="card__title" id="info-title" i18n>Thông tin</h2>
+            <h2 class="card__title" id="info-title" i18n>{{ i18n.t('Thông tin') }}</h2>
             <dl>
-              <dt i18n>Loại</dt>
+              <dt i18n>{{ i18n.t('Loại') }}</dt>
               <dd>{{ typeText(d.type) }}</dd>
-              <dt i18n>Đối tác</dt>
+              <dt i18n>{{ i18n.t('Đối tác') }}</dt>
               <dd>{{ partners.name(d.partnerId) }}</dd>
-              <dt i18n>Đơn hàng</dt>
+              <dt i18n>{{ i18n.t('Đơn hàng') }}</dt>
               <dd class="mono">{{ d.orderId }}</dd>
-              <dt i18n>Lô hàng</dt>
+              <dt i18n>{{ i18n.t('Lô hàng') }}</dt>
               <dd class="mono">{{ d.shipmentId ?? '—' }}</dd>
-              <dt i18n>Phiên bản</dt>
+              <dt i18n>{{ i18n.t('Phiên bản') }}</dt>
               <dd class="xnk-num">{{ d.currentVersion ?? 1 }}</dd>
-              <dt i18n>Người nộp</dt>
+              <dt i18n>{{ i18n.t('Người nộp') }}</dt>
               <dd>{{ d.submittedBy ?? '—' }}</dd>
-              <dt i18n>Ghi chú</dt>
+              <dt i18n>{{ i18n.t('Ghi chú') }}</dt>
               <dd>{{ d.note || '—' }}</dd>
             </dl>
           </section>
 
           <section class="card" aria-labelledby="files-title">
-            <h2 class="card__title" id="files-title" i18n>Tệp đính kèm</h2>
-            <table style="width: 100%; border-collapse: collapse">
-              <thead>
-                <tr>
-                  <th scope="col" style="text-align: left" i18n>Tên tệp</th>
-                  <th scope="col" style="text-align: left" i18n>Quét</th>
-                  <th scope="col" style="text-align: left"><span class="muted" i18n>Tải</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (f of files(); track f.id) {
+            <h2 class="card__title" id="files-title" i18n>{{ i18n.t('Tệp đính kèm') }}</h2>
+            <div class="files-wrap">
+              <table class="files">
+                <thead>
                   <tr>
-                    <td>{{ f.fileName ?? '—' }} <span class="muted xnk-num">{{ size(f) }}</span></td>
-                    <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + scanTone(f.scanStatus)">{{ scanText(f.scanStatus) }}</span></td>
-                    <td>
-                      @if (f.scanStatus === 'CLEAN') {
-                        <button type="button" class="link" style="background: none; border: 0; cursor: pointer; padding: 0" (click)="download(f)" i18n>Tải về</button>
-                      }
-                    </td>
+                    <th scope="col" i18n>{{ i18n.t('Tên tệp') }}</th>
+                    <th scope="col" class="nowrap" i18n>{{ i18n.t('Quét') }}</th>
+                    <th scope="col" class="nowrap"><span class="muted" i18n>{{ i18n.t('Tải') }}</span></th>
                   </tr>
-                } @empty {
-                  <tr><td colspan="3" class="state" i18n>Chưa có tệp đính kèm.</td></tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (f of files(); track f.id) {
+                    <tr>
+                      <td>{{ f.fileName ?? '—' }} <span class="muted xnk-num nowrap">{{ size(f) }}</span></td>
+                      <td class="nowrap"><span class="xnk-status" [class]="'xnk-status xnk-status--' + scanTone(f.scanStatus)">{{ scanText(f.scanStatus) }}</span></td>
+                      <td class="nowrap">
+                        @if (f.scanStatus === 'CLEAN') {
+                          <button type="button" class="link" style="background: none; border: 0; cursor: pointer; padding: 0" (click)="download(f)" i18n>{{ i18n.t('Tải về') }}</button>
+                        }
+                      </td>
+                    </tr>
+                  } @empty {
+                    <tr><td colspan="3" class="state" i18n>{{ i18n.t('Chưa có tệp đính kèm.') }}</td></tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <xnk-document-approval [document]="d" [etag]="etag()" (changed)="reload()" />
         </div>
 
         <section class="card" aria-labelledby="timeline-title">
-          <h2 class="card__title" id="timeline-title" i18n>Dòng thời gian</h2>
-          <xnk-status-timeline [events]="timeline()" [current]="d.status" />
+          <h2 class="card__title" id="timeline-title" i18n>{{ i18n.t('Dòng thời gian') }}</h2>
+          @if (timeline().length > 0) {
+            <xnk-status-timeline [events]="timeline()" [current]="d.status" />
+          } @else {
+            <p class="timeline-status">
+              <span class="muted" i18n>{{ i18n.t('Trạng thái hiện tại:') }}</span>
+              <strong>{{ statusInfo()?.label }}</strong>
+            </p>
+            <p class="timeline-empty" i18n>{{ i18n.t('Chưa có lịch sử chuyển trạng thái cho chứng từ này. Các bước nộp, duyệt hoặc từ chối sẽ hiện ở đây khi có.') }}</p>
+          }
         </section>
       </div>
     } @else if (!loadError()) {
-      <p class="state" i18n>Đang tải…</p>
+      <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
     }
   `,
 })
 export class DocumentDetailComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có từ route /chung-tu/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
@@ -261,7 +307,7 @@ export class DocumentDetailComponent implements OnInit {
     this.api.submitDocument(this.id(), etag).subscribe({
       next: () => {
         this.busy.set(false);
-        this.message.success($localize`Đã nộp chứng từ.`);
+        this.message.success(xnkT('Đã nộp chứng từ.'));
         this.reload();
       },
       error: (err: unknown) => {

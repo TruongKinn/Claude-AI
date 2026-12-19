@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
+import { XnkI18n } from '../i18n/xnk-i18n';
 export type FlowTone = 'step' | 'good' | 'bad' | 'end';
 
 /** Vai trò thực hiện một bước; màu dùng chung cho nhãn trong sơ đồ và chú giải. */
@@ -176,7 +177,7 @@ function route(a: Box, b: Box): { d: string; lx: number; ly: number } {
     }
   `,
   template: `
-    <svg [attr.viewBox]="'0 0 ' + size().w + ' ' + size().h" role="img" [attr.aria-label]="label()">
+    <svg [attr.viewBox]="'0 0 ' + size().w + ' ' + size().h" role="img" [attr.aria-label]="i18n.t(label())">
       <defs>
         <marker id="xnk-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" fill="#9bb3ab" />
@@ -195,7 +196,7 @@ function route(a: Box, b: Box): { d: string; lx: number; ly: number } {
             @if (box.chips.length) {
               <div class="chips">
                 @for (c of box.chips; track c.label) {
-                  <span class="chip" [style.background]="c.bg" [style.color]="c.fg">{{ c.label }}</span>
+                  <span class="chip" [style.background]="c.bg" [style.color]="c.fg">{{ i18n.t(c.label) }}</span>
                 }
               </div>
             }
@@ -214,6 +215,7 @@ function route(a: Box, b: Box): { d: string; lx: number; ly: number } {
 export class XnkFlowDiagramComponent {
   readonly nodes = input.required<readonly FlowNode[]>();
   readonly edges = input<readonly FlowEdge[]>([]);
+  protected readonly i18n = inject(XnkI18n);
   readonly label = input<string>('Sơ đồ luồng');
 
   protected readonly boxes = computed<Box[]>(() =>

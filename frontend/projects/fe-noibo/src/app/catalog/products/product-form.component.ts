@@ -6,7 +6,7 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { firstValueFrom } from 'rxjs';
-import { AccessContextStore, TopbarComponent, serverValidationDetail } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, serverValidationDetail, xnkT, XnkI18n } from 'shared-ui';
 import { HsCodeOption, MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import type { ProductItem } from '../../master-data/models';
@@ -16,13 +16,13 @@ export function productSaveErrorMessage(err: unknown): string {
   const status = (err as { status?: number } | null)?.status;
   switch (status) {
     case 403:
-      return $localize`Bạn không có quyền lưu sản phẩm.`;
+      return xnkT('Bạn không có quyền lưu sản phẩm.');
     case 409:
-      return $localize`Sản phẩm đã được người khác sửa. Mở lại từ danh sách rồi thử lại.`;
+      return xnkT('Sản phẩm đã được người khác sửa. Mở lại từ danh sách rồi thử lại.');
     case 422:
-      return serverValidationDetail(err) ?? $localize`Dữ liệu chưa hợp lệ. Kiểm tra mã SKU và mã HS.`;
+      return serverValidationDetail(err) ?? xnkT('Dữ liệu chưa hợp lệ. Kiểm tra mã SKU và mã HS.');
     default:
-      return $localize`Không lưu được. Thử lại sau.`;
+      return xnkT('Không lưu được. Thử lại sau.');
   }
 }
 
@@ -69,69 +69,70 @@ export function productSaveErrorMessage(err: unknown): string {
 
     @if (loadError()) {
       <p class="state error" role="alert" i18n>
-        Không có dữ liệu chi tiết cho sản phẩm này. Mở sản phẩm từ danh sách để sửa.
+        {{ i18n.t('Không có dữ liệu chi tiết cho sản phẩm này. Mở sản phẩm từ danh sách để sửa.') }}
       </p>
-      <p><a class="link" routerLink="/san-pham" i18n>Về danh sách sản phẩm</a></p>
+      <p><a class="link" routerLink="/san-pham" i18n>{{ i18n.t('Về danh sách sản phẩm') }}</a></p>
     } @else {
       <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
         <label class="field">
-          <span i18n>Mã SKU</span>
+          <span i18n>{{ i18n.t('Mã SKU') }}</span>
           <input nz-input formControlName="sku" maxlength="60" />
           @if (form.controls.sku.touched && form.controls.sku.invalid) {
-            <small class="error" role="alert" i18n>Nhập mã SKU.</small>
+            <small class="error" role="alert" i18n>{{ i18n.t('Nhập mã SKU.') }}</small>
           }
         </label>
 
         <label class="field">
-          <span i18n>Tên sản phẩm</span>
+          <span i18n>{{ i18n.t('Tên sản phẩm') }}</span>
           <input nz-input formControlName="name" maxlength="200" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <small class="error" role="alert" i18n>Nhập tên sản phẩm.</small>
+            <small class="error" role="alert" i18n>{{ i18n.t('Nhập tên sản phẩm.') }}</small>
           }
         </label>
 
         <label class="field">
-          <span i18n>Đơn vị tính</span>
+          <span i18n>{{ i18n.t('Đơn vị tính') }}</span>
           <input nz-input formControlName="unit" maxlength="20" />
           @if (form.controls.unit.touched && form.controls.unit.invalid) {
-            <small class="error" role="alert" i18n>Nhập đơn vị tính.</small>
+            <small class="error" role="alert" i18n>{{ i18n.t('Nhập đơn vị tính.') }}</small>
           }
         </label>
 
         <label class="field">
-          <span i18n>Mã HS</span>
+          <span i18n>{{ i18n.t('Mã HS') }}</span>
           <nz-select
             formControlName="hsCode"
-            nzShowSearch
-            nzServerSearch
+           nzShowSearch
+           nzServerSearch
             [nzOptions]="hsOptions()"
             (nzOnSearch)="searchHs($event)"
             [nzPlaceHolder]="hsPlaceholder"
-            aria-label="Mã HS"
+            [attr.aria-label]="i18n.t('Mã HS')"
           />
           @if (form.controls.hsCode.touched && form.controls.hsCode.invalid) {
-            <small class="error" role="alert" i18n>Chọn mã HS.</small>
+            <small class="error" role="alert" i18n>{{ i18n.t('Chọn mã HS.') }}</small>
           }
         </label>
 
         @if (isEdit()) {
           <label class="field">
-            <span i18n>Trạng thái</span>
-            <nz-select formControlName="status" [nzOptions]="statusOptions" aria-label="Trạng thái" />
+            <span i18n>{{ i18n.t('Trạng thái') }}</span>
+            <nz-select formControlName="status" [nzOptions]="statusOptions" [attr.aria-label]="i18n.t('Trạng thái')" />
           </label>
         }
       </form>
 
       <div class="actions">
-        <a class="ghost-btn" routerLink="/san-pham" i18n>Hủy</a>
+        <a class="ghost-btn" routerLink="/san-pham" i18n>{{ i18n.t('Hủy') }}</a>
         @if (canManage()) {
-          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>Lưu</button>
+          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu') }}</button>
         }
       </div>
     }
   `,
 })
 export class ProductFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có khi mở /san-pham/:id. Không có khi tạo mới. */
   readonly id = input<string>();
 
@@ -141,11 +142,11 @@ export class ProductFormComponent implements OnInit {
   private readonly message = inject(NzMessageService);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  readonly newTitle = $localize`Thêm sản phẩm`;
-  readonly hsPlaceholder = $localize`Tìm mã HS`;
+  readonly newTitle = xnkT('Thêm sản phẩm');
+  readonly hsPlaceholder = xnkT('Tìm mã HS');
   readonly statusOptions = [
-    { label: $localize`Đang dùng`, value: 'ACTIVE' },
-    { label: $localize`Ngừng dùng`, value: 'INACTIVE' },
+    { label: xnkT('Đang dùng'), value: 'ACTIVE' },
+    { label: xnkT('Ngừng dùng'), value: 'INACTIVE' },
   ];
 
   /** Khóa idempotency giữ nguyên qua các lần lưu lại (api-conventions mục 5). */
@@ -154,7 +155,7 @@ export class ProductFormComponent implements OnInit {
   readonly canManage = computed(() => this.access.hasPermission('product:manage'));
   readonly isEdit = computed(() => this.id() !== undefined);
   readonly name = signal('');
-  readonly breadcrumb = computed(() => ['Danh mục', 'Sản phẩm', this.isEdit() ? this.name() || this.newTitle : this.newTitle]);
+  readonly breadcrumb = computed(() => [xnkT('Danh mục'), xnkT('Sản phẩm'), this.isEdit() ? this.name() || this.newTitle : this.newTitle]);
   readonly loadError = signal(false);
   readonly saving = signal(false);
   readonly hsOptions = signal<{ label: string; value: string }[]>([]);
@@ -236,7 +237,7 @@ export class ProductFormComponent implements OnInit {
       } else {
         await firstValueFrom(this.api.createProduct(body, this.idempotencyKey));
       }
-      this.message.success($localize`Đã lưu sản phẩm.`);
+      this.message.success(xnkT('Đã lưu sản phẩm.'));
       void this.router.navigateByUrl('/san-pham');
     } catch (err) {
       this.message.error(productSaveErrorMessage(err));

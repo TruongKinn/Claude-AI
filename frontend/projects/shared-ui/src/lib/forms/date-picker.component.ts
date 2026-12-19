@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, forwardRef, input, signal } from '@
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { NzDatePickerModule } from 'ng-zorro-antd/date-picker';
 
+import { xnkT } from '../i18n/xnk-i18n';
 /** Chuỗi ngày ISO (yyyy-MM-dd) → Date theo giờ địa phương, hoặc null nếu không hợp lệ. */
 export function isoToDate(value: string | null | undefined): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
@@ -53,7 +54,7 @@ export function dateToIso(value: Date | null | undefined): string {
   `,
 })
 export class XnkDatePickerComponent implements ControlValueAccessor {
-  readonly placeholder = input<string>('Chọn ngày');
+  readonly placeholder = input<string>(xnkT('Chọn ngày'));
   readonly format = input<string>('dd/MM/yyyy');
   readonly ariaLabel = input<string>('');
 

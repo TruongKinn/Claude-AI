@@ -1,7 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
+import { TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -70,37 +70,37 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Danh mục', 'Tỷ giá', 'Nhập tỷ giá']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Danh mục'), i18n.t('Tỷ giá'), i18n.t('Nhập tỷ giá')]" />
 
-    <h1 class="page-title" i18n>Nhập tỷ giá</h1>
-    <p class="sub" i18n>Tỷ giá nhập tay được đánh dấu là nhập tay và ghi nhận thời điểm nhập.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Nhập tỷ giá') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Tỷ giá nhập tay được đánh dấu là nhập tay và ghi nhận thời điểm nhập.') }}</p>
 
     <section class="card">
       <form [formGroup]="form" (ngSubmit)="save()" class="grid">
         <label>
-          <span i18n>Đồng tiền</span>
+          <span i18n>{{ i18n.t('Đồng tiền') }}</span>
           <select class="field" formControlName="currency" aria-required="true">
-            <option value="" i18n>Chọn đồng tiền</option>
+            <option value="" i18n>{{ i18n.t('Chọn đồng tiền') }}</option>
             @for (c of currencies(); track c) {
               <option [value]="c">{{ c }}</option>
             }
           </select>
         </label>
         <label>
-          <span i18n>Ngày áp dụng</span>
-          <xnk-date-picker formControlName="rateDate" ariaLabel="Ngày áp dụng tỷ giá" />
+          <span i18n>{{ i18n.t('Ngày áp dụng') }}</span>
+          <xnk-date-picker formControlName="rateDate" [ariaLabel]="i18n.t('Ngày áp dụng tỷ giá')" />
         </label>
         <label style="grid-column: 1 / -1">
-          <span i18n>Tỷ giá quy về VND (1 đơn vị ngoại tệ)</span>
+          <span i18n>{{ i18n.t('Tỷ giá quy về VND (1 đơn vị ngoại tệ)') }}</span>
           <input class="field" formControlName="rateToBase" inputmode="decimal" placeholder="25400.5000" aria-required="true" />
           @if (form.controls.rateToBase.touched && form.controls.rateToBase.invalid) {
-            <small class="error-text" role="alert" i18n>Nhập số dương, tối đa 8 chữ số thập phân.</small>
+            <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập số dương, tối đa 8 chữ số thập phân.') }}</small>
           }
         </label>
 
         @if (carryOver()) {
           <div class="notice" role="status" i18n>
-            Ngày này đang dùng tỷ giá mang sang vì nguồn lỗi. Ghi tỷ giá mới sẽ thay thế cách tính đó cho ngày này.
+            {{ i18n.t('Ngày này đang dùng tỷ giá mang sang vì nguồn lỗi. Ghi tỷ giá mới sẽ thay thế cách tính đó cho ngày này.') }}
           </div>
         }
 
@@ -109,14 +109,15 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
         }
 
         <div class="bar" style="grid-column: 1 / -1">
-          <a class="ghost-btn" routerLink="/ty-gia" i18n>Hủy</a>
-          <button type="submit" class="primary-btn" [disabled]="busy() || form.invalid" i18n>Lưu tỷ giá</button>
+          <a class="ghost-btn" routerLink="/ty-gia" i18n>{{ i18n.t('Hủy') }}</a>
+          <button type="submit" class="primary-btn" [disabled]="busy() || form.invalid" i18n>{{ i18n.t('Lưu tỷ giá') }}</button>
         </div>
       </form>
     </section>
   `,
 })
 export class RateFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(FINANCE_API);
   private readonly master = inject(MASTER_DATA_API);
   private readonly router = inject(Router);
@@ -167,7 +168,7 @@ export class RateFormComponent implements OnInit {
     this.api.setManualExchangeRate({ currency: raw.currency, rateDate: raw.rateDate, rateToBase: raw.rateToBase.trim() }).subscribe({
       next: () => {
         this.busy.set(false);
-        this.message.success($localize`Đã lưu tỷ giá.`);
+        this.message.success(xnkT('Đã lưu tỷ giá.'));
         void this.router.navigate(['/ty-gia']);
       },
       error: (err: unknown) => {

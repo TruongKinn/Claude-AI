@@ -20,4 +20,6 @@ export const NAV_ITEMS: readonly (NavItem & { permissions?: readonly PermissionC
   { label: 'Mã HS và biểu thuế', route: '/ma-hs', group: 'Danh mục', icon: 'hash', permissions: ['tax:read'] },
   { label: 'Tỷ giá', route: '/ty-gia', group: 'Danh mục', icon: 'rate', permissions: ['finance:view'] },
   { label: 'Người dùng', route: '/nguoi-dung', group: 'Quản trị', icon: 'user', permissions: ['user:read'] },
+  { label: 'Job định kỳ', route: '/job-dinh-ky', group: 'Quản trị', icon: 'clock', permissions: ['user:manage'] },
+  { label: 'Bảo mật đăng nhập', route: '/bao-mat', group: 'Quản trị', icon: 'user', permissions: ['user:manage'] },
 ];

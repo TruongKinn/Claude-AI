@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { FINANCE_API } from '../finance.api';
 import type { ReconciliationFileItem } from '../finance.models';
@@ -32,20 +32,20 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Quản lý', 'Công nợ', 'Đối soát']">
+    <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Công nợ'), i18n.t('Đối soát')]">
       <div xnkActions>
-        <a class="ghost-btn" routerLink="/cong-no" i18n>Quay lại công nợ</a>
+        <a class="ghost-btn" routerLink="/cong-no" i18n>{{ i18n.t('Quay lại công nợ') }}</a>
       </div>
     </xnk-topbar>
 
-    <h1 class="page-title" i18n>Đối soát thanh toán</h1>
-    <p class="sub" i18n>Tải sao kê ngân hàng (CSV hoặc XLSX). Hệ thống khớp từng dòng với công nợ và tạo thanh toán.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Đối soát thanh toán') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Tải sao kê ngân hàng (CSV hoặc XLSX). Hệ thống khớp từng dòng với công nợ và tạo thanh toán.') }}</p>
 
     <section class="card">
       <input
         type="file"
         accept=".csv,.xlsx"
-        aria-label="Chọn tệp đối soát"
+        [attr.aria-label]="i18n.t('Chọn tệp đối soát')"
         [disabled]="busy()"
         (change)="onFile($event)"
       />
@@ -58,10 +58,10 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Mã tệp</th>
-            <th scope="col" class="num" i18n>Số dòng</th>
-            <th scope="col" class="num" i18n>Đã khớp</th>
-            <th scope="col" i18n>Trạng thái</th>
+            <th scope="col" i18n>{{ i18n.t('Mã tệp') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Số dòng') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Đã khớp') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -73,7 +73,7 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
               <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + tone(f.status)">{{ statusText(f.status) }}</span></td>
             </tr>
           } @empty {
-            <tr><td colspan="4" class="state" i18n>Chưa có tệp đối soát nào.</td></tr>
+            <tr><td colspan="4" class="state" i18n>{{ i18n.t('Chưa có tệp đối soát nào.') }}</td></tr>
           }
         </tbody>
       </table>
@@ -81,6 +81,7 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
   `,
 })
 export class ReconciliationUploadComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(FINANCE_API);
 
   readonly files = signal<ReconciliationFileItem[]>([]);
@@ -111,7 +112,7 @@ export class ReconciliationUploadComponent implements OnInit {
     }
     const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
     if (!RECON_EXTENSIONS.includes(ext)) {
-      this.error.set($localize`Chỉ nhận tệp CSV hoặc XLSX.`);
+      this.error.set(xnkT('Chỉ nhận tệp CSV hoặc XLSX.'));
       return;
     }
     this.error.set(null);

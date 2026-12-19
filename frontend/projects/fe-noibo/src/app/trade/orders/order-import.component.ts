@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Subscription, interval, switchMap } from 'rxjs';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, XnkI18n } from 'shared-ui';
 import { TRADE_API } from '../trade.api';
 import type { OrderImportErrorPage, OrderImportJob } from '../models';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -138,14 +138,14 @@ const ERROR_PAGE_SIZE = 20;
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Đơn hàng', 'Nhập từ XLSX']">
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng'), i18n.t('Nhập từ XLSX')]">
       <div xnkActions>
-        <a class="ghost-btn" routerLink="/don-hang" i18n>Về danh sách</a>
+        <a class="ghost-btn" routerLink="/don-hang" i18n>{{ i18n.t('Về danh sách') }}</a>
       </div>
     </xnk-topbar>
 
-    <h1 class="page-title" i18n>Nhập đơn hàng từ XLSX</h1>
-    <p class="sub" i18n>Tệp tối đa 20 MB. Các dòng hợp lệ được nhập; dòng lỗi được bỏ qua và liệt kê bên dưới theo số dòng.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Nhập đơn hàng từ XLSX') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Tệp tối đa 20 MB. Các dòng hợp lệ được nhập; dòng lỗi được bỏ qua và liệt kê bên dưới theo số dòng.') }}</p>
 
     <section class="drop" aria-labelledby="import-file-label">
       <div>
@@ -153,14 +153,14 @@ const ERROR_PAGE_SIZE = 20;
           @if (file(); as f) {
             {{ f.name }}
           } @else {
-            <span i18n>Chưa chọn tệp</span>
+            <span i18n>{{ i18n.t('Chưa chọn tệp') }}</span>
           }
         </div>
         <div class="muted">
           @if (file()) {
             {{ fileSizeText() }}
           } @else {
-            <span i18n>Chọn tệp .xlsx theo mẫu của XNK.</span>
+            <span i18n>{{ i18n.t('Chọn tệp .xlsx theo mẫu của XNK.') }}</span>
           }
         </div>
         @if (fileProblem(); as problem) {
@@ -172,14 +172,14 @@ const ERROR_PAGE_SIZE = 20;
       </div>
       <div class="actions">
         <label class="file-btn">
-          <span i18n>Chọn tệp</span>
-          <input type="file" accept=".xlsx" (change)="onFile($event)" aria-label="Chọn tệp XLSX" i18n-aria-label />
+          <span i18n>{{ i18n.t('Chọn tệp') }}</span>
+          <input type="file" accept=".xlsx" (change)="onFile($event)" [attr.aria-label]="i18n.t('Chọn tệp XLSX')" i18n-aria-label />
         </label>
         <button type="button" class="upload-btn" [disabled]="!canUpload()" (click)="upload()">
           @if (uploading()) {
-            <span i18n>Đang tải lên…</span>
+            <span i18n>{{ i18n.t('Đang tải lên…') }}</span>
           } @else {
-            <span i18n>Tải lên và nhập</span>
+            <span i18n>{{ i18n.t('Tải lên và nhập') }}</span>
           }
         </button>
       </div>
@@ -188,14 +188,14 @@ const ERROR_PAGE_SIZE = 20;
     @if (job(); as j) {
       <section class="card" aria-live="polite" aria-labelledby="job-title">
         <div class="card__head">
-          <h2 class="card__title" id="job-title" i18n>Lần nhập hiện tại</h2>
+          <h2 class="card__title" id="job-title" i18n>{{ i18n.t('Lần nhập hiện tại') }}</h2>
           <span class="xnk-status" [ngClass]="'xnk-status--' + tone(j)">{{ statusText(j) }}</span>
         </div>
         <div
           class="bar"
           role="progressbar"
-          aria-label="Tiến độ nhập"
-          i18n-aria-label
+          [attr.aria-label]="i18n.t('Tiến độ nhập')"
+         i18n-aria-label
           [attr.aria-valuenow]="progress(j)"
           aria-valuemin="0"
           aria-valuemax="100"
@@ -204,7 +204,7 @@ const ERROR_PAGE_SIZE = 20;
         </div>
         <p class="summary xnk-num">{{ summary(j) }}</p>
         @if (j.status === 'FAILED') {
-          <p class="error" role="alert" i18n>Job nhập thất bại. Xem các dòng lỗi bên dưới hoặc thử nhập lại.</p>
+          <p class="error" role="alert" i18n>{{ i18n.t('Job nhập thất bại. Xem các dòng lỗi bên dưới hoặc thử nhập lại.') }}</p>
         }
       </section>
     }
@@ -212,16 +212,16 @@ const ERROR_PAGE_SIZE = 20;
     @if (job() && errorPage(); as page) {
       <section class="card" aria-labelledby="errors-title">
         <div class="card__head">
-          <h2 class="card__title" id="errors-title" i18n>Dòng lỗi</h2>
-          <span class="muted xnk-num">{{ page.totalItems | number }} dòng</span>
+          <h2 class="card__title" id="errors-title" i18n>{{ i18n.t('Dòng lỗi') }}</h2>
+          <span class="muted xnk-num">{{ page.totalItems | number }} {{ i18n.t('dòng') }}</span>
         </div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
-                <th scope="col" class="num" i18n>Dòng</th>
-                <th scope="col" i18n>Trường</th>
-                <th scope="col" i18n>Lý do</th>
+                <th scope="col" class="num" i18n>{{ i18n.t('Dòng') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Trường') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Lý do') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -232,13 +232,13 @@ const ERROR_PAGE_SIZE = 20;
                   <td style="white-space: normal">{{ row.message }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="3" class="muted" i18n>Không có dòng lỗi.</td></tr>
+                <tr><td colspan="3" class="muted" i18n>{{ i18n.t('Không có dòng lỗi.') }}</td></tr>
               }
             </tbody>
           </table>
         </div>
         <div class="pager">
-          <button type="button" [disabled]="errorPageNo() === 0 || errorsLoading()" (click)="errorPageNo.set(errorPageNo() - 1); loadErrors()" i18n>Trước</button>
+          <button type="button" [disabled]="errorPageNo() === 0 || errorsLoading()" (click)="errorPageNo.set(errorPageNo() - 1); loadErrors()" i18n>{{ i18n.t('Trước') }}</button>
           <button type="button" [disabled]="!hasNextErrorPage(page) || errorsLoading()" (click)="errorPageNo.set(errorPageNo() + 1); loadErrors()" i18n>Sau</button>
         </div>
       </section>
@@ -246,17 +246,17 @@ const ERROR_PAGE_SIZE = 20;
 
     <section class="card" aria-labelledby="history-title">
       <div class="card__head">
-        <h2 class="card__title" id="history-title" i18n>Các lần nhập gần đây</h2>
+        <h2 class="card__title" id="history-title" i18n>{{ i18n.t('Các lần nhập gần đây') }}</h2>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th scope="col" i18n>Trạng thái</th>
-              <th scope="col" class="num" i18n>Tổng dòng</th>
-              <th scope="col" class="num" i18n>Hợp lệ</th>
-              <th scope="col" class="num" i18n>Lỗi</th>
-              <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+              <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
+              <th scope="col" class="num" i18n>{{ i18n.t('Tổng dòng') }}</th>
+              <th scope="col" class="num" i18n>{{ i18n.t('Hợp lệ') }}</th>
+              <th scope="col" class="num" i18n>{{ i18n.t('Lỗi') }}</th>
+              <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -266,10 +266,10 @@ const ERROR_PAGE_SIZE = 20;
                 <td class="num xnk-num">{{ h.totalRows ?? 0 | number }}</td>
                 <td class="num xnk-num">{{ h.okRows ?? 0 | number }}</td>
                 <td class="num xnk-num">{{ h.errorRows ?? 0 | number }}</td>
-                <td><button type="button" class="link-btn" (click)="select(h)" i18n>Xem lỗi</button></td>
+                <td><button type="button" class="link-btn" (click)="select(h)" i18n>{{ i18n.t('Xem lỗi') }}</button></td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="muted" i18n>Chưa có lần nhập nào.</td></tr>
+              <tr><td colspan="5" class="muted" i18n>{{ i18n.t('Chưa có lần nhập nào.') }}</td></tr>
             }
           </tbody>
         </table>
@@ -278,6 +278,7 @@ const ERROR_PAGE_SIZE = 20;
   `,
 })
 export class OrderImportComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(TRADE_API);
   private readonly destroyRef = inject(DestroyRef);
 

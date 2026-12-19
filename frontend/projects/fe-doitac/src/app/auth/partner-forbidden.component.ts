@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { XnkI18n } from 'shared-ui';
 /** Đích của cổng đối tác khi tài khoản không phải đối tác hoặc không đủ quyền cho màn hình. */
 @Component({
   selector: 'xnk-partner-forbidden',
@@ -27,10 +28,11 @@ import { RouterLink } from '@angular/router';
   `,
   template: `
     <section class="box">
-      <h1>Bạn không có quyền truy cập</h1>
-      <p>Trang này không dành cho tài khoản của bạn. Nếu cho rằng đây là nhầm lẫn, hãy liên hệ đầu mối tại Việt Nam.</p>
-      <a routerLink="/">Về trang tổng quan</a>
+      <h1>{{ i18n.t('Bạn không có quyền truy cập') }}</h1>
+      <p>{{ i18n.t('Trang này không dành cho tài khoản của bạn. Nếu cho rằng đây là nhầm lẫn, hãy liên hệ đầu mối tại Việt Nam.') }}</p>
+      <a routerLink="/">{{ i18n.t('Về trang tổng quan') }}</a>
     </section>
   `,
 })
-export class PartnerForbiddenComponent {}
+export class PartnerForbiddenComponent {
+  protected readonly i18n = inject(XnkI18n);}

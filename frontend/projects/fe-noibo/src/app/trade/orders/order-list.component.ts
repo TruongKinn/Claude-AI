@@ -2,7 +2,7 @@ import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -34,36 +34,36 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
   imports: [XnkIconButtonComponent, XnkPageSizeComponent, NgClass, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Đơn hàng']">
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng')]">
       <div xnkActions>
-        <a *xnkHasPermission="'order:import'" class="ghost-btn" routerLink="/don-hang/nhap" i18n>Nhập từ XLSX</a>
-        <a *xnkHasPermission="'order:create'" class="primary-btn" routerLink="/don-hang/moi" i18n>Tạo đơn hàng</a>
+        <a *xnkHasPermission="'order:import'" class="ghost-btn" routerLink="/don-hang/nhap" i18n>{{ i18n.t('Nhập từ XLSX') }}</a>
+        <a *xnkHasPermission="'order:create'" class="primary-btn" routerLink="/don-hang/moi" i18n>{{ i18n.t('Tạo đơn hàng') }}</a>
       </div>
     </xnk-topbar>
 
-    <h1 class="page-title" i18n>Đơn hàng</h1>
-    <p class="sub" i18n>Đơn nhập và xuất gắn với hợp đồng đã duyệt. Đơn chờ duyệt nằm trong hộp duyệt ở Tổng quan.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Đơn hàng') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Đơn nhập và xuất gắn với hợp đồng đã duyệt. Đơn chờ duyệt nằm trong hộp duyệt ở Tổng quan.') }}</p>
 
     <div class="toolbar">
       <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>Không tải được danh sách đơn hàng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được danh sách đơn hàng. Thử lại sau.') }}</p>
     }
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Số đơn</th>
-            <th scope="col" i18n>Hợp đồng</th>
-            <th scope="col" i18n>Đối tác</th>
-            <th scope="col" i18n>Hướng</th>
-            <th scope="col" i18n>Ngày đơn</th>
-            <th scope="col" class="num" i18n>Tổng tiền</th>
-            <th scope="col" i18n>Trạng thái</th>
-            <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+            <th scope="col" i18n>{{ i18n.t('Số đơn') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Hợp đồng') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Đối tác') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Hướng') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Ngày đơn') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Tổng tiền') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
+            <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -78,11 +78,11 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
               <td>
                 <span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{ statusText(o.status) }}</span>
               </td>
-              <td class="actions"><a xnkIconBtn="eye" label="Xem đơn hàng" [routerLink]="['/don-hang', o.id]"></a>@if (o.status === 'DRAFT') {<ng-container *xnkHasPermission="'order:update'"><a xnkIconBtn="edit" label="Sửa đơn hàng" [routerLink]="['/don-hang', o.id, 'sua']"></a></ng-container>}</td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem đơn hàng')" [routerLink]="['/don-hang', o.id]"></a>@if (o.status === 'DRAFT') {<ng-container *xnkHasPermission="'order:update'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa đơn hàng')" [routerLink]="['/don-hang', o.id, 'sua']"></a></ng-container>}</td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="8" class="state" i18n>Không có đơn hàng phù hợp.</td></tr>
+              <tr><td colspan="8" class="state" i18n>{{ i18n.t('Không có đơn hàng phù hợp.') }}</td></tr>
             }
           }
         </tbody>
@@ -91,12 +91,13 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>Trước</button>
+      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })
 export class OrderListComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(TRADE_API);
   private readonly master = inject(MASTER_DATA_API);
   private readonly destroyRef = inject(DestroyRef);
@@ -106,17 +107,17 @@ export class OrderListComponent implements OnInit {
   readonly filters: FilterDef[] = [
     {
       key: 'status',
-      label: $localize`Trạng thái`,
+      label: xnkT('Trạng thái'),
       type: 'select',
       options: ORDER_STATUSES.map((s) => ({ label: orderStatusLabel(s), value: s })),
     },
     {
       key: 'direction',
-      label: $localize`Hướng`,
+      label: xnkT('Hướng'),
       type: 'select',
       options: [
-        { label: $localize`Nhập`, value: 'IMPORT' },
-        { label: $localize`Xuất`, value: 'EXPORT' },
+        { label: xnkT('Nhập'), value: 'IMPORT' },
+        { label: xnkT('Xuất'), value: 'EXPORT' },
       ],
     },
   ];

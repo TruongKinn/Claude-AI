@@ -1,37 +1,38 @@
 import { tradeErrorMessage } from '../trade/trade-labels';
 import type { DocumentStatus, DocumentType, MovementType, ScanStatus, ShipmentMode, ShipmentStatus } from './logistics.models';
 
+import { xnkT } from 'shared-ui';
 export type LogisticsTone = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
 export function documentTypeLabel(type: DocumentType): string {
   switch (type) {
     case 'COMMERCIAL_INVOICE':
-      return $localize`Hóa đơn thương mại`;
+      return xnkT('Hóa đơn thương mại');
     case 'PACKING_LIST':
-      return $localize`Phiếu đóng gói`;
+      return xnkT('Phiếu đóng gói');
     case 'BILL_OF_LADING':
-      return $localize`Vận đơn đường biển`;
+      return xnkT('Vận đơn đường biển');
     case 'AIR_WAYBILL':
-      return $localize`Vận đơn đường hàng không`;
+      return xnkT('Vận đơn đường hàng không');
     case 'CERTIFICATE_OF_ORIGIN':
-      return $localize`C/O xuất xứ`;
+      return xnkT('C/O xuất xứ');
     case 'CUSTOMS_DECLARATION':
-      return $localize`Tờ khai hải quan`;
+      return xnkT('Tờ khai hải quan');
   }
 }
 
 export function documentStatusLabel(status: DocumentStatus): string {
   switch (status) {
     case 'DRAFT':
-      return $localize`Nháp`;
+      return xnkT('Nháp');
     case 'SUBMITTED':
-      return $localize`Chờ duyệt`;
+      return xnkT('Chờ duyệt');
     case 'APPROVED':
-      return $localize`Đã duyệt`;
+      return xnkT('Đã duyệt');
     case 'REJECTED':
-      return $localize`Bị từ chối`;
+      return xnkT('Bị từ chối');
     case 'SUPERSEDED':
-      return $localize`Đã thay thế`;
+      return xnkT('Đã thay thế');
   }
 }
 
@@ -51,11 +52,11 @@ export function documentStatusTone(status: DocumentStatus): LogisticsTone {
 export function scanStatusLabel(status: ScanStatus): string {
   switch (status) {
     case 'PENDING':
-      return $localize`Đang quét`;
+      return xnkT('Đang quét');
     case 'CLEAN':
-      return $localize`Đã quét, sạch`;
+      return xnkT('Đã quét, sạch');
     case 'INFECTED':
-      return $localize`Nhiễm mã độc`;
+      return xnkT('Nhiễm mã độc');
   }
 }
 
@@ -73,21 +74,21 @@ export function scanStatusTone(status: ScanStatus): LogisticsTone {
 export function shipmentStatusLabel(status: ShipmentStatus): string {
   switch (status) {
     case 'PLANNED':
-      return $localize`Đã lên kế hoạch`;
+      return xnkT('Đã lên kế hoạch');
     case 'BOOKED':
-      return $localize`Đã đặt chỗ`;
+      return xnkT('Đã đặt chỗ');
     case 'IN_TRANSIT':
-      return $localize`Đang vận chuyển`;
+      return xnkT('Đang vận chuyển');
     case 'ARRIVED':
-      return $localize`Đã đến cảng`;
+      return xnkT('Đã đến cảng');
     case 'CUSTOMS_CLEARANCE':
-      return $localize`Đang thông quan`;
+      return xnkT('Đang thông quan');
     case 'DELIVERED':
-      return $localize`Đã giao`;
+      return xnkT('Đã giao');
     case 'CLOSED':
-      return $localize`Đã đóng`;
+      return xnkT('Đã đóng');
     case 'CANCELLED':
-      return $localize`Đã hủy`;
+      return xnkT('Đã hủy');
   }
 }
 
@@ -108,17 +109,17 @@ export function shipmentStatusTone(status: ShipmentStatus): LogisticsTone {
 }
 
 export function shipmentModeLabel(mode: ShipmentMode): string {
-  return mode === 'SEA' ? $localize`Đường biển` : $localize`Đường hàng không`;
+  return mode === 'SEA' ? xnkT('Đường biển') : xnkT('Đường hàng không');
 }
 
 export function movementTypeLabel(type: MovementType): string {
   switch (type) {
     case 'IN':
-      return $localize`Nhập kho`;
+      return xnkT('Nhập kho');
     case 'OUT':
-      return $localize`Xuất kho`;
+      return xnkT('Xuất kho');
     case 'ADJUST':
-      return $localize`Điều chỉnh`;
+      return xnkT('Điều chỉnh');
   }
 }
 
@@ -129,23 +130,23 @@ export function logisticsErrorMessage(err: unknown): string {
   const code = (err as { code?: string } | null)?.code;
   switch (code) {
     case 'SELF_APPROVAL_FORBIDDEN':
-      return $localize`Người lập hoặc người nộp không được tự duyệt chứng từ.`;
+      return xnkT('Người lập hoặc người nộp không được tự duyệt chứng từ.');
     case 'DOCUMENT_FILE_NOT_CLEAN':
-      return $localize`Còn tệp chưa quét xong hoặc nhiễm mã độc. Chỉ nộp được khi mọi tệp đã sạch.`;
+      return xnkT('Còn tệp chưa quét xong hoặc nhiễm mã độc. Chỉ nộp được khi mọi tệp đã sạch.');
     case 'FILE_TYPE_NOT_ALLOWED':
-      return $localize`Loại tệp không được phép. Chỉ nhận PDF, XLSX và ảnh.`;
+      return xnkT('Loại tệp không được phép. Chỉ nhận PDF, XLSX và ảnh.');
     case 'FILE_TOO_LARGE':
-      return $localize`Tệp vượt quá 20 MB.`;
+      return xnkT('Tệp vượt quá 20 MB.');
     case 'INSUFFICIENT_STOCK':
-      return $localize`Tồn kho không đủ để xuất số lượng này.`;
+      return xnkT('Tồn kho không đủ để xuất số lượng này.');
     case 'SHIPMENT_NOT_ARRIVED':
-      return $localize`Chỉ nhập kho cho lô hàng đã đến cảng trở đi.`;
+      return xnkT('Chỉ nhập kho cho lô hàng đã đến cảng trở đi.');
     case 'WAREHOUSE_BRANCH_MISMATCH':
-      return $localize`Kho phải cùng chi nhánh với lô hàng.`;
+      return xnkT('Kho phải cùng chi nhánh với lô hàng.');
     case 'INVALID_SHIPMENT_TRANSITION':
-      return $localize`Không chuyển được trạng thái lô hàng theo thứ tự này.`;
+      return xnkT('Không chuyển được trạng thái lô hàng theo thứ tự này.');
     case 'DUPLICATE_CONTAINER_NO':
-      return $localize`Số container bị trùng trong lô hàng.`;
+      return xnkT('Số container bị trùng trong lô hàng.');
     default:
       return tradeErrorMessage(err);
   }

@@ -4,7 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { firstValueFrom } from 'rxjs';
-import { XnkDatePickerComponent } from 'shared-ui';
+import { XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { FINANCE_API } from '../finance.api';
@@ -62,19 +62,19 @@ const TAX_TYPES: readonly TaxType[] = ['IMPORT_DUTY', 'VAT'];
   template: `
     <form [formGroup]="form" (ngSubmit)="save()" class="grid" novalidate>
       <label class="wide">
-        <span i18n>Mã HS</span>
+        <span i18n>{{ i18n.t('Mã HS') }}</span>
         <nz-select
           formControlName="hsCode"
-          nzShowSearch
-          nzServerSearch
+         nzShowSearch
+         nzServerSearch
           [nzOptions]="hsOptions()"
           (nzOnSearch)="searchHs($event)"
-          nzPlaceHolder="Tìm mã HS"
-          aria-label="Mã HS"
+          [nzPlaceHolder]="i18n.t('Tìm mã HS')"
+          [attr.aria-label]="i18n.t('Mã HS')"
         />
       </label>
       <label>
-        <span i18n>Loại thuế</span>
+        <span i18n>{{ i18n.t('Loại thuế') }}</span>
         <select class="field" formControlName="taxType">
           @for (t of taxTypes; track t) {
             <option [value]="t">{{ taxText(t) }}</option>
@@ -82,28 +82,29 @@ const TAX_TYPES: readonly TaxType[] = ['IMPORT_DUTY', 'VAT'];
         </select>
       </label>
       <label>
-        <span i18n>Thuế suất (0,1 là 10 %)</span>
+        <span i18n>{{ i18n.t('Thuế suất (0,1 là 10 %)') }}</span>
         <input class="field" formControlName="rate" inputmode="decimal" placeholder="0.1" aria-required="true" />
       </label>
       <label>
-        <span i18n>Hiệu lực từ</span>
-        <xnk-date-picker formControlName="effectiveFrom" ariaLabel="Hiệu lực từ" />
+        <span i18n>{{ i18n.t('Hiệu lực từ') }}</span>
+        <xnk-date-picker formControlName="effectiveFrom" [ariaLabel]="i18n.t('Hiệu lực từ')" />
       </label>
       <label>
-        <span i18n>Hiệu lực đến (để trống là không thời hạn)</span>
-        <xnk-date-picker formControlName="effectiveTo" ariaLabel="Hiệu lực đến" />
+        <span i18n>{{ i18n.t('Hiệu lực đến (để trống là không thời hạn)') }}</span>
+        <xnk-date-picker formControlName="effectiveTo" [ariaLabel]="i18n.t('Hiệu lực đến')" />
       </label>
       @if (formError(); as message) {
         <p class="error-text wide" role="alert">{{ message }}</p>
       }
       <div class="wide bar">
-        <a class="ghost-btn" routerLink="/ma-hs" i18n>Hủy</a>
-        <button type="submit" class="primary-btn" [disabled]="busy() || form.invalid" i18n>Lưu biểu thuế</button>
+        <a class="ghost-btn" routerLink="/ma-hs" i18n>{{ i18n.t('Hủy') }}</a>
+        <button type="submit" class="primary-btn" [disabled]="busy() || form.invalid" i18n>{{ i18n.t('Lưu biểu thuế') }}</button>
       </div>
     </form>
   `,
 })
 export class TaxRateFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(FINANCE_API);
   private readonly master = inject(MASTER_DATA_API);
   private readonly router = inject(Router);
@@ -154,7 +155,7 @@ export class TaxRateFormComponent implements OnInit {
       return;
     }
     if (raw.effectiveTo !== '' && raw.effectiveTo < raw.effectiveFrom) {
-      this.formError.set($localize`Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.`);
+      this.formError.set(xnkT('Ngày kết thúc phải sau hoặc bằng ngày bắt đầu.'));
       return;
     }
     const candidate = { effectiveFrom: raw.effectiveFrom, effectiveTo: raw.effectiveTo === '' ? null : raw.effectiveTo };
@@ -193,7 +194,7 @@ export class TaxRateFormComponent implements OnInit {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.message.success($localize`Đã thêm biểu thuế.`);
+          this.message.success(xnkT('Đã thêm biểu thuế.'));
           void this.router.navigateByUrl('/ma-hs');
         },
         error: (err: unknown) => {

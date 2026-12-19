@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { AuthService } from 'shared-ui';
+import { AuthService, XnkI18n } from 'shared-ui';
 
 /**
  * Nhận callback OIDC của realm xnk-partner: đổi code lấy token rồi quay lại đường dẫn đã lưu.
@@ -40,17 +40,18 @@ import { AuthService } from 'shared-ui';
   template: `
     <section class="box" aria-live="polite">
       @if (failed()) {
-        <h1>Đăng nhập không thành công</h1>
-        <p>Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.</p>
-        <button type="button" (click)="retry()">Đăng nhập lại</button>
+        <h1>{{ i18n.t('Đăng nhập không thành công') }}</h1>
+        <p>{{ i18n.t('Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.') }}</p>
+        <button type="button" (click)="retry()">{{ i18n.t('Đăng nhập lại') }}</button>
       } @else {
-        <h1>Đang hoàn tất đăng nhập</h1>
-        <p>Vui lòng chờ trong giây lát.</p>
+        <h1>{{ i18n.t('Đang hoàn tất đăng nhập') }}</h1>
+        <p>{{ i18n.t('Vui lòng chờ trong giây lát.') }}</p>
       }
     </section>
   `,
 })
 export class PartnerLoginCallbackComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 

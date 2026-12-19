@@ -1,7 +1,7 @@
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { AccessContextStore } from 'shared-ui';
+import { AccessContextStore, XnkI18n } from 'shared-ui';
 import { PLATFORM_API, type DashboardSummary } from '../platform/platform.api';
 import { dashboardWidgetsFor, widgetValue, type DashboardWidget } from './role-widgets.logic';
 
@@ -73,16 +73,16 @@ import { dashboardWidgetsFor, widgetValue, type DashboardWidget } from './role-w
   template: `
     @if (widgets().length) {
       <div class="head">
-        <h2 class="title" i18n>Theo dõi hôm nay</h2>
+        <h2 class="title" i18n>{{ i18n.t('Theo dõi hôm nay') }}</h2>
         <span class="role">{{ roleText() }}</span>
       </div>
       @if (error()) {
-        <p class="note" role="alert" i18n>Không tải được số liệu bảng điều khiển.</p>
+        <p class="note" role="alert" i18n>{{ i18n.t('Không tải được số liệu bảng điều khiển.') }}</p>
       }
       <div class="grid">
         @for (w of widgets(); track w.id) {
           <a class="card" [class.card--attention]="attention(w)" [routerLink]="w.route">
-            <div class="card__label">{{ w.title }}</div>
+            <div class="card__label">{{ i18n.t(w.title) }}</div>
             <div class="card__value xnk-num">{{ valueText(w) }}</div>
           </a>
         }
@@ -91,6 +91,7 @@ import { dashboardWidgetsFor, widgetValue, type DashboardWidget } from './role-w
   `,
 })
 export class RoleDashboardComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(PLATFORM_API);
   private readonly access = inject(AccessContextStore);
   private readonly destroyRef = inject(DestroyRef);

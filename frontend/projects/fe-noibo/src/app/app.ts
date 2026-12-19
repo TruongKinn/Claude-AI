@@ -1,5 +1,6 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
-import { AccessContextStore, AppShellComponent, AuthService, BranchSwitcherComponent, UiLocale } from 'shared-ui';
+import { Component, computed, effect, inject } from '@angular/core';
+import { NzI18nService, en_US, vi_VN } from 'ng-zorro-antd/i18n';
+import { AccessContextStore, AppShellComponent, AuthService, BranchSwitcherComponent, XnkI18n } from 'shared-ui';
 import { NAV_ITEMS } from './nav';
 import { WorkingBranchStore } from './branch/working-branch.store';
 import { NotificationBellComponent } from './notifications/notification-bell.component';
@@ -18,14 +19,18 @@ export class App {
   readonly working = inject(WorkingBranchStore);
   private readonly notifications = inject(NotificationService);
 
-  readonly locale = signal<UiLocale>('vi');
+  private readonly nzI18n = inject(NzI18nService);
+  readonly i18n = inject(XnkI18n);
   readonly navItems = NAV_ITEMS;
   readonly branches = computed(() => this.working.allowed().map((b) => ({ code: b.code, label: b.name })));
   readonly branchOptions = computed(() =>
-    this.working.allowed().flatMap((b) => (b.id ? [{ id: b.id, name: b.name }] : [])),
+    this.working.allowed().flatMap((b) => (b.id ? [{ id: b.id, name: b.name, code: b.code }] : [])),
   );
 
   constructor() {
+    // Lịch, phân trang, nút xác nhận của ng-zorro đổi theo ngôn ngữ đã chọn trên thanh bên.
+    effect(() => this.nzI18n.setLocale(this.i18n.locale() === 'en' ? en_US : vi_VN));
+
     // Sau đăng nhập: nạp quyền (/me) rồi chi nhánh trong phạm vi. Trang callback chưa có phiên nên không gọi.
     effect(() => {
       if (this.auth.isAuthenticated() && this.access.status() === 'idle') {

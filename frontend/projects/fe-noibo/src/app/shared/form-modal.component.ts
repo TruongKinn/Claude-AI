@@ -20,7 +20,7 @@ type Loader = () => Promise<Type<unknown>>;
     }
     @if (form(); as formCmp) {
       <nz-modal
-        nzVisible
+       nzVisible
         [nzClassName]="modalClass"
         [nzTitle]="title"
         [nzFooter]="null"

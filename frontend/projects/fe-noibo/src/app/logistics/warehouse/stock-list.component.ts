@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { HasPermissionDirective, TopbarComponent, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { formatDate } from '../../trade/trade-labels';
@@ -44,19 +44,19 @@ interface ProductInfo {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Tồn kho']">
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Tồn kho')]">
       <div xnkActions>
-        <a *xnkHasPermission="'stock:move'" class="primary-btn" routerLink="/ton-kho/nhap-xuat" i18n>Nhập, xuất kho</a>
+        <a *xnkHasPermission="'stock:move'" class="primary-btn" routerLink="/ton-kho/nhap-xuat" i18n>{{ i18n.t('Nhập, xuất kho') }}</a>
       </div>
     </xnk-topbar>
 
-    <h1 class="page-title" i18n>Tồn kho</h1>
-    <p class="sub" i18n>Tồn theo kho của chi nhánh bạn quản lý. Số lượng là số có tối đa 4 chữ số thập phân.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Tồn kho') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Tồn theo kho của chi nhánh bạn quản lý. Số lượng là số có tối đa 4 chữ số thập phân.') }}</p>
 
     <label style="display: block; font-size: var(--xnk-text-sm); color: var(--xnk-text-muted)">
       <span i18n>Kho</span><br />
-      <select class="field" [ngModel]="warehouseId()" (ngModelChange)="selectWarehouse($event)" aria-label="Chọn kho">
-        <option value="" i18n>Tất cả kho</option>
+      <select class="field" [ngModel]="warehouseId()" (ngModelChange)="selectWarehouse($event)" [attr.aria-label]="i18n.t('Chọn kho')">
+        <option value="" i18n>{{ i18n.t('Tất cả kho') }}</option>
         @for (w of warehouses(); track w.id) {
           <option [value]="w.id">{{ w.name }} ({{ w.code }})</option>
         }
@@ -64,7 +64,7 @@ interface ProductInfo {
     </label>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>Không tải được tồn kho. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được tồn kho. Thử lại sau.') }}</p>
     }
 
     <div class="table-wrap">
@@ -72,10 +72,10 @@ interface ProductInfo {
         <thead>
           <tr>
             <th scope="col" i18n>Kho</th>
-            <th scope="col" i18n>Mã sản phẩm</th>
-            <th scope="col" i18n>Sản phẩm</th>
-            <th scope="col" i18n>Đơn vị</th>
-            <th scope="col" class="num" i18n>Tồn</th>
+            <th scope="col" i18n>{{ i18n.t('Mã sản phẩm') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Sản phẩm') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Đơn vị') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Tồn') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -89,24 +89,24 @@ interface ProductInfo {
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="5" class="state" i18n>Chưa có tồn kho.</td></tr>
+              <tr><td colspan="5" class="state" i18n>{{ i18n.t('Chưa có tồn kho.') }}</td></tr>
             }
           }
         </tbody>
       </table>
     </div>
 
-    <h2 class="section-title" i18n>Lượt ghi gần nhất</h2>
+    <h2 class="section-title" i18n>{{ i18n.t('Lượt ghi gần nhất') }}</h2>
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Thời điểm</th>
+            <th scope="col" i18n>{{ i18n.t('Thời điểm') }}</th>
             <th scope="col" i18n>Kho</th>
-            <th scope="col" i18n>Sản phẩm</th>
-            <th scope="col" i18n>Loại</th>
-            <th scope="col" class="num" i18n>Số lượng</th>
-            <th scope="col" i18n>Tham chiếu</th>
+            <th scope="col" i18n>{{ i18n.t('Sản phẩm') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Loại') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Số lượng') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Tham chiếu') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -120,7 +120,7 @@ interface ProductInfo {
               <td class="mono">{{ m.reference || '—' }}</td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="state" i18n>Chưa có lượt ghi nào.</td></tr>
+            <tr><td colspan="6" class="state" i18n>{{ i18n.t('Chưa có lượt ghi nào.') }}</td></tr>
           }
         </tbody>
       </table>
@@ -128,6 +128,7 @@ interface ProductInfo {
   `,
 })
 export class StockListComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(LOGISTICS_API);
   private readonly master = inject(MASTER_DATA_API);
 

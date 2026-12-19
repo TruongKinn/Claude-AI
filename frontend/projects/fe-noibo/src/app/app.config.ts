@@ -15,6 +15,7 @@ import { buildNoiboAuthConfig } from './auth/noibo-auth.config';
 import { provideMasterData, resolveMasterDataSource } from './master-data/provide-master-data';
 import { provideTrade } from './trade/provide-trade';
 import { providePlatform } from './platform/provide-platform';
+import { provideJobs } from './admin/jobs/provide-jobs';
 import { routes } from './app.routes';
 
 export const appConfig: ApplicationConfig = {
@@ -39,5 +40,6 @@ export const appConfig: ApplicationConfig = {
     provideMasterData(resolveMasterDataSource(document)),
     provideTrade(resolveMasterDataSource(document)),
     providePlatform(resolveMasterDataSource(document)),
+    provideJobs(resolveMasterDataSource(document)),
   ],
 };

@@ -2,7 +2,7 @@ import { Component, DestroyRef, ElementRef, HostListener, Injector, afterNextRen
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { debounceTime, of, Subject, switchMap, catchError, map } from 'rxjs';
-import { AccessContextStore } from 'shared-ui';
+import { AccessContextStore, XnkI18n } from 'shared-ui';
 import { WorkingBranchStore } from '../branch/working-branch.store';
 import { PLATFORM_API, type SearchHit, type SearchType } from '../platform/platform.api';
 import { SearchResultsComponent } from './search-results.component';
@@ -89,22 +89,22 @@ const PREVIEW_LIMIT = 8;
   `,
   template: `
     @if (open()) {
-      <section class="panel" role="dialog" aria-label="Tìm kiếm toàn hệ thống" i18n-aria-label>
+      <section class="panel" role="dialog" [attr.aria-label]="i18n.t('Tìm kiếm toàn hệ thống')" i18n-aria-label>
         <form class="search-form" role="search" (submit)="submit($event)">
           <input
-            #field
+           #field
             class="field"
             type="search"
             name="q"
             autocomplete="off"
-            aria-label="Từ khóa tìm kiếm"
-            i18n-aria-label
-            placeholder="Mã đơn, số chứng từ, tên đối tác…"
-            i18n-placeholder
+            [attr.aria-label]="i18n.t('Từ khóa tìm kiếm')"
+           i18n-aria-label
+            [placeholder]="i18n.t('Mã đơn, số chứng từ, tên đối tác…')"
+           i18n-placeholder
             [value]="term()"
             (input)="onInput($event)"
           />
-          <div class="types" role="group" aria-label="Loại kết quả" i18n-aria-label>
+          <div class="types" role="group" [attr.aria-label]="i18n.t('Loại kết quả')" i18n-aria-label>
             @for (type of types; track type) {
               <button
                 type="button"
@@ -114,7 +114,7 @@ const PREVIEW_LIMIT = 8;
               >{{ typeLabel(type) }}</button>
             }
           </div>
-          <p class="hint" i18n>Enter để xem tất cả kết quả. Esc để đóng.</p>
+          <p class="hint" i18n>{{ i18n.t('Enter để xem tất cả kết quả. Esc để đóng.') }}</p>
         </form>
         <div class="results">
           <xnk-search-results
@@ -131,6 +131,7 @@ const PREVIEW_LIMIT = 8;
   `,
 })
 export class GlobalSearchComponent {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(PLATFORM_API);
   private readonly access = inject(AccessContextStore);
   private readonly working = inject(WorkingBranchStore);
@@ -196,7 +197,7 @@ export class GlobalSearchComponent {
 
   /** Nút tìm kiếm của shell chưa có output: gắn trình nghe để mở overlay. Không có nút thì chỉ còn Ctrl+K. */
   private bindShellSearchButton(): void {
-    const btn = document.querySelector<HTMLButtonElement>('.xnk-shell__tools button[aria-label="Tìm kiếm"]');
+    const btn = document.querySelector<HTMLButtonElement>('.xnk-shell__tools button[data-xnk-action="search"]');
     if (!btn) return;
     const onClick = (event: Event) => this.toggle(event);
     btn.addEventListener('click', onClick);

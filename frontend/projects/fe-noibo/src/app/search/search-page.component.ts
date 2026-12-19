@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkI18n } from 'shared-ui';
 import { WorkingBranchStore } from '../branch/working-branch.store';
 import { PLATFORM_API, type SearchHit, type SearchType } from '../platform/platform.api';
 import { SearchResultsComponent } from './search-results.component';
@@ -84,9 +84,9 @@ const PAGE_LIMIT = 50;
     }
   `,
   template: `
-    <xnk-topbar [breadcrumb]="['Tìm kiếm']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Tìm kiếm')]" />
 
-    <h1 class="page-title" i18n>Tìm kiếm</h1>
+    <h1 class="page-title" i18n>{{ i18n.t('Tìm kiếm') }}</h1>
 
     <form class="search-row" role="search" (submit)="submit($event)">
       <input
@@ -94,17 +94,17 @@ const PAGE_LIMIT = 50;
         type="search"
         name="q"
         autocomplete="off"
-        aria-label="Từ khóa tìm kiếm"
-        i18n-aria-label
-        placeholder="Mã đơn, số chứng từ, tên đối tác…"
-        i18n-placeholder
+        [attr.aria-label]="i18n.t('Từ khóa tìm kiếm')"
+       i18n-aria-label
+        [placeholder]="i18n.t('Mã đơn, số chứng từ, tên đối tác…')"
+       i18n-placeholder
         [value]="term()"
         (input)="term.set($any($event.target).value)"
       />
-      <button type="submit" class="primary-btn" i18n>Tìm</button>
+      <button type="submit" class="primary-btn" i18n>{{ i18n.t('Tìm') }}</button>
     </form>
 
-    <div class="types" role="group" aria-label="Loại kết quả" i18n-aria-label>
+    <div class="types" role="group" [attr.aria-label]="i18n.t('Loại kết quả')" i18n-aria-label>
       @for (type of types; track type) {
         <button type="button" class="chip" [attr.aria-pressed]="selected().includes(type)" (click)="toggleType(type)">
           {{ typeLabel(type) }}
@@ -124,6 +124,7 @@ const PAGE_LIMIT = 50;
   `,
 })
 export class SearchPageComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(PLATFORM_API);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);

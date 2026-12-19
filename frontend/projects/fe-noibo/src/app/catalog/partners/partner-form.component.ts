@@ -6,7 +6,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { catchError, firstValueFrom, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent, serverValidationDetail } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, serverValidationDetail, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { toPartnerWrite } from './partner-payload';
@@ -20,13 +20,13 @@ export function partnerSaveErrorMessage(err: unknown): string {
   const status = (err as { status?: number } | null)?.status;
   switch (status) {
     case 403:
-      return $localize`Bạn không có quyền lưu đối tác.`;
+      return xnkT('Bạn không có quyền lưu đối tác.');
     case 409:
-      return $localize`Đối tác đã được người khác sửa. Tải lại trang rồi thử lại.`;
+      return xnkT('Đối tác đã được người khác sửa. Tải lại trang rồi thử lại.');
     case 422:
-      return serverValidationDetail(err) ?? $localize`Dữ liệu chưa hợp lệ. Kiểm tra mã, quốc gia và loại đối tác.`;
+      return serverValidationDetail(err) ?? xnkT('Dữ liệu chưa hợp lệ. Kiểm tra mã, quốc gia và loại đối tác.');
     default:
-      return $localize`Không lưu được. Thử lại sau.`;
+      return xnkT('Không lưu được. Thử lại sau.');
   }
 }
 
@@ -87,92 +87,93 @@ export function partnerSaveErrorMessage(err: unknown): string {
     <h1 class="page-title">{{ isEdit() ? name() : newTitle }}</h1>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được đối tác. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được đối tác. Thử lại sau.') }}</p>
     }
 
     @if (!loading() && !loadError()) {
       <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
         <label class="field">
-          <span i18n>Mã đối tác</span>
+          <span i18n>{{ i18n.t('Mã đối tác') }}</span>
           <input nz-input formControlName="code" maxlength="40" />
           @if (form.controls.code.touched && form.controls.code.invalid) {
-            <small class="error" role="alert" i18n>Nhập mã đối tác.</small>
+            <small class="error" role="alert" i18n>{{ i18n.t('Nhập mã đối tác.') }}</small>
           }
         </label>
 
         <label class="field">
-          <span i18n>Tên đối tác</span>
+          <span i18n>{{ i18n.t('Tên đối tác') }}</span>
           <input nz-input formControlName="name" maxlength="200" />
           @if (form.controls.name.touched && form.controls.name.invalid) {
-            <small class="error" role="alert" i18n>Nhập tên đối tác.</small>
+            <small class="error" role="alert" i18n>{{ i18n.t('Nhập tên đối tác.') }}</small>
           }
         </label>
 
         <label class="field">
-          <span i18n>Quốc gia (mã ISO, 2 ký tự)</span>
+          <span i18n>{{ i18n.t('Quốc gia (mã ISO, 2 ký tự)') }}</span>
           <input nz-input formControlName="country" maxlength="2" style="text-transform: uppercase" />
           @if (form.controls.country.touched && form.controls.country.invalid) {
-            <small class="error" role="alert" i18n>Quốc gia gồm đúng 2 chữ cái, ví dụ VN.</small>
+            <small class="error" role="alert" i18n>{{ i18n.t('Quốc gia gồm đúng 2 chữ cái, ví dụ VN.') }}</small>
           }
         </label>
 
         <label class="field">
-          <span i18n>Loại</span>
-          <nz-select formControlName="type" [nzOptions]="typeOptions" aria-label="Loại đối tác" />
+          <span i18n>{{ i18n.t('Loại') }}</span>
+          <nz-select formControlName="type" [nzOptions]="typeOptions" [attr.aria-label]="i18n.t('Loại đối tác')" />
         </label>
 
         <label class="field">
-          <span i18n>Địa chỉ</span>
+          <span i18n>{{ i18n.t('Địa chỉ') }}</span>
           <input nz-input formControlName="address" maxlength="400" />
         </label>
 
         <label class="field">
-          <span i18n>Đồng tiền mặc định</span>
-          <nz-select formControlName="defaultCurrency" [nzOptions]="currencyOptions()" nzAllowClear aria-label="Đồng tiền mặc định" />
+          <span i18n>{{ i18n.t('Đồng tiền mặc định') }}</span>
+          <nz-select formControlName="defaultCurrency" [nzOptions]="currencyOptions()" nzAllowClear [attr.aria-label]="i18n.t('Đồng tiền mặc định')" />
         </label>
 
         <label class="field">
-          <span i18n>Mã số thuế</span>
+          <span i18n>{{ i18n.t('Mã số thuế') }}</span>
           <input nz-input formControlName="taxNo" autocomplete="off" />
-          @if (isEdit()) {<small class="hint" i18n>Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.</small>}
+          @if (isEdit()) {<small class="hint" i18n>{{ i18n.t('Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.') }}</small>}
         </label>
 
         <label class="field">
-          <span i18n>Tài khoản ngân hàng</span>
+          <span i18n>{{ i18n.t('Tài khoản ngân hàng') }}</span>
           <input nz-input formControlName="bankAccount" autocomplete="off" />
-          @if (isEdit()) {<small class="hint" i18n>Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.</small>}
+          @if (isEdit()) {<small class="hint" i18n>{{ i18n.t('Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.') }}</small>}
         </label>
 
         <div class="field">
-          <span i18n>Người liên hệ</span>
+          <span i18n>{{ i18n.t('Người liên hệ') }}</span>
           <div formArrayName="contacts">
             @for (c of form.controls.contacts.controls; track $index; let i = $index) {
               <div class="contact" [formGroupName]="i">
-                <input nz-input formControlName="name" [placeholder]="namePh" aria-label="Tên người liên hệ" />
-                <input nz-input formControlName="email" type="email" [placeholder]="emailPh" aria-label="Email người liên hệ" />
-                <input nz-input formControlName="phone" [placeholder]="phonePh" aria-label="Điện thoại người liên hệ" />
+                <input nz-input formControlName="name" [placeholder]="namePh" [attr.aria-label]="i18n.t('Tên người liên hệ')" />
+                <input nz-input formControlName="email" type="email" [placeholder]="emailPh" [attr.aria-label]="i18n.t('Email người liên hệ')" />
+                <input nz-input formControlName="phone" [placeholder]="phonePh" [attr.aria-label]="i18n.t('Điện thoại người liên hệ')" />
                 @if (canManage()) {
-                  <button nz-button nzType="link" type="button" (click)="removeContact(i)" i18n>Xóa</button>
+                  <button nz-button nzType="link" type="button" (click)="removeContact(i)" i18n>{{ i18n.t('Xóa') }}</button>
                 }
               </div>
             }
           </div>
           @if (canManage()) {
-            <div><button nz-button type="button" (click)="addContact()" i18n>Thêm người liên hệ</button></div>
+            <div><button nz-button type="button" (click)="addContact()" i18n>{{ i18n.t('Thêm người liên hệ') }}</button></div>
           }
         </div>
       </form>
 
       <div class="actions">
-        <a class="ghost-btn" routerLink="/doi-tac" i18n>Hủy</a>
+        <a class="ghost-btn" routerLink="/doi-tac" i18n>{{ i18n.t('Hủy') }}</a>
         @if (canManage()) {
-          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>Lưu</button>
+          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu') }}</button>
         }
       </div>
     }
   `,
 })
 export class PartnerFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có khi mở /doi-tac/:id. Không có khi tạo mới. */
   readonly id = input<string>();
 
@@ -182,14 +183,14 @@ export class PartnerFormComponent implements OnInit {
   private readonly message = inject(NzMessageService);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  readonly newTitle = $localize`Thêm đối tác`;
-  readonly namePh = $localize`Tên`;
-  readonly emailPh = $localize`Email`;
-  readonly phonePh = $localize`Điện thoại`;
+  readonly newTitle = xnkT('Thêm đối tác');
+  readonly namePh = xnkT('Tên');
+  readonly emailPh = 'Email';
+  readonly phonePh = xnkT('Điện thoại');
   readonly typeOptions = [
-    { label: $localize`Nhà cung cấp`, value: 'SUPPLIER' },
-    { label: $localize`Khách hàng`, value: 'CUSTOMER' },
-    { label: $localize`Cả hai`, value: 'BOTH' },
+    { label: xnkT('Nhà cung cấp'), value: 'SUPPLIER' },
+    { label: xnkT('Khách hàng'), value: 'CUSTOMER' },
+    { label: xnkT('Cả hai'), value: 'BOTH' },
   ];
 
   /** Khóa idempotency giữ nguyên qua các lần lưu lại (api-conventions mục 5). */
@@ -198,7 +199,7 @@ export class PartnerFormComponent implements OnInit {
   readonly canManage = computed(() => this.access.hasPermission('partner:manage'));
   readonly isEdit = computed(() => this.id() !== undefined);
   readonly name = signal('');
-  readonly breadcrumb = computed(() => ['Danh mục', 'Đối tác', this.isEdit() ? this.name() || this.newTitle : this.newTitle]);
+  readonly breadcrumb = computed(() => [xnkT('Danh mục'), xnkT('Đối tác'), this.isEdit() ? this.name() || this.newTitle : this.newTitle]);
 
   readonly loading = signal(true);
   readonly loadError = signal(false);
@@ -282,7 +283,7 @@ export class PartnerFormComponent implements OnInit {
       } else {
         await firstValueFrom(this.api.createPartner(body, this.idempotencyKey));
       }
-      this.message.success($localize`Đã lưu đối tác.`);
+      this.message.success(xnkT('Đã lưu đối tác.'));
       void this.router.navigateByUrl('/doi-tac');
     } catch (err) {
       this.message.error(partnerSaveErrorMessage(err));

@@ -1,7 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -18,15 +18,15 @@ const QUANTITY_PATTERN = /^-?\d{1,15}(\.\d{1,4})?$/;
 export function stockErrorText(error: StockProjectionError): string {
   switch (error) {
     case 'INVALID_QUANTITY':
-      return $localize`Số lượng phải là số, tối đa 4 chữ số thập phân.`;
+      return xnkT('Số lượng phải là số, tối đa 4 chữ số thập phân.');
     case 'ZERO_NOT_ALLOWED':
-      return $localize`Số lượng phải khác 0.`;
+      return xnkT('Số lượng phải khác 0.');
     case 'NEGATIVE_NOT_ALLOWED':
-      return $localize`Nhập và xuất phải là số dương.`;
+      return xnkT('Nhập và xuất phải là số dương.');
     case 'INSUFFICIENT_STOCK':
-      return $localize`Tồn kho không đủ để xuất số lượng này.`;
+      return xnkT('Tồn kho không đủ để xuất số lượng này.');
     case 'NEGATIVE_BALANCE':
-      return $localize`Điều chỉnh làm tồn kho âm.`;
+      return xnkT('Điều chỉnh làm tồn kho âm.');
   }
 }
 
@@ -96,10 +96,10 @@ export function stockErrorText(error: StockProjectionError): string {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Tồn kho', 'Nhập, xuất kho']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Tồn kho'), i18n.t('Nhập, xuất kho')]" />
 
-    <h1 class="page-title" i18n>Nhập, xuất kho</h1>
-    <p class="sub" i18n>Ghi nhập, xuất hoặc điều chỉnh tồn. Mọi lượt ghi được lưu vĩnh viễn.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Nhập, xuất kho') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Ghi nhập, xuất hoặc điều chỉnh tồn. Mọi lượt ghi được lưu vĩnh viễn.') }}</p>
 
     <section class="card">
       <form [formGroup]="form" (ngSubmit)="save()">
@@ -107,23 +107,23 @@ export function stockErrorText(error: StockProjectionError): string {
           <label>
             <span i18n>Kho</span>
             <select class="field" formControlName="warehouseId" aria-required="true">
-              <option value="" i18n>Chọn kho</option>
+              <option value="" i18n>{{ i18n.t('Chọn kho') }}</option>
               @for (w of warehouses(); track w.id) {
                 <option [value]="w.id">{{ w.name }} ({{ w.code }})</option>
               }
             </select>
           </label>
           <label>
-            <span i18n>Sản phẩm</span>
+            <span i18n>{{ i18n.t('Sản phẩm') }}</span>
             <select class="field" formControlName="productId" aria-required="true">
-              <option value="" i18n>Chọn sản phẩm</option>
+              <option value="" i18n>{{ i18n.t('Chọn sản phẩm') }}</option>
               @for (p of products(); track p.id) {
                 <option [value]="p.id">{{ p.sku }} · {{ p.name }}</option>
               }
             </select>
           </label>
           <label>
-            <span i18n>Loại lượt ghi</span>
+            <span i18n>{{ i18n.t('Loại lượt ghi') }}</span>
             <select class="field" formControlName="type" aria-required="true">
               @for (t of types; track t) {
                 <option [value]="t">{{ typeText(t) }}</option>
@@ -131,29 +131,29 @@ export function stockErrorText(error: StockProjectionError): string {
             </select>
           </label>
           <label>
-            <span i18n>Số lượng</span>
+            <span i18n>{{ i18n.t('Số lượng') }}</span>
             <input class="field" formControlName="quantity" inputmode="decimal" placeholder="0.0000" aria-required="true" />
           </label>
           <label class="wide">
-            <span i18n>Lô hàng liên quan (không bắt buộc, bắt buộc khi nhập từ lô hàng)</span>
+            <span i18n>{{ i18n.t('Lô hàng liên quan (không bắt buộc, bắt buộc khi nhập từ lô hàng)') }}</span>
             <select class="field" formControlName="shipmentId">
-              <option value="" i18n>Không gắn lô hàng</option>
+              <option value="" i18n>{{ i18n.t('Không gắn lô hàng') }}</option>
               @for (s of shipmentOptions(); track s.id) {
-                <option [value]="s.id" [disabled]="!inboundOk(s)">{{ s.no }}{{ inboundOk(s) ? '' : ' (chưa đến cảng)' }}</option>
+                <option [value]="s.id" [disabled]="!inboundOk(s)">{{ s.no }}{{ inboundOk(s) ? '' : (' ' + i18n.t('(chưa đến cảng)')) }}</option>
               }
             </select>
           </label>
           <label class="wide">
-            <span i18n>Tham chiếu</span>
+            <span i18n>{{ i18n.t('Tham chiếu') }}</span>
             <input class="field" formControlName="reference" maxlength="120" />
           </label>
         </div>
 
         @if (balance(); as b) {
           <div class="figures" style="margin-top: var(--xnk-space-4)" aria-live="polite">
-            <div><span class="muted" i18n>Tồn hiện tại</span><strong class="xnk-num">{{ b.current }}</strong></div>
+            <div><span class="muted" i18n>{{ i18n.t('Tồn hiện tại') }}</span><strong class="xnk-num">{{ b.current }}</strong></div>
             @if (b.projected !== null) {
-              <div><span class="muted" i18n>Tồn sau lượt ghi</span><strong class="xnk-num">{{ b.projected }}</strong></div>
+              <div><span class="muted" i18n>{{ i18n.t('Tồn sau lượt ghi') }}</span><strong class="xnk-num">{{ b.projected }}</strong></div>
             }
           </div>
         }
@@ -163,7 +163,7 @@ export function stockErrorText(error: StockProjectionError): string {
         }
 
         <div class="bar">
-          <a class="ghost-btn" routerLink="/ton-kho" i18n>Hủy</a>
+          <a class="ghost-btn" routerLink="/ton-kho" i18n>{{ i18n.t('Hủy') }}</a>
           <button type="submit" class="primary-btn" [disabled]="busy() || !canSubmit()" i18n>Ghi kho</button>
         </div>
       </form>
@@ -171,6 +171,7 @@ export function stockErrorText(error: StockProjectionError): string {
   `,
 })
 export class StockMovementFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(LOGISTICS_API);
   private readonly master = inject(MASTER_DATA_API);
   private readonly router = inject(Router);
@@ -276,7 +277,7 @@ export class StockMovementFormComponent implements OnInit {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.message.success($localize`Đã ghi lượt kho.`);
+          this.message.success(xnkT('Đã ghi lượt kho.'));
           void this.router.navigate(['/ton-kho']);
         },
         error: (err: unknown) => {

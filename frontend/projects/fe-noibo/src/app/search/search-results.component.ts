@@ -1,6 +1,6 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, computed, input, output, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { XnkIconComponent } from 'shared-ui';
+import { XnkIconComponent, XnkI18n } from 'shared-ui';
 import type { SearchHit } from '../platform/platform.api';
 import { groupHits, hitRoute, isSearchable, type SearchFailure } from './search.logic';
 
@@ -81,25 +81,25 @@ import { groupHits, hitRoute, isSearchable, type SearchFailure } from './search.
     }
   `,
   template: `
-    <div class="scope" aria-label="Phạm vi tìm kiếm">
+    <div class="scope" [attr.aria-label]="i18n.t('Phạm vi tìm kiếm')">
       <xnk-icon name="shield" />
-      <span i18n>Phạm vi của bạn:</span>
+      <span i18n>{{ i18n.t('Phạm vi của bạn:') }}</span>
       @for (label of scopeText(); track label) {
         <span class="scope__chip">{{ label }}</span>
       }
     </div>
 
     @if (failure() === 'rate') {
-      <p class="state state--error" role="alert" i18n>Bạn tìm kiếm quá nhanh. Đợi vài giây rồi thử lại.</p>
+      <p class="state state--error" role="alert" i18n>{{ i18n.t('Bạn tìm kiếm quá nhanh. Đợi vài giây rồi thử lại.') }}</p>
     } @else if (failure() === 'failed') {
-      <p class="state state--error" role="alert" i18n>Không tìm kiếm được lúc này. Thử lại sau.</p>
+      <p class="state state--error" role="alert" i18n>{{ i18n.t('Không tìm kiếm được lúc này. Thử lại sau.') }}</p>
     } @else if (loading()) {
-      <p class="state" role="status" i18n>Đang tìm…</p>
+      <p class="state" role="status" i18n>{{ i18n.t('Đang tìm…') }}</p>
     } @else if (!groups().length) {
       @if (isSearchable(query())) {
-        <p class="state" i18n>Không có kết quả nào trong phạm vi của bạn.</p>
+        <p class="state" i18n>{{ i18n.t('Không có kết quả nào trong phạm vi của bạn.') }}</p>
       } @else {
-        <p class="state" i18n>Nhập ít nhất 2 ký tự để tìm kiếm.</p>
+        <p class="state" i18n>{{ i18n.t('Nhập ít nhất 2 ký tự để tìm kiếm.') }}</p>
       }
     }
 
@@ -124,6 +124,7 @@ import { groupHits, hitRoute, isSearchable, type SearchFailure } from './search.
   `,
 })
 export class SearchResultsComponent {
+  protected readonly i18n = inject(XnkI18n);
   readonly hits = input<readonly SearchHit[]>([]);
   readonly query = input('');
   readonly loading = input(false);

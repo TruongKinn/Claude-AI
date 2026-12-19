@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { TRADE_API } from '../../trade/trade.api';
 import type { OrderItem } from '../../trade/models';
@@ -103,35 +103,35 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
   ],
   template: `
     <xnk-topbar
-      [breadcrumb]="['Nghiệp vụ', 'Chứng từ', isEdit() ? (doc()?.no ?? '…') : 'Chứng từ mới']"
+      [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Chứng từ'), isEdit() ? (doc()?.no ?? '…') : i18n.t('Chứng từ mới')]"
       [status]="statusInfo()"
     >
       <div xnkActions class="bar">
-        <a class="ghost-btn" routerLink="/chung-tu" i18n>Quay lại danh sách</a>
+        <a class="ghost-btn" routerLink="/chung-tu" i18n>{{ i18n.t('Quay lại danh sách') }}</a>
       </div>
     </xnk-topbar>
 
     <h1 class="page-title">{{ isEdit() ? titleEdit : titleNew }}</h1>
-    <p class="sub" i18n>Chọn loại chứng từ và đơn hàng đã duyệt. Tệp đính kèm được quét trước khi nộp.</p>
+    <p class="sub" i18n>{{ i18n.t('Chọn loại chứng từ và đơn hàng đã duyệt. Tệp đính kèm được quét trước khi nộp.') }}</p>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được chứng từ. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được chứng từ. Thử lại sau.') }}</p>
     }
 
     @if (isEdit() && doc(); as d) {
       @if (!editable()) {
-        <div class="notice" role="status" i18n>Chứng từ này không sửa được ở trạng thái hiện tại. Chỉ sửa khi nháp hoặc bị từ chối.</div>
+        <div class="notice" role="status" i18n>{{ i18n.t('Chứng từ này không sửa được ở trạng thái hiện tại. Chỉ sửa khi nháp hoặc bị từ chối.') }}</div>
       }
       @if (d.rejectReason) {
-        <div class="notice" role="status"><strong i18n>Lý do từ chối gần nhất:</strong> {{ d.rejectReason }}</div>
+        <div class="notice" role="status"><strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ d.rejectReason }}</div>
       }
     }
 
     <section class="card" aria-labelledby="fields-title">
-      <h2 class="card__title" id="fields-title" i18n>Thông tin chứng từ</h2>
+      <h2 class="card__title" id="fields-title" i18n>{{ i18n.t('Thông tin chứng từ') }}</h2>
       <form [formGroup]="form" (ngSubmit)="save()" class="grid">
         <label>
-          <span i18n>Loại chứng từ</span>
+          <span i18n>{{ i18n.t('Loại chứng từ') }}</span>
           <select class="field" formControlName="type" aria-required="true">
             @for (t of types; track t) {
               <option [value]="t">{{ typeText(t) }}</option>
@@ -139,25 +139,25 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
           </select>
         </label>
         <label>
-          <span i18n>Đơn hàng đã duyệt</span>
+          <span i18n>{{ i18n.t('Đơn hàng đã duyệt') }}</span>
           <select class="field" formControlName="orderId" aria-required="true">
-            <option value="" i18n>Chọn đơn hàng</option>
+            <option value="" i18n>{{ i18n.t('Chọn đơn hàng') }}</option>
             @for (o of orders(); track o.id) {
               <option [value]="o.id">{{ o.no }} · {{ partners.name(o.partnerId) }}</option>
             }
           </select>
         </label>
         <label>
-          <span i18n>Lô hàng (không bắt buộc)</span>
+          <span i18n>{{ i18n.t('Lô hàng (không bắt buộc)') }}</span>
           <select class="field" formControlName="shipmentId">
-            <option value="" i18n>Không gắn lô hàng</option>
+            <option value="" i18n>{{ i18n.t('Không gắn lô hàng') }}</option>
             @for (s of shipmentsForOrder(); track s.id) {
               <option [value]="s.id">{{ s.no }}</option>
             }
           </select>
         </label>
         <label class="wide">
-          <span i18n>Ghi chú</span>
+          <span i18n>{{ i18n.t('Ghi chú') }}</span>
           <textarea class="field" formControlName="note" rows="2" maxlength="1000"></textarea>
         </label>
 
@@ -167,7 +167,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
 
         <div class="wide bar">
           <button type="submit" class="primary-btn" [disabled]="busy() || !canSave()" i18n>
-            {{ isEdit() ? 'Lưu thay đổi' : 'Tạo chứng từ nháp' }}
+            {{ isEdit() ? i18n.t('Lưu thay đổi') : i18n.t('Tạo chứng từ nháp') }}
           </button>
         </div>
       </form>
@@ -175,18 +175,18 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
 
     @if (isEdit()) {
       <section class="card" aria-labelledby="files-title">
-        <h2 class="card__title" id="files-title" i18n>Tệp đính kèm</h2>
-        <p class="sub" i18n>PDF, XLSX hoặc ảnh, tối đa 20 MB. Tệp đang quét không nộp được cho đến khi sạch.</p>
+        <h2 class="card__title" id="files-title" i18n>{{ i18n.t('Tệp đính kèm') }}</h2>
+        <p class="sub" i18n>{{ i18n.t('PDF, XLSX hoặc ảnh, tối đa 20 MB. Tệp đang quét không nộp được cho đến khi sạch.') }}</p>
 
         <div class="bar" style="justify-content: flex-start; margin-bottom: 12px">
           <input
             type="file"
             accept=".pdf,.xlsx,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
-            aria-label="Chọn tệp đính kèm"
+            [attr.aria-label]="i18n.t('Chọn tệp đính kèm')"
             [disabled]="!editable() || busy()"
             (change)="onFileChosen($event)"
           />
-          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="reload()" i18n>Làm mới trạng thái quét</button>
+          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="reload()" i18n>{{ i18n.t('Làm mới trạng thái quét') }}</button>
         </div>
 
         @if (uploadError(); as message) {
@@ -197,10 +197,10 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
           <table>
             <thead>
               <tr>
-                <th scope="col" i18n>Tên tệp</th>
-                <th scope="col" i18n>Cỡ</th>
-                <th scope="col" i18n>Phiên bản</th>
-                <th scope="col" i18n>Quét</th>
+                <th scope="col" i18n>{{ i18n.t('Tên tệp') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Cỡ') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Phiên bản') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Quét') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -212,7 +212,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
                   <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + scanTone(f.scanStatus)">{{ scanText(f.scanStatus) }}</span></td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="state" i18n>Chưa có tệp đính kèm.</td></tr>
+                <tr><td colspan="4" class="state" i18n>{{ i18n.t('Chưa có tệp đính kèm.') }}</td></tr>
               }
             </tbody>
           </table>
@@ -222,6 +222,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
   `,
 })
 export class DocumentFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có khi sửa (/chung-tu/:id/sua); không có khi lập mới. */
   readonly id = input<string>();
 
@@ -233,8 +234,8 @@ export class DocumentFormComponent implements OnInit {
   private readonly message = inject(NzMessageService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly titleNew = $localize`Lập chứng từ`;
-  readonly titleEdit = $localize`Sửa chứng từ`;
+  readonly titleNew = xnkT('Lập chứng từ');
+  readonly titleEdit = xnkT('Sửa chứng từ');
   readonly types = DOCUMENT_TYPES;
 
   /** Khóa idempotency cho lần tạo; giữ nguyên khi thử lại (api-conventions). */
@@ -365,7 +366,7 @@ export class DocumentFormComponent implements OnInit {
         .subscribe({
           next: (created) => {
             this.busy.set(false);
-            this.message.success($localize`Đã tạo chứng từ nháp. Tải tệp đính kèm rồi nộp.`);
+            this.message.success(xnkT('Đã tạo chứng từ nháp. Tải tệp đính kèm rồi nộp.'));
             void this.router.navigate(['/chung-tu', created.id, 'sua'], { replaceUrl: true });
           },
           error: (err: unknown) => this.fail(err),
@@ -378,7 +379,7 @@ export class DocumentFormComponent implements OnInit {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.message.success($localize`Đã lưu chứng từ.`);
+          this.message.success(xnkT('Đã lưu chứng từ.'));
           this.reload();
         },
         error: (err: unknown) => this.fail(err),
@@ -396,10 +397,10 @@ export class DocumentFormComponent implements OnInit {
     if (check !== null) {
       this.uploadError.set(
         check === 'TOO_LARGE'
-          ? $localize`Tệp vượt quá 20 MB.`
+          ? xnkT('Tệp vượt quá 20 MB.')
           : check === 'EMPTY'
-            ? $localize`Tệp rỗng.`
-            : $localize`Loại tệp không được phép. Chỉ nhận PDF, XLSX và ảnh.`,
+            ? xnkT('Tệp rỗng.')
+            : xnkT('Loại tệp không được phép. Chỉ nhận PDF, XLSX và ảnh.'),
       );
       return;
     }
@@ -411,7 +412,7 @@ export class DocumentFormComponent implements OnInit {
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.message.success($localize`Đã nhận tệp. Đang quét.`);
+          this.message.success(xnkT('Đã nhận tệp. Đang quét.'));
           this.reload();
         },
         error: (err: unknown) => {

@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { HasPermissionDirective, TopbarComponent } from 'shared-ui';
+import { HasPermissionDirective, TopbarComponent, XnkI18n } from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { formatDate, formatMoney } from '../../trade/trade-labels';
@@ -66,71 +66,71 @@ import { isCarryOverRate } from '../rates/rate.logic';
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Quản lý', 'Công nợ', item() ? kindText(item()!.kind) : '…']" [status]="statusInfo()">
+    <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Công nợ'), item() ? kindText(item()!.kind) : '…']" [status]="statusInfo()">
       <div xnkActions>
         @if (item(); as i) {
           @if (i.status !== 'SETTLED' && i.status !== 'CANCELLED') {
-            <a *xnkHasPermission="'payment:record'" class="primary-btn" [routerLink]="['/cong-no/thanh-toan']" [queryParams]="{ accountItemId: i.id }" i18n>Ghi thanh toán</a>
+            <a *xnkHasPermission="'payment:record'" class="primary-btn" [routerLink]="['/cong-no/thanh-toan']" [queryParams]="{ accountItemId: i.id }" i18n>{{ i18n.t('Ghi thanh toán') }}</a>
           }
         }
       </div>
     </xnk-topbar>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được khoản công nợ. Có thể đã bị ẩn theo phạm vi của bạn.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được khoản công nợ. Có thể đã bị ẩn theo phạm vi của bạn.') }}</p>
     }
 
     @if (carryOver()) {
       <div class="notice" role="status" i18n>
-        Tỷ giá ngày giao dịch là tỷ giá mang sang vì nguồn lỗi. Quy đổi VND dùng tỷ giá này cho đến khi có tỷ giá mới.
+        {{ i18n.t('Tỷ giá ngày giao dịch là tỷ giá mang sang vì nguồn lỗi. Quy đổi VND dùng tỷ giá này cho đến khi có tỷ giá mới.') }}
       </div>
     }
 
     @if (item(); as i) {
       <div class="layout">
         <section class="card" aria-labelledby="amount-title">
-          <h2 class="card__title" id="amount-title" i18n>Số tiền</h2>
+          <h2 class="card__title" id="amount-title" i18n>{{ i18n.t('Số tiền') }}</h2>
           <dl>
-            <dt i18n>Đối tác</dt>
+            <dt i18n>{{ i18n.t('Đối tác') }}</dt>
             <dd>{{ partners.name(i.partnerId) }}</dd>
-            <dt i18n>Đồng tiền</dt>
+            <dt i18n>{{ i18n.t('Đồng tiền') }}</dt>
             <dd class="mono">{{ i.currency }}</dd>
-            <dt i18n>Số gốc</dt>
+            <dt i18n>{{ i18n.t('Số gốc') }}</dt>
             <dd class="xnk-num">{{ money(i.originalAmount) }}</dd>
-            <dt i18n>Còn lại</dt>
+            <dt i18n>{{ i18n.t('Còn lại') }}</dt>
             <dd class="xnk-num">{{ money(i.outstandingAmount) }}</dd>
-            <dt i18n>Quy đổi VND</dt>
+            <dt i18n>{{ i18n.t('Quy đổi VND') }}</dt>
             <dd class="xnk-num">{{ money(i.baseAmount) }}</dd>
-            <dt i18n>Trạng thái</dt>
+            <dt i18n>{{ i18n.t('Trạng thái') }}</dt>
             <dd><span class="xnk-status" [class]="'xnk-status xnk-status--' + tone(i.status)">{{ statusText(i.status) }}</span></dd>
           </dl>
         </section>
 
         <section class="card" aria-labelledby="dates-title">
-          <h2 class="card__title" id="dates-title" i18n>Ngày và tỷ giá</h2>
+          <h2 class="card__title" id="dates-title" i18n>{{ i18n.t('Ngày và tỷ giá') }}</h2>
           <dl>
-            <dt i18n>Ngày giao dịch</dt>
+            <dt i18n>{{ i18n.t('Ngày giao dịch') }}</dt>
             <dd class="xnk-num">{{ dateText(i.txnDate) }}</dd>
-            <dt i18n>Hạn thanh toán</dt>
+            <dt i18n>{{ i18n.t('Hạn thanh toán') }}</dt>
             <dd class="xnk-num">{{ dateText(i.dueDate) }}</dd>
-            <dt i18n>Tỷ giá ngày giao dịch</dt>
+            <dt i18n>{{ i18n.t('Tỷ giá ngày giao dịch') }}</dt>
             <dd class="xnk-num">{{ rate()?.rateToBase ? money(rate()!.rateToBase) : '—' }}</dd>
-            <dt i18n>Mã tỷ giá đã dùng</dt>
+            <dt i18n>{{ i18n.t('Mã tỷ giá đã dùng') }}</dt>
             <dd class="mono">{{ i.rateId ?? '—' }}</dd>
-            <dt i18n>Đơn hàng</dt>
+            <dt i18n>{{ i18n.t('Đơn hàng') }}</dt>
             <dd class="mono">{{ i.orderId ?? '—' }}</dd>
           </dl>
         </section>
       </div>
 
       <section class="table-wrap" aria-labelledby="alloc-title" style="max-width: 1080px">
-        <h2 class="card__title" id="alloc-title" style="padding: 16px 16px 0; margin: 0" i18n>Các lần thanh toán</h2>
+        <h2 class="card__title" id="alloc-title" style="padding: 16px 16px 0; margin: 0" i18n>{{ i18n.t('Các lần thanh toán') }}</h2>
         <table>
           <thead>
             <tr>
-              <th scope="col" i18n>Mã thanh toán</th>
-              <th scope="col" class="num" i18n>Số tiền phân bổ</th>
-              <th scope="col" class="num" i18n>Quy đổi VND</th>
+              <th scope="col" i18n>{{ i18n.t('Mã thanh toán') }}</th>
+              <th scope="col" class="num" i18n>{{ i18n.t('Số tiền phân bổ') }}</th>
+              <th scope="col" class="num" i18n>{{ i18n.t('Quy đổi VND') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -141,17 +141,18 @@ import { isCarryOverRate } from '../rates/rate.logic';
                 <td class="num xnk-num">{{ money(a.baseAmount) }}</td>
               </tr>
             } @empty {
-              <tr><td colspan="3" class="state" i18n>Chưa có thanh toán nào.</td></tr>
+              <tr><td colspan="3" class="state" i18n>{{ i18n.t('Chưa có thanh toán nào.') }}</td></tr>
             }
           </tbody>
         </table>
       </section>
     } @else if (!loadError()) {
-      <p class="state" i18n>Đang tải…</p>
+      <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
     }
   `,
 })
 export class AccountItemDetailComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có từ route /cong-no/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 

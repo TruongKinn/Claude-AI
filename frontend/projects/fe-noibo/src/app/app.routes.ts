@@ -142,6 +142,24 @@ export const routes: Routes = [
       modalRoute({ path: 'san-pham/moi', title: 'Thêm sản phẩm', perms: ['product:manage'], listPath: '/san-pham', list: async () => ProductListComponent, form: async () => ProductFormComponent }),
       modalRoute({ path: 'san-pham/:id', title: 'Chi tiết sản phẩm', perms: ['product:read'], listPath: '/san-pham', list: async () => ProductListComponent, form: async () => ProductFormComponent }),
 
+      // Job định kỳ (quản trị): danh sách, lịch sử, chạy ngay. Chỉ QUAN_TRI (user:manage).
+      {
+        path: 'job-dinh-ky',
+        loadComponent: () => import('./admin/jobs/job-list.component').then((m) => m.JobListComponent),
+        title: 'Job định kỳ',
+        canActivate: [permissionGuard],
+        data: { permissions: ['user:manage'] },
+      },
+
+      // Bảo mật đăng nhập (quản trị): công tắc OTP cho realm nội bộ và đối tác. Chỉ QUAN_TRI (user:manage).
+      {
+        path: 'bao-mat',
+        loadComponent: () => import('./admin/security/otp-security.component').then((m) => m.OtpSecurityPageComponent),
+        title: 'Bảo mật đăng nhập',
+        canActivate: [permissionGuard],
+        data: { permissions: ['user:manage'] },
+      },
+
       // Người dùng (quản trị)
       {
         path: 'nguoi-dung',

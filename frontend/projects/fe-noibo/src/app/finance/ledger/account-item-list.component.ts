@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
@@ -28,37 +28,37 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
   imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
   styles: [LIST_PAGE_STYLES],
   template: `
-    <xnk-topbar [breadcrumb]="['Quản lý', 'Công nợ']">
+    <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Công nợ')]">
       <div xnkActions style="display: flex; gap: 8px">
-        <a *xnkHasPermission="'payment:record'" class="ghost-btn" routerLink="/cong-no/doi-soat" i18n>Đối soát</a>
-        <a *xnkHasPermission="'payment:record'" class="primary-btn" routerLink="/cong-no/thanh-toan" i18n>Ghi thanh toán</a>
+        <a *xnkHasPermission="'payment:record'" class="ghost-btn" routerLink="/cong-no/doi-soat" i18n>{{ i18n.t('Đối soát') }}</a>
+        <a *xnkHasPermission="'payment:record'" class="primary-btn" routerLink="/cong-no/thanh-toan" i18n>{{ i18n.t('Ghi thanh toán') }}</a>
       </div>
     </xnk-topbar>
 
-    <h1 class="page-title" i18n>Công nợ</h1>
-    <p class="sub" i18n>Số tiền theo đồng tiền gốc. Quy đổi VND theo tỷ giá đúng ngày của giao dịch.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Công nợ') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Số tiền theo đồng tiền gốc. Quy đổi VND theo tỷ giá đúng ngày của giao dịch.') }}</p>
 
     <div class="toolbar">
       <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>Không tải được công nợ. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được công nợ. Thử lại sau.') }}</p>
     }
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Loại</th>
-            <th scope="col" i18n>Đối tác</th>
-            <th scope="col" i18n>Đồng tiền</th>
-            <th scope="col" class="num" i18n>Số gốc</th>
-            <th scope="col" class="num" i18n>Còn lại</th>
-            <th scope="col" class="num" i18n>Quy đổi VND</th>
-            <th scope="col" i18n>Hạn</th>
-            <th scope="col" i18n>Trạng thái</th>
-            <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+            <th scope="col" i18n>{{ i18n.t('Loại') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Đối tác') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Đồng tiền') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Số gốc') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Còn lại') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Quy đổi VND') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Hạn') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
+            <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -72,11 +72,11 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
               <td class="num xnk-num">{{ money(i.baseAmount) }}</td>
               <td class="xnk-num">{{ dateText(i.dueDate) }}</td>
               <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + tone(i.status)">{{ statusText(i.status) }}</span></td>
-              <td class="actions"><a xnkIconBtn="eye" label="Xem công nợ" [routerLink]="['/cong-no', i.id]"></a></td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem công nợ')" [routerLink]="['/cong-no', i.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="9" class="state" i18n>Không có khoản công nợ phù hợp.</td></tr>
+              <tr><td colspan="9" class="state" i18n>{{ i18n.t('Không có khoản công nợ phù hợp.') }}</td></tr>
             }
           }
         </tbody>
@@ -85,12 +85,13 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>Trước</button>
+      <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })
 export class AccountItemListComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(FINANCE_API);
   readonly partners = inject(PartnerDirectory);
 
@@ -105,26 +106,26 @@ export class AccountItemListComponent implements OnInit {
   readonly filters: FilterDef[] = [
     {
       key: 'kind',
-      label: $localize`Loại`,
+      label: xnkT('Loại'),
       type: 'select',
       options: [
-        { label: $localize`Phải thu`, value: 'AR' },
-        { label: $localize`Phải trả`, value: 'AP' },
+        { label: xnkT('Phải thu'), value: 'AR' },
+        { label: xnkT('Phải trả'), value: 'AP' },
       ],
     },
     {
       key: 'status',
-      label: $localize`Trạng thái`,
+      label: xnkT('Trạng thái'),
       type: 'select',
       options: STATUSES.map((s) => ({ label: accountStatusLabel(s), value: s })),
     },
     {
       key: 'overdue',
-      label: $localize`Quá hạn`,
+      label: xnkT('Quá hạn'),
       type: 'select',
-      options: [{ label: $localize`Chỉ khoản quá hạn`, value: 'true' }],
+      options: [{ label: xnkT('Chỉ khoản quá hạn'), value: 'true' }],
     },
-    { key: 'currency', label: $localize`Đồng tiền (ví dụ USD)`, type: 'text' },
+    { key: 'currency', label: xnkT('Đồng tiền (ví dụ USD)'), type: 'text' },
   ];
 
   ngOnInit(): void {

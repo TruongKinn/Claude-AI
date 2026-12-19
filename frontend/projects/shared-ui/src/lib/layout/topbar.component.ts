@@ -1,5 +1,6 @@
 import { NgClass } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
+import { XnkI18n } from '../i18n/xnk-i18n';
 
 export type TopbarStatusTone = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
@@ -24,11 +25,11 @@ export interface TopbarTab {
   template: `
     <header class="xnk-topbar">
       @if (breadcrumb().length) {
-        <nav class="xnk-topbar__crumbs" aria-label="Đường dẫn">
+        <nav class="xnk-topbar__crumbs" [attr.aria-label]="i18n.t('Đường dẫn')">
           <ol>
             @for (crumb of breadcrumb(); track $index; let last = $last) {
               <li [class.is-last]="last" [attr.aria-current]="last ? 'page' : null">
-                <span>{{ crumb }}</span>
+                <span>{{ i18n.t(crumb) }}</span>
                 @if (!last) {
                   <span class="xnk-topbar__sep" aria-hidden="true">/</span>
                 }
@@ -53,7 +54,7 @@ export interface TopbarTab {
               [attr.aria-selected]="tab.key === activeTab()"
               (click)="tabChange.emit(tab.key)"
             >
-              {{ tab.label }}
+              {{ i18n.t(tab.label) }}
             </button>
           }
         </div>
@@ -198,6 +199,7 @@ export interface TopbarTab {
   `,
 })
 export class TopbarComponent {
+  protected readonly i18n = inject(XnkI18n);
   readonly breadcrumb = input<string[]>([]);
   readonly status = input<TopbarStatus | null>(null);
   readonly tabs = input<readonly TopbarTab[]>([]);

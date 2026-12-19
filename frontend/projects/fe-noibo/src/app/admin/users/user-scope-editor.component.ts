@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, input, output, signal, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -6,17 +6,18 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { ScopeEditError, cleanScopeSet, upsertValueLimit } from './scope-set.logic';
 import type { ContractValueLimit, CurrencyItem, ScopeSetBody, PartnerItem, BranchItem } from '../../master-data/models';
 
+import { xnkT, XnkI18n } from 'shared-ui';
 /** Thông báo lỗi cho từng mã lỗi của hạn mức. */
 export function scopeErrorMessage(error: ScopeEditError): string {
   switch (error) {
     case 'CURRENCY_REQUIRED':
-      return $localize`Chọn đồng tiền cho hạn mức.`;
+      return xnkT('Chọn đồng tiền cho hạn mức.');
     case 'AMOUNT_INVALID':
-      return $localize`Số tiền chỉ gồm chữ số và dấu chấm thập phân.`;
+      return xnkT('Số tiền chỉ gồm chữ số và dấu chấm thập phân.');
     case 'AMOUNT_NOT_POSITIVE':
-      return $localize`Hạn mức phải lớn hơn 0.`;
+      return xnkT('Hạn mức phải lớn hơn 0.');
     case 'AMOUNT_SCALE':
-      return $localize`Số chữ số thập phân vượt quá quy định của đồng tiền.`;
+      return xnkT('Số chữ số thập phân vượt quá quy định của đồng tiền.');
   }
 }
 
@@ -76,8 +77,8 @@ export function scopeErrorMessage(error: ScopeEditError): string {
   `,
   template: `
     <section class="section">
-      <h3 i18n>Chi nhánh</h3>
-      <p class="hint" i18n>Người dùng chỉ thấy dữ liệu của chi nhánh được chọn.</p>
+      <h3 i18n>{{ i18n.t('Chi nhánh') }}</h3>
+      <p class="hint" i18n>{{ i18n.t('Người dùng chỉ thấy dữ liệu của chi nhánh được chọn.') }}</p>
       <nz-select
         nzMode="multiple"
         style="width: 100%"
@@ -85,13 +86,13 @@ export function scopeErrorMessage(error: ScopeEditError): string {
         (ngModelChange)="setBranches($event)"
         [nzOptions]="branchOptions()"
         [nzPlaceHolder]="branchPlaceholder"
-        aria-label="Chi nhánh trong phạm vi"
+        [attr.aria-label]="i18n.t('Chi nhánh trong phạm vi')"
       />
     </section>
 
     <section class="section">
-      <h3 i18n>Đối tác</h3>
-      <p class="hint" i18n>Để trống nếu vai trò nội bộ không giới hạn theo đối tác.</p>
+      <h3 i18n>{{ i18n.t('Đối tác') }}</h3>
+      <p class="hint" i18n>{{ i18n.t('Để trống nếu vai trò nội bộ không giới hạn theo đối tác.') }}</p>
       <nz-select
         nzMode="multiple"
         style="width: 100%"
@@ -99,13 +100,13 @@ export function scopeErrorMessage(error: ScopeEditError): string {
         (ngModelChange)="setPartners($event)"
         [nzOptions]="partnerOptions()"
         [nzPlaceHolder]="partnerPlaceholder"
-        aria-label="Đối tác trong phạm vi"
+        [attr.aria-label]="i18n.t('Đối tác trong phạm vi')"
       />
     </section>
 
     <section class="section">
-      <h3 i18n>Đồng tiền</h3>
-      <p class="hint" i18n>Chỉ cho phép thao tác với các đồng tiền đã chọn.</p>
+      <h3 i18n>{{ i18n.t('Đồng tiền') }}</h3>
+      <p class="hint" i18n>{{ i18n.t('Chỉ cho phép thao tác với các đồng tiền đã chọn.') }}</p>
       <nz-select
         nzMode="multiple"
         style="width: 100%"
@@ -113,13 +114,13 @@ export function scopeErrorMessage(error: ScopeEditError): string {
         (ngModelChange)="setCurrencies($event)"
         [nzOptions]="currencyOptions()"
         [nzPlaceHolder]="currencyPlaceholder"
-        aria-label="Đồng tiền trong phạm vi"
+        [attr.aria-label]="i18n.t('Đồng tiền trong phạm vi')"
       />
     </section>
 
     <section class="section">
-      <h3 i18n>Hạn mức giá trị hợp đồng</h3>
-      <p class="hint" i18n>Hợp đồng vượt hạn mức theo đồng tiền sẽ bị từ chối. Không có dòng nghĩa là không giới hạn.</p>
+      <h3 i18n>{{ i18n.t('Hạn mức giá trị hợp đồng') }}</h3>
+      <p class="hint" i18n>{{ i18n.t('Hợp đồng vượt hạn mức theo đồng tiền sẽ bị từ chối. Không có dòng nghĩa là không giới hạn.') }}</p>
       <div class="row">
         <nz-select
           style="width: 140px"
@@ -127,17 +128,17 @@ export function scopeErrorMessage(error: ScopeEditError): string {
           (ngModelChange)="newCurrency.set($event)"
           [nzOptions]="currencyOptions()"
           [nzPlaceHolder]="currencyPlaceholder"
-          aria-label="Đồng tiền của hạn mức"
+          [attr.aria-label]="i18n.t('Đồng tiền của hạn mức')"
         />
         <input
-          nz-input
+         nz-input
           style="width: 200px"
           [ngModel]="newAmount()"
           (ngModelChange)="newAmount.set($event)"
           [placeholder]="amountPlaceholder"
-          aria-label="Số tiền tối đa"
+          [attr.aria-label]="i18n.t('Số tiền tối đa')"
         />
-        <button nz-button type="button" (click)="addLimit()" i18n>Thêm hạn mức</button>
+        <button nz-button type="button" (click)="addLimit()" i18n>{{ i18n.t('Thêm hạn mức') }}</button>
       </div>
       @if (limitError(); as message) {
         <p class="error" role="alert">{{ message }}</p>
@@ -147,7 +148,7 @@ export function scopeErrorMessage(error: ScopeEditError): string {
           <li>
             <span>{{ l.currency }}</span>
             <span class="xnk-num">{{ l.maxContractValue }}</span>
-            <button nz-button nzType="link" type="button" (click)="removeLimit(l.currency)" i18n>Xóa</button>
+            <button nz-button nzType="link" type="button" (click)="removeLimit(l.currency)" i18n>{{ i18n.t('Xóa') }}</button>
           </li>
         }
       </ul>
@@ -155,6 +156,7 @@ export function scopeErrorMessage(error: ScopeEditError): string {
   `,
 })
 export class UserScopeEditorComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   readonly branches = input<readonly BranchItem[]>([]);
   readonly partners = input<readonly PartnerItem[]>([]);
   readonly currencies = input<readonly CurrencyItem[]>([]);
@@ -162,10 +164,10 @@ export class UserScopeEditorComponent implements OnInit {
   readonly initial = input<ScopeSetBody | null>(null);
   readonly scopesChange = output<ScopeSetBody>();
 
-  readonly branchPlaceholder = $localize`Chọn chi nhánh`;
-  readonly partnerPlaceholder = $localize`Chọn đối tác`;
-  readonly currencyPlaceholder = $localize`Chọn đồng tiền`;
-  readonly amountPlaceholder = $localize`Số tiền tối đa`;
+  readonly branchPlaceholder = xnkT('Chọn chi nhánh');
+  readonly partnerPlaceholder = xnkT('Chọn đối tác');
+  readonly currencyPlaceholder = xnkT('Chọn đồng tiền');
+  readonly amountPlaceholder = xnkT('Số tiền tối đa');
 
   readonly branchIds = signal<string[]>([]);
   readonly partnerIds = signal<string[]>([]);

@@ -7,7 +7,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { firstValueFrom, catchError, map, merge, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
 import { WorkingBranchStore } from '../../branch/working-branch.store';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -104,44 +104,44 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
     <h1 class="page-title">{{ isEdit() ? editTitle : newTitle }}</h1>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được hợp đồng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được hợp đồng. Thử lại sau.') }}</p>
     }
 
     @if (!loading() && !loadError()) {
       @if (readOnly()) {
-        <p class="notice" role="status" i18n>Hợp đồng ở trạng thái này không sửa được.</p>
+        <p class="notice" role="status" i18n>{{ i18n.t('Hợp đồng ở trạng thái này không sửa được.') }}</p>
       }
 
       @if (director().required) {
         <div class="notice" role="status">
-          <strong i18n>Hợp đồng này cần Giám đốc XNK duyệt.</strong>
-          <span i18n>Giá trị đạt hoặc vượt ngưỡng hiện hành:</span>
+          <strong i18n>{{ i18n.t('Hợp đồng này cần Giám đốc XNK duyệt.') }}</strong>
+          <span i18n>{{ i18n.t('Giá trị đạt hoặc vượt ngưỡng hiện hành:') }}</span>
           <span class="xnk-num">{{ thresholdText() }}</span>
-          <span class="hint" style="display: block" i18n>Hệ thống xác định lại ngưỡng khi bạn nộp duyệt.</span>
+          <span class="hint" style="display: block" i18n>{{ i18n.t('Hệ thống xác định lại ngưỡng khi bạn nộp duyệt.') }}</span>
         </div>
       }
 
       <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
         <div class="grid">
           <label class="field">
-            <span i18n>Đối tác</span>
-            <nz-select formControlName="partnerId" [nzOptions]="partnerOptions()" nzShowSearch aria-label="Đối tác" />
+            <span i18n>{{ i18n.t('Đối tác') }}</span>
+            <nz-select formControlName="partnerId" [nzOptions]="partnerOptions()" nzShowSearch [attr.aria-label]="i18n.t('Đối tác')" />
             @if (form.controls.partnerId.touched && form.controls.partnerId.invalid) {
-              <small class="error-text" role="alert" i18n>Chọn đối tác.</small>
+              <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn đối tác.') }}</small>
             }
           </label>
 
           <label class="field">
-            <span i18n>Chi nhánh</span>
-            <nz-select formControlName="branchId" [nzOptions]="branchOptions()" aria-label="Chi nhánh" />
+            <span i18n>{{ i18n.t('Chi nhánh') }}</span>
+            <nz-select formControlName="branchId" [nzOptions]="branchOptions()" [attr.aria-label]="i18n.t('Chi nhánh')" />
             @if (form.controls.branchId.touched && form.controls.branchId.invalid) {
-              <small class="error-text" role="alert" i18n>Chọn chi nhánh.</small>
+              <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn chi nhánh.') }}</small>
             }
           </label>
 
           <label class="field">
-            <span i18n>Hướng</span>
-            <nz-select formControlName="direction" [nzOptions]="directionOptions" aria-label="Hướng" />
+            <span i18n>{{ i18n.t('Hướng') }}</span>
+            <nz-select formControlName="direction" [nzOptions]="directionOptions" [attr.aria-label]="i18n.t('Hướng')" />
           </label>
 
           <label class="field">
@@ -150,59 +150,60 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
           </label>
 
           <label class="field">
-            <span i18n>Địa điểm Incoterms</span>
+            <span i18n>{{ i18n.t('Địa điểm Incoterms') }}</span>
             <input nz-input formControlName="incotermPlace" maxlength="200" />
           </label>
 
           <label class="field">
-            <span i18n>Đồng tiền</span>
-            <nz-select formControlName="currency" [nzOptions]="currencyOptions()" aria-label="Đồng tiền" />
+            <span i18n>{{ i18n.t('Đồng tiền') }}</span>
+            <nz-select formControlName="currency" [nzOptions]="currencyOptions()" [attr.aria-label]="i18n.t('Đồng tiền')" />
             @if (form.controls.currency.touched && form.controls.currency.invalid) {
-              <small class="error-text" role="alert" i18n>Chọn đồng tiền.</small>
+              <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn đồng tiền.') }}</small>
             }
           </label>
 
           <label class="field">
-            <span i18n>Giá trị hợp đồng</span>
+            <span i18n>{{ i18n.t('Giá trị hợp đồng') }}</span>
             <input nz-input formControlName="totalValue" inputmode="decimal" autocomplete="off" class="xnk-num" />
             @if (form.controls.totalValue.touched && form.controls.totalValue.invalid) {
-              <small class="error-text" role="alert" i18n>Nhập số lớn hơn 0, tối đa 4 chữ số thập phân.</small>
+              <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập số lớn hơn 0, tối đa 4 chữ số thập phân.') }}</small>
             }
           </label>
 
           <label class="field">
-            <span i18n>Ngày ký</span>
-            <xnk-date-picker formControlName="signedDate" ariaLabel="Ngày ký" />
+            <span i18n>{{ i18n.t('Ngày ký') }}</span>
+            <xnk-date-picker formControlName="signedDate" [ariaLabel]="i18n.t('Ngày ký')" />
             @if (form.controls.signedDate.touched && form.controls.signedDate.invalid) {
-              <small class="error-text" role="alert" i18n>Chọn ngày ký.</small>
+              <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn ngày ký.') }}</small>
             }
           </label>
 
           <label class="field">
-            <span i18n>Hiệu lực từ</span>
-            <xnk-date-picker formControlName="validFrom" ariaLabel="Hiệu lực từ" />
+            <span i18n>{{ i18n.t('Hiệu lực từ') }}</span>
+            <xnk-date-picker formControlName="validFrom" [ariaLabel]="i18n.t('Hiệu lực từ')" />
           </label>
 
           <label class="field">
-            <span i18n>Hiệu lực đến</span>
-            <xnk-date-picker formControlName="validTo" ariaLabel="Hiệu lực đến" />
+            <span i18n>{{ i18n.t('Hiệu lực đến') }}</span>
+            <xnk-date-picker formControlName="validTo" [ariaLabel]="i18n.t('Hiệu lực đến')" />
             @if (form.errors?.['validityOrder'] && form.touched) {
-              <small class="error-text" role="alert" i18n>Ngày hết hiệu lực phải sau ngày bắt đầu.</small>
+              <small class="error-text" role="alert" i18n>{{ i18n.t('Ngày hết hiệu lực phải sau ngày bắt đầu.') }}</small>
             }
           </label>
         </div>
       </form>
 
       <div class="actions">
-        <a class="ghost-btn" [routerLink]="cancelLink()" i18n>Hủy</a>
+        <a class="ghost-btn" [routerLink]="cancelLink()" i18n>{{ i18n.t('Hủy') }}</a>
         @if (!readOnly()) {
-          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>Lưu nháp</button>
+          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu nháp') }}</button>
         }
       </div>
     }
   `,
 })
 export class ContractFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có khi mở /hop-dong/:id/sua. Không có khi tạo mới. */
   readonly id = input<string>();
 
@@ -214,11 +215,11 @@ export class ContractFormComponent implements OnInit {
   private readonly message = inject(NzMessageService);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  readonly newTitle = $localize`Tạo hợp đồng`;
-  readonly editTitle = $localize`Sửa hợp đồng`;
+  readonly newTitle = xnkT('Tạo hợp đồng');
+  readonly editTitle = xnkT('Sửa hợp đồng');
   readonly directionOptions = [
-    { label: $localize`Nhập`, value: 'IMPORT' },
-    { label: $localize`Xuất`, value: 'EXPORT' },
+    { label: xnkT('Nhập'), value: 'IMPORT' },
+    { label: xnkT('Xuất'), value: 'EXPORT' },
   ];
   readonly incotermOptions = INCOTERMS.map((t) => ({ label: t, value: t }));
 
@@ -230,7 +231,7 @@ export class ContractFormComponent implements OnInit {
   readonly loadError = signal(false);
   readonly saving = signal(false);
   readonly contractNo = signal('');
-  readonly breadcrumb = computed(() => ['Nghiệp vụ', 'Hợp đồng', this.isEdit() ? this.contractNo() || this.newTitle : this.newTitle]);
+  readonly breadcrumb = computed(() => [xnkT('Nghiệp vụ'), xnkT('Hợp đồng'), this.isEdit() ? this.contractNo() || this.newTitle : this.newTitle]);
   readonly readOnly = signal(false);
   readonly cancelLink = computed(() => (this.isEdit() ? ['/hop-dong', this.id()] : ['/hop-dong']));
 
@@ -363,7 +364,7 @@ export class ContractFormComponent implements OnInit {
         const created = await firstValueFrom(this.api.createContract(body, this.idempotencyKey));
         savedId = created.id;
       }
-      this.message.success($localize`Đã lưu hợp đồng.`);
+      this.message.success(xnkT('Đã lưu hợp đồng.'));
       void this.router.navigate(['/hop-dong', savedId]);
     } catch (err) {
       this.message.error(tradeErrorMessage(err));

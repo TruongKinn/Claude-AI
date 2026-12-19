@@ -1,6 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, XnkI18n } from 'shared-ui';
 
 /** Đích của permissionGuard (FORBIDDEN_PATH trong shared-ui) khi người dùng không đủ quyền cho màn hình. */
 @Component({
@@ -28,13 +28,14 @@ import { TopbarComponent } from 'shared-ui';
     }
   `,
   template: `
-    <xnk-topbar [breadcrumb]="['Không có quyền']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Không có quyền')]" />
 
     <section class="empty">
-      <h1 i18n>Bạn không có quyền xem màn hình này</h1>
-      <p i18n>Nếu cần truy cập, hãy liên hệ quản trị viên để được cấp quyền.</p>
-      <a routerLink="/" i18n>Về trang tổng quan</a>
+      <h1 i18n>{{ i18n.t('Bạn không có quyền xem màn hình này') }}</h1>
+      <p i18n>{{ i18n.t('Nếu cần truy cập, hãy liên hệ quản trị viên để được cấp quyền.') }}</p>
+      <a routerLink="/" i18n>{{ i18n.t('Về trang tổng quan') }}</a>
     </section>
   `,
 })
-export class ForbiddenPageComponent {}
+export class ForbiddenPageComponent {
+  protected readonly i18n = inject(XnkI18n);}

@@ -1,23 +1,24 @@
 import { TradeService, LogisticsService } from 'api-client';
 import type { StatusTone } from 'shared-ui';
 
+import { xnkT } from 'shared-ui';
 /** Nhãn trạng thái và định dạng hiển thị bằng tiếng Việt cho cổng đối tác. */
 export function orderStatusLabel(status: TradeService.OrderStatus): string {
   switch (status) {
     case TradeService.OrderStatus.Draft:
-      return 'Nháp';
+      return xnkT('Nháp');
     case TradeService.OrderStatus.Submitted:
-      return 'Chờ duyệt';
+      return xnkT('Chờ duyệt');
     case TradeService.OrderStatus.Approved:
-      return 'Đã duyệt';
+      return xnkT('Đã duyệt');
     case TradeService.OrderStatus.Rejected:
-      return 'Bị từ chối';
+      return xnkT('Bị từ chối');
     case TradeService.OrderStatus.InFulfillment:
-      return 'Đang thực hiện';
+      return xnkT('Đang thực hiện');
     case TradeService.OrderStatus.Completed:
-      return 'Hoàn tất';
+      return xnkT('Hoàn tất');
     case TradeService.OrderStatus.Cancelled:
-      return 'Đã hủy';
+      return xnkT('Đã hủy');
     default:
       return String(status);
   }
@@ -40,15 +41,15 @@ export function orderStatusTone(status: TradeService.OrderStatus): StatusTone {
 export function documentStatusLabel(status: LogisticsService.DocumentStatus): string {
   switch (status) {
     case LogisticsService.DocumentStatus.Draft:
-      return 'Nháp';
+      return xnkT('Nháp');
     case LogisticsService.DocumentStatus.Submitted:
-      return 'Chờ duyệt';
+      return xnkT('Chờ duyệt');
     case LogisticsService.DocumentStatus.Approved:
-      return 'Đã duyệt';
+      return xnkT('Đã duyệt');
     case LogisticsService.DocumentStatus.Rejected:
-      return 'Bị từ chối';
+      return xnkT('Bị từ chối');
     case LogisticsService.DocumentStatus.Superseded:
-      return 'Đã có bản mới thay thế';
+      return xnkT('Đã có bản mới thay thế');
     default:
       return String(status);
   }
@@ -71,34 +72,34 @@ export function documentStatusTone(status: LogisticsService.DocumentStatus): Sta
 export function documentTypeLabel(type: string): string {
   switch (type) {
     case 'COMMERCIAL_INVOICE':
-      return 'Hóa đơn thương mại';
+      return xnkT('Hóa đơn thương mại');
     case 'PACKING_LIST':
-      return 'Phiếu đóng gói';
+      return xnkT('Phiếu đóng gói');
     case 'BILL_OF_LADING':
-      return 'Vận đơn đường biển';
+      return xnkT('Vận đơn đường biển');
     case 'AIR_WAYBILL':
-      return 'Vận đơn hàng không';
+      return xnkT('Vận đơn hàng không');
     case 'CERTIFICATE_OF_ORIGIN':
-      return 'Giấy chứng nhận xuất xứ';
+      return xnkT('Giấy chứng nhận xuất xứ');
     case 'CUSTOMS_DECLARATION':
-      return 'Tờ khai hải quan';
+      return xnkT('Tờ khai hải quan');
     default:
       return type;
   }
 }
 
 export function directionLabel(direction: string): string {
-  return direction === 'IMPORT' ? 'Nhập khẩu' : direction === 'EXPORT' ? 'Xuất khẩu' : direction;
+  return direction === 'IMPORT' ? xnkT('Nhập khẩu') : direction === 'EXPORT' ? xnkT('Xuất khẩu') : direction;
 }
 
 export function scanStatusLabel(scanStatus: string): string {
   switch (scanStatus) {
     case 'CLEAN':
-      return 'Sẵn sàng';
+      return xnkT('Sẵn sàng');
     case 'PENDING':
-      return 'Đang kiểm tra tệp';
+      return xnkT('Đang kiểm tra tệp');
     default:
-      return 'Không khả dụng';
+      return xnkT('Không khả dụng');
   }
 }
 

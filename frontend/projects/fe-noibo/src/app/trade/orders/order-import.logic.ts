@@ -1,5 +1,6 @@
 import type { OrderImportError, OrderImportJob, OrderImportStatus } from '../models';
 
+import { xnkT } from 'shared-ui';
 /** Giới hạn của POST /order-imports: tệp XLSX tối đa 20 MB. */
 export const IMPORT_MAX_BYTES = 20 * 1024 * 1024;
 export const IMPORT_EXTENSION = '.xlsx';
@@ -17,11 +18,11 @@ export function validateImportFile(file: { name: string; size: number }): Import
 export function importFileMessage(problem: ImportFileProblem): string {
   switch (problem) {
     case 'type':
-      return $localize`Chỉ nhận tệp .xlsx. Lưu tệp Excel dưới định dạng Excel Workbook rồi thử lại.`;
+      return xnkT('Chỉ nhận tệp .xlsx. Lưu tệp Excel dưới định dạng Excel Workbook rồi thử lại.');
     case 'size':
-      return $localize`Tệp vượt quá 20 MB. Chia tệp thành nhiều phần nhỏ hơn.`;
+      return xnkT('Tệp vượt quá 20 MB. Chia tệp thành nhiều phần nhỏ hơn.');
     case 'empty':
-      return $localize`Tệp trống. Chọn tệp khác.`;
+      return xnkT('Tệp trống. Chọn tệp khác.');
   }
 }
 
@@ -29,13 +30,13 @@ export function importFileMessage(problem: ImportFileProblem): string {
 export function importUploadMessage(httpStatus: number | undefined): string {
   switch (httpStatus) {
     case 413:
-      return $localize`Tệp vượt quá 20 MB. Chia tệp thành nhiều phần nhỏ hơn.`;
+      return xnkT('Tệp vượt quá 20 MB. Chia tệp thành nhiều phần nhỏ hơn.');
     case 415:
-      return $localize`Chỉ nhận tệp .xlsx.`;
+      return xnkT('Chỉ nhận tệp .xlsx.');
     case 429:
-      return $localize`Đang có quá nhiều lượt nhập. Thử lại sau ít phút.`;
+      return xnkT('Đang có quá nhiều lượt nhập. Thử lại sau ít phút.');
     default:
-      return $localize`Không tải được tệp lên. Thử lại sau.`;
+      return xnkT('Không tải được tệp lên. Thử lại sau.');
   }
 }
 
@@ -55,13 +56,13 @@ export function importProgressPercent(job: Pick<OrderImportJob, 'status' | 'tota
 export function importStatusLabel(status: OrderImportStatus): string {
   switch (status) {
     case 'QUEUED':
-      return $localize`Đang chờ`;
+      return xnkT('Đang chờ');
     case 'RUNNING':
-      return $localize`Đang nhập`;
+      return xnkT('Đang nhập');
     case 'DONE':
-      return $localize`Hoàn tất`;
+      return xnkT('Hoàn tất');
     case 'FAILED':
-      return $localize`Thất bại`;
+      return xnkT('Thất bại');
   }
 }
 
@@ -80,13 +81,13 @@ export function importStatusTone(status: OrderImportStatus): 'pending' | 'approv
 export function importFieldLabel(field: string | undefined): string {
   switch (field) {
     case 'partnerCode':
-      return $localize`Mã đối tác`;
+      return xnkT('Mã đối tác');
     case 'productSku':
-      return $localize`Mã sản phẩm`;
+      return xnkT('Mã sản phẩm');
     case 'quantity':
-      return $localize`Số lượng`;
+      return xnkT('Số lượng');
     case 'orderDate':
-      return $localize`Ngày đơn`;
+      return xnkT('Ngày đơn');
     case undefined:
     case '':
       return '—';
@@ -112,7 +113,7 @@ export function errorRowsView(items: readonly OrderImportError[]): ImportErrorRo
       key: `${item.rowNo}-${index}`,
       rowNo: item.rowNo,
       field: importFieldLabel(item.field),
-      message: item.message?.trim() || $localize`Dòng không hợp lệ.`,
+      message: item.message?.trim() || xnkT('Dòng không hợp lệ.'),
     }))
     .sort((a, b) => a.rowNo - b.rowNo);
 }
@@ -122,5 +123,5 @@ export function importSummaryText(job: Pick<OrderImportJob, 'totalRows' | 'okRow
   const total = job.totalRows ?? 0;
   const ok = job.okRows ?? 0;
   const err = job.errorRows ?? 0;
-  return $localize`Hợp lệ ${ok}:ok: · Lỗi ${err}:err: · Tổng ${total}:total:`;
+  return xnkT('Hợp lệ {ok} · Lỗi {err} · Tổng {total}', { ok, err, total });
 }

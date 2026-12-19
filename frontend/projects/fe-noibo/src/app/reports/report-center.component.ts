@@ -3,7 +3,7 @@ import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Subscription, timer, switchMap } from 'rxjs';
-import { AccessContextStore, HasPermissionDirective, TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
+import { AccessContextStore, HasPermissionDirective, TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
 import { PLATFORM_API, type ReportJob, type ReportJobType } from '../platform/platform.api';
 import { LIST_PAGE_STYLES } from '../shared/list-page.styles';
 import {
@@ -107,59 +107,59 @@ const REFRESH_MS = 5000;
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Quản lý', 'Báo cáo']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Báo cáo')]" />
 
-    <h1 class="page-title" i18n>Báo cáo</h1>
-    <p class="sub" i18n>Báo cáo lớn chạy nền và xuất ra XLSX. Bạn có thể làm việc khác trong khi chờ.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Báo cáo') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Báo cáo lớn chạy nền và xuất ra XLSX. Bạn có thể làm việc khác trong khi chờ.') }}</p>
 
     <section *xnkHasPermission="'report:export'" class="card" aria-labelledby="request-title">
-      <h2 class="card__title" id="request-title" i18n>Yêu cầu báo cáo mới</h2>
+      <h2 class="card__title" id="request-title" i18n>{{ i18n.t('Yêu cầu báo cáo mới') }}</h2>
       <form class="form" (ngSubmit)="submit()">
         <label>
-          <span i18n>Loại báo cáo</span>
-          <select name="type" [(ngModel)]="type" aria-label="Loại báo cáo" i18n-aria-label>
+          <span i18n>{{ i18n.t('Loại báo cáo') }}</span>
+          <select name="type" [(ngModel)]="type" [attr.aria-label]="i18n.t('Loại báo cáo')" i18n-aria-label>
             @for (t of types; track t) {
               <option [value]="t">{{ typeLabel(t) }}</option>
             }
           </select>
         </label>
         <label>
-          <span i18n>Từ ngày</span>
-          <xnk-date-picker name="dateFrom" [(ngModel)]="dateFrom" ariaLabel="Từ ngày" />
+          <span i18n>{{ i18n.t('Từ ngày') }}</span>
+          <xnk-date-picker name="dateFrom" [(ngModel)]="dateFrom" [ariaLabel]="i18n.t('Từ ngày')" />
         </label>
         <label>
-          <span i18n>Đến ngày</span>
-          <xnk-date-picker name="dateTo" [(ngModel)]="dateTo" ariaLabel="Đến ngày" />
+          <span i18n>{{ i18n.t('Đến ngày') }}</span>
+          <xnk-date-picker name="dateTo" [(ngModel)]="dateTo" [ariaLabel]="i18n.t('Đến ngày')" />
         </label>
         <button type="submit" class="primary-btn" [disabled]="submitting() || !rangeValid()">
           @if (submitting()) {
-            <span i18n>Đang gửi…</span>
+            <span i18n>{{ i18n.t('Đang gửi…') }}</span>
           } @else {
-            <span i18n>Yêu cầu xuất báo cáo</span>
+            <span i18n>{{ i18n.t('Yêu cầu xuất báo cáo') }}</span>
           }
         </button>
       </form>
       @if (!rangeValid()) {
-        <p class="error" role="alert" i18n>Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.</p>
+        <p class="error" role="alert" i18n>{{ i18n.t('Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.') }}</p>
       }
       @if (requestError(); as msg) {
         <p class="error" role="alert">{{ msg }}</p>
       }
-      <p class="hint" i18n>Báo cáo luôn bị thu hẹp theo phạm vi của bạn (chi nhánh, đối tác, đồng tiền).</p>
+      <p class="hint" i18n>{{ i18n.t('Báo cáo luôn bị thu hẹp theo phạm vi của bạn (chi nhánh, đối tác, đồng tiền).') }}</p>
     </section>
 
     @if (loadError()) {
-      <p class="error" role="alert" i18n>Không tải được danh sách báo cáo. Thử lại sau.</p>
+      <p class="error" role="alert" i18n>{{ i18n.t('Không tải được danh sách báo cáo. Thử lại sau.') }}</p>
     }
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Loại báo cáo</th>
-            <th scope="col" i18n>Yêu cầu lúc</th>
-            <th scope="col" i18n>Trạng thái</th>
-            <th scope="col" i18n>Tải về</th>
+            <th scope="col" i18n>{{ i18n.t('Loại báo cáo') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Yêu cầu lúc') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Tải về') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -177,23 +177,23 @@ const REFRESH_MS = 5000;
                 @switch (state(job)) {
                   @case ('ready') {
                     <button type="button" class="link-btn" (click)="download(job)" [attr.aria-label]="downloadLabel(job)">
-                      <span i18n>Tải về</span>
+                      <span i18n>{{ i18n.t('Tải về') }}</span>
                     </button>
                   }
                   @case ('waiting') {
-                    <span class="muted" i18n>Đang xử lý, trang tự cập nhật</span>
+                    <span class="muted" i18n>{{ i18n.t('Đang xử lý, trang tự cập nhật') }}</span>
                   }
                   @case ('unavailable') {
-                    <span class="muted" i18n>Không có tệp để tải</span>
+                    <span class="muted" i18n>{{ i18n.t('Không có tệp để tải') }}</span>
                   }
                   @case ('forbidden') {
-                    <span class="muted" i18n>Cần quyền xuất báo cáo</span>
+                    <span class="muted" i18n>{{ i18n.t('Cần quyền xuất báo cáo') }}</span>
                   }
                 }
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="4" class="note" i18n>Chưa có báo cáo nào.</td></tr>
+            <tr><td colspan="4" class="note" i18n>{{ i18n.t('Chưa có báo cáo nào.') }}</td></tr>
           }
         </tbody>
       </table>
@@ -201,6 +201,7 @@ const REFRESH_MS = 5000;
   `,
 })
 export class ReportCenterComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(PLATFORM_API);
   private readonly access = inject(AccessContextStore);
   private readonly destroyRef = inject(DestroyRef);
@@ -226,7 +227,7 @@ export class ReportCenterComponent implements OnInit {
   }
 
   downloadLabel(job: ReportJob): string {
-    return $localize`Tải báo cáo ${this.typeLabel(job.type)}:type:`;
+    return `${xnkT('Tải báo cáo')} ${this.typeLabel(job.type)}`;
   }
 
   statusText(job: ReportJob): string {
@@ -271,7 +272,7 @@ export class ReportCenterComponent implements OnInit {
     if (!canDownloadReport(job, this.access.hasPermission('report:export'))) return;
     this.api.getReportDownloadUrl(job.id).subscribe({
       next: (url) => window.open(url, '_blank', 'noopener'),
-      error: () => this.requestError.set($localize`Không tải được báo cáo. Thử lại sau.`),
+      error: () => this.requestError.set(xnkT('Không tải được báo cáo. Thử lại sau.')),
     });
   }
 

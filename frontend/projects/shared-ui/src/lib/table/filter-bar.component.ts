@@ -4,6 +4,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 
+import { xnkT } from '../i18n/xnk-i18n';
 export interface FilterDef {
   /** Tên tham số truy vấn phẳng, ví dụ 'status' hoặc 'partnerId'. */
   key: string;
@@ -30,11 +31,11 @@ export type FilterValues = Record<string, string>;
             (ngModelChange)="setValue(f.key, $event)"
             [nzOptions]="f.options ?? []"
             [nzPlaceHolder]="f.label"
-            nzAllowClear
+           nzAllowClear
           />
         } @else {
           <input
-            nz-input
+           nz-input
             style="width: 200px"
             [ngModel]="values()[f.key] ?? ''"
             (ngModelChange)="setValue(f.key, $event)"
@@ -50,8 +51,8 @@ export type FilterValues = Record<string, string>;
 })
 export class FilterBarComponent {
   readonly filters = input<readonly FilterDef[]>([]);
-  readonly applyLabel = input('Lọc');
-  readonly resetLabel = input('Xóa lọc');
+  readonly applyLabel = input(xnkT('Lọc'));
+  readonly resetLabel = input(xnkT('Xóa lọc'));
   readonly filtersChange = output<FilterValues>();
 
   readonly values = signal<FilterValues>({});

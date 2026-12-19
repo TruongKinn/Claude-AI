@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AccessContextStore, FilterBarComponent, FilterDef, FilterValues, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, FilterBarComponent, FilterDef, FilterValues, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { formatDate } from '../../trade/trade-labels';
 import { FINANCE_API } from '../finance.api';
@@ -28,34 +28,34 @@ export function toTaxRateFilters(values: FilterValues): { hsCode?: string; taxTy
   imports: [RouterLink, FilterBarComponent, TopbarComponent],
   styles: [LIST_PAGE_STYLES],
   template: `
-    <xnk-topbar [breadcrumb]="['Danh mục', 'Mã HS và biểu thuế']">
+    <xnk-topbar [breadcrumb]="[i18n.t('Danh mục'), i18n.t('Mã HS và biểu thuế')]">
       <div xnkActions>
         @if (canManage()) {
-          <a class="primary-btn" routerLink="/ma-hs/moi" i18n>Thêm biểu thuế</a>
+          <a class="primary-btn" routerLink="/ma-hs/moi" i18n>{{ i18n.t('Thêm biểu thuế') }}</a>
         }
       </div>
     </xnk-topbar>
 
-    <h1 class="page-title" i18n>Mã HS và biểu thuế</h1>
-    <p class="sub" i18n>Thuế suất có ngày hiệu lực. Đơn được tính theo biểu có hiệu lực vào ngày tính thuế.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Mã HS và biểu thuế') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Thuế suất có ngày hiệu lực. Đơn được tính theo biểu có hiệu lực vào ngày tính thuế.') }}</p>
 
     <div class="toolbar">
       <xnk-filter-bar [filters]="filters" (filtersChange)="onFilters($event)" />
     </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>Không tải được biểu thuế. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được biểu thuế. Thử lại sau.') }}</p>
     }
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Mã HS</th>
-            <th scope="col" i18n>Loại thuế</th>
-            <th scope="col" class="num" i18n>Thuế suất</th>
-            <th scope="col" i18n>Hiệu lực từ</th>
-            <th scope="col" i18n>Hiệu lực đến</th>
+            <th scope="col" i18n>{{ i18n.t('Mã HS') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Loại thuế') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Thuế suất') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Hiệu lực từ') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Hiệu lực đến') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -65,11 +65,11 @@ export function toTaxRateFilters(values: FilterValues): { hsCode?: string; taxTy
               <td>{{ taxText(r.taxType) }}</td>
               <td class="num xnk-num">{{ percent(r.rate) }}</td>
               <td class="xnk-num">{{ dateText(r.effectiveFrom) }}</td>
-              <td class="xnk-num">{{ r.effectiveTo ? dateText(r.effectiveTo) : 'Không thời hạn' }}</td>
+              <td class="xnk-num">{{ r.effectiveTo ? dateText(r.effectiveTo) : i18n.t('Không thời hạn') }}</td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="5" class="state" i18n>Chưa có biểu thuế phù hợp.</td></tr>
+              <tr><td colspan="5" class="state" i18n>{{ i18n.t('Chưa có biểu thuế phù hợp.') }}</td></tr>
             }
           }
         </tbody>
@@ -77,12 +77,13 @@ export function toTaxRateFilters(values: FilterValues): { hsCode?: string; taxTy
     </div>
 
     <div class="pager">
-      <button type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>Trước</button>
-      <button type="button" [disabled]="(page() + 1) * PAGE >= total() || loading()" (click)="go(page() + 1)" i18n>Sau</button>
+      <button type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>{{ i18n.t('Trước') }}</button>
+      <button type="button" [disabled]="(page() + 1) * PAGE >= total() || loading()"  (click)="go(page() + 1)" i18n>Sau</button>
     </div>
   `,
 })
 export class TaxRateAdminComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(FINANCE_API);
   private readonly access = inject(AccessContextStore);
 
@@ -98,10 +99,10 @@ export class TaxRateAdminComponent implements OnInit {
   readonly canManage = () => this.access.user()?.permissions.includes('tax:manage') ?? false;
 
   readonly filters: FilterDef[] = [
-    { key: 'hsCode', label: $localize`Mã HS (tiền tố)`, type: 'text' },
+    { key: 'hsCode', label: xnkT('Mã HS (tiền tố)'), type: 'text' },
     {
       key: 'taxType',
-      label: $localize`Loại thuế`,
+      label: xnkT('Loại thuế'),
       type: 'select',
       options: TAX_TYPES.map((t) => ({ label: taxTypeLabel(t), value: t })),
     },

@@ -3,6 +3,7 @@ import { throwError } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import { ApiProblemError, ProblemDetails } from './problem-details';
 
+import { xnkT } from '../i18n/xnk-i18n';
 function isProblemBody(body: unknown): body is ProblemDetails {
   return typeof body === 'object' && body !== null && ('code' in body || 'status' in body || 'title' in body);
 }
@@ -19,7 +20,7 @@ export const problemDetailsInterceptor: HttpInterceptorFn = (req, next) =>
       }
       if (err.status === 0) {
         return throwError(
-          () => new ApiProblemError({ code: 'NETWORK_ERROR', title: 'Không kết nối được máy chủ' }, 0),
+          () => new ApiProblemError({ code: 'NETWORK_ERROR', title: xnkT('Không kết nối được máy chủ') }, 0),
         );
       }
       if (isProblemBody(err.error)) {

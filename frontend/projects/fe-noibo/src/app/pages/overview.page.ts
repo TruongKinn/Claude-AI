@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { ApprovalInboxComponent } from '../dashboard/approval-inbox.component';
 import { RoleDashboardComponent } from '../dashboard/role-dashboard.component';
 import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data';
@@ -145,10 +145,10 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
     }
   `,
   template: `
-    <xnk-topbar [breadcrumb]="['Tổng quan']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Tổng quan')]" />
 
-    <h1 class="greeting">Xin chào{{ greetingName() }}</h1>
-    <p class="sub">Hôm nay bạn có 3 việc cần xử lý tại chi nhánh Hải Phòng.</p>
+    <h1 class="greeting">{{ i18n.t('Xin chào') }}{{ greetingName() }}</h1>
+    <p class="sub">{{ i18n.t('Hôm nay bạn có 3 việc cần xử lý tại chi nhánh Hải Phòng.') }}</p>
 
     <xnk-role-dashboard />
 
@@ -164,16 +164,16 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
     <div class="columns">
       <section class="card" aria-labelledby="recent-docs">
         <div class="card__head">
-          <h2 class="card__title" id="recent-docs">Chứng từ gần đây</h2>
-          <a class="link" routerLink="/chung-tu">Xem tất cả</a>
+          <h2 class="card__title" id="recent-docs">{{ i18n.t('Chứng từ gần đây') }}</h2>
+          <a class="link" routerLink="/chung-tu">{{ i18n.t('Xem tất cả') }}</a>
         </div>
         <table>
           <thead>
             <tr>
-              <th scope="col">Mã chứng từ</th>
-              <th scope="col">Đối tác</th>
-              <th scope="col" class="num">Giá trị</th>
-              <th scope="col">Trạng thái</th>
+              <th scope="col">{{ i18n.t('Mã chứng từ') }}</th>
+              <th scope="col">{{ i18n.t('Đối tác') }}</th>
+              <th scope="col" class="num">{{ i18n.t('Giá trị') }}</th>
+              <th scope="col">{{ i18n.t('Trạng thái') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -191,7 +191,7 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
 
       <section class="card" aria-labelledby="todo-title">
         <div class="card__head">
-          <h2 class="card__title" id="todo-title">Việc cần xử lý</h2>
+          <h2 class="card__title" id="todo-title">{{ i18n.t('Việc cần xử lý') }}</h2>
         </div>
         @for (task of tasks; track task.code) {
           <div class="task">
@@ -209,6 +209,7 @@ import { DOCUMENTS, OVERVIEW_TASKS, formatAmount } from '../data/xnk-dummy-data'
   `,
 })
 export class OverviewPageComponent {
+  protected readonly i18n = inject(XnkI18n);
   private readonly store = inject(AccessContextStore);
   readonly greetingName = computed(() => {
     const name = this.store.user()?.fullName;
@@ -218,9 +219,9 @@ export class OverviewPageComponent {
   readonly tasks = OVERVIEW_TASKS;
   readonly recentDocs = DOCUMENTS.slice(0, 3);
   readonly kpis = [
-    { label: 'Chứng từ chờ duyệt', value: '14', attention: true },
-    { label: 'Lô hàng đang vận chuyển', value: '7', attention: false },
-    { label: 'Công nợ phải thu', value: '2,48 tỷ ₫', attention: false },
-    { label: 'Tỷ giá cần cập nhật', value: '3', attention: false },
+    { label: xnkT('Chứng từ chờ duyệt'), value: '14', attention: true },
+    { label: xnkT('Lô hàng đang vận chuyển'), value: '7', attention: false },
+    { label: xnkT('Công nợ phải thu'), value: xnkT('2,48 tỷ ₫'), attention: false },
+    { label: xnkT('Tỷ giá cần cập nhật'), value: '3', attention: false },
   ];
 }

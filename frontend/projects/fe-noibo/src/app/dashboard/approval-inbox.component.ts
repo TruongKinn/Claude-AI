@@ -1,7 +1,7 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { AccessContextStore } from 'shared-ui';
+import { AccessContextStore, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../master-data/master-data.api';
 import { TRADE_API } from '../trade/trade.api';
 import type { ContractItem, OrderItem } from '../trade/models';
@@ -105,20 +105,20 @@ const INBOX_LIMIT = 20;
         @if (sections().contracts) {
           <section class="card" aria-labelledby="inbox-contracts">
             <div class="card__head">
-              <h2 class="card__title" id="inbox-contracts" i18n>Hợp đồng chờ duyệt</h2>
+              <h2 class="card__title" id="inbox-contracts" i18n>{{ i18n.t('Hợp đồng chờ duyệt') }}</h2>
               <span class="count xnk-num">{{ contractRows().length }}</span>
             </div>
             @if (contractError()) {
-              <p class="note" role="alert" i18n>Không tải được hợp đồng chờ duyệt.</p>
+              <p class="note" role="alert" i18n>{{ i18n.t('Không tải được hợp đồng chờ duyệt.') }}</p>
             } @else {
               <table>
                 <thead>
                   <tr>
-                    <th scope="col" i18n>Số hợp đồng</th>
-                    <th scope="col" i18n>Đối tác</th>
-                    <th scope="col" class="num" i18n>Giá trị</th>
-                    <th scope="col" i18n>Ngày ký</th>
-                    <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+                    <th scope="col" i18n>{{ i18n.t('Số hợp đồng') }}</th>
+                    <th scope="col" i18n>{{ i18n.t('Đối tác') }}</th>
+                    <th scope="col" class="num" i18n>{{ i18n.t('Giá trị') }}</th>
+                    <th scope="col" i18n>{{ i18n.t('Ngày ký') }}</th>
+                    <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -128,15 +128,15 @@ const INBOX_LIMIT = 20;
                       <td>
                         {{ partnerName(c.partnerId) }}
                         @if (c.requiresDirectorApproval) {
-                          <div class="director" i18n>Cần Giám đốc XNK</div>
+                          <div class="director" i18n>{{ i18n.t('Cần Giám đốc XNK') }}</div>
                         }
                       </td>
                       <td class="num xnk-num">{{ formatMoney(c.totalValue) }} {{ c.currency }}</td>
                       <td class="xnk-num">{{ dateText(c.signedDate) }}</td>
-                      <td><a class="link" [routerLink]="['/hop-dong', c.id]" i18n>Mở</a></td>
+                      <td><a class="link" [routerLink]="['/hop-dong', c.id]" i18n>{{ i18n.t('Mở') }}</a></td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="5" class="note" i18n>Không có hợp đồng nào chờ duyệt.</td></tr>
+                    <tr><td colspan="5" class="note" i18n>{{ i18n.t('Không có hợp đồng nào chờ duyệt.') }}</td></tr>
                   }
                 </tbody>
               </table>
@@ -147,20 +147,20 @@ const INBOX_LIMIT = 20;
         @if (sections().orders) {
           <section class="card" aria-labelledby="inbox-orders">
             <div class="card__head">
-              <h2 class="card__title" id="inbox-orders" i18n>Đơn hàng chờ duyệt</h2>
+              <h2 class="card__title" id="inbox-orders" i18n>{{ i18n.t('Đơn hàng chờ duyệt') }}</h2>
               <span class="count xnk-num">{{ orderRows().length }}</span>
             </div>
             @if (orderError()) {
-              <p class="note" role="alert" i18n>Không tải được đơn hàng chờ duyệt.</p>
+              <p class="note" role="alert" i18n>{{ i18n.t('Không tải được đơn hàng chờ duyệt.') }}</p>
             } @else {
               <table>
                 <thead>
                   <tr>
-                    <th scope="col" i18n>Số đơn</th>
-                    <th scope="col" i18n>Đối tác</th>
-                    <th scope="col" class="num" i18n>Tổng tiền</th>
-                    <th scope="col" i18n>Ngày đơn</th>
-                    <th scope="col"><span class="muted" i18n>Thao tác</span></th>
+                    <th scope="col" i18n>{{ i18n.t('Số đơn') }}</th>
+                    <th scope="col" i18n>{{ i18n.t('Đối tác') }}</th>
+                    <th scope="col" class="num" i18n>{{ i18n.t('Tổng tiền') }}</th>
+                    <th scope="col" i18n>{{ i18n.t('Ngày đơn') }}</th>
+                    <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -170,10 +170,10 @@ const INBOX_LIMIT = 20;
                       <td>{{ partnerName(o.partnerId) }}</td>
                       <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
                       <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
-                      <td><a class="link" [routerLink]="['/don-hang', o.id]" i18n>Mở</a></td>
+                      <td><a class="link" [routerLink]="['/don-hang', o.id]" i18n>{{ i18n.t('Mở') }}</a></td>
                     </tr>
                   } @empty {
-                    <tr><td colspan="5" class="note" i18n>Không có đơn hàng nào chờ duyệt.</td></tr>
+                    <tr><td colspan="5" class="note" i18n>{{ i18n.t('Không có đơn hàng nào chờ duyệt.') }}</td></tr>
                   }
                 </tbody>
               </table>
@@ -185,6 +185,7 @@ const INBOX_LIMIT = 20;
   `,
 })
 export class ApprovalInboxComponent {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(TRADE_API);
   private readonly master = inject(MASTER_DATA_API);
   private readonly access = inject(AccessContextStore);

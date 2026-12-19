@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { FINANCE_API } from '../finance.api';
 import type { JobRefItem } from '../finance.models';
@@ -38,16 +38,16 @@ import { checkRateCsvFile } from './rate.logic';
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Danh mục', 'Tỷ giá', 'Nhập CSV']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Danh mục'), i18n.t('Tỷ giá'), i18n.t('Nhập CSV')]" />
 
-    <h1 class="page-title" i18n>Nhập tỷ giá từ CSV</h1>
-    <p class="sub" i18n>Mỗi dòng gồm đồng tiền, ngày và tỷ giá quy về VND. Tệp tối đa 5 MB.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Nhập tỷ giá từ CSV') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Mỗi dòng gồm đồng tiền, ngày và tỷ giá quy về VND. Tệp tối đa 5 MB.') }}</p>
 
     <section class="card">
       <input
         type="file"
         accept=".csv,text/csv"
-        aria-label="Chọn tệp CSV tỷ giá"
+        [attr.aria-label]="i18n.t('Chọn tệp CSV tỷ giá')"
         [disabled]="busy()"
         (change)="onFile($event)"
       />
@@ -57,7 +57,7 @@ import { checkRateCsvFile } from './rate.logic';
       }
       @if (job(); as j) {
         <p style="margin-top: 12px" role="status">
-          <span i18n>Đã nhận tệp. Trạng thái:</span>
+          <span i18n>{{ i18n.t('Đã nhận tệp. Trạng thái:') }}</span>
           <span class="xnk-status" [class]="'xnk-status xnk-status--' + tone(j)">{{ statusText(j) }}</span>
         </p>
       }
@@ -66,12 +66,13 @@ import { checkRateCsvFile } from './rate.logic';
       }
 
       <div class="bar">
-        <a class="ghost-btn" routerLink="/ty-gia" i18n>Quay lại danh sách</a>
+        <a class="ghost-btn" routerLink="/ty-gia" i18n>{{ i18n.t('Quay lại danh sách') }}</a>
       </div>
     </section>
   `,
 })
 export class RateCsvImportComponent {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(FINANCE_API);
 
   readonly busy = signal(false);
@@ -100,10 +101,10 @@ export class RateCsvImportComponent {
     if (check !== null) {
       this.fileError.set(
         check === 'NOT_CSV'
-          ? $localize`Chỉ nhận tệp CSV.`
+          ? xnkT('Chỉ nhận tệp CSV.')
           : check === 'TOO_LARGE'
-            ? $localize`Tệp vượt quá 5 MB.`
-            : $localize`Tệp rỗng.`,
+            ? xnkT('Tệp vượt quá 5 MB.')
+            : xnkT('Tệp rỗng.'),
       );
       return;
     }

@@ -1,5 +1,6 @@
 import type { ReportJob, ReportJobStatus, ReportJobType } from '../platform/platform.api';
 
+import { xnkT } from 'shared-ui';
 export const REPORT_TYPES: readonly ReportJobType[] = ['ORDERS', 'DOCUMENTS', 'SHIPMENTS', 'STOCK', 'RECEIVABLES_PAYABLES', 'TAX'];
 
 /**
@@ -35,17 +36,17 @@ export function isReportActive(status: ReportJobStatus): boolean {
 export function reportTypeLabel(type: string): string {
   switch (type) {
     case 'ORDERS':
-      return $localize`Đơn hàng`;
+      return xnkT('Đơn hàng');
     case 'DOCUMENTS':
-      return $localize`Chứng từ`;
+      return xnkT('Chứng từ');
     case 'SHIPMENTS':
-      return $localize`Lô hàng`;
+      return xnkT('Lô hàng');
     case 'STOCK':
-      return $localize`Tồn kho`;
+      return xnkT('Tồn kho');
     case 'RECEIVABLES_PAYABLES':
-      return $localize`Công nợ phải thu, phải trả`;
+      return xnkT('Công nợ phải thu, phải trả');
     case 'TAX':
-      return $localize`Thuế và thông quan`;
+      return xnkT('Thuế và thông quan');
     default:
       return type;
   }
@@ -54,13 +55,13 @@ export function reportTypeLabel(type: string): string {
 export function reportStatusLabel(status: ReportJobStatus): string {
   switch (status) {
     case 'QUEUED':
-      return $localize`Đang chờ`;
+      return xnkT('Đang chờ');
     case 'RUNNING':
-      return $localize`Đang xử lý`;
+      return xnkT('Đang xử lý');
     case 'DONE':
-      return $localize`Sẵn sàng`;
+      return xnkT('Sẵn sàng');
     case 'FAILED':
-      return $localize`Thất bại`;
+      return xnkT('Thất bại');
   }
 }
 
@@ -78,12 +79,12 @@ export function reportStatusTone(status: ReportJobStatus): 'pending' | 'approved
 /** Thông báo lỗi khi yêu cầu báo cáo. 429: đã đạt giới hạn số job đồng thời của người dùng. */
 export function reportRequestMessage(httpStatus: number | undefined): string {
   if (httpStatus === 429) {
-    return $localize`Bạn đã có đủ số báo cáo đang xử lý. Chờ một báo cáo xong rồi yêu cầu tiếp.`;
+    return xnkT('Bạn đã có đủ số báo cáo đang xử lý. Chờ một báo cáo xong rồi yêu cầu tiếp.');
   }
   if (httpStatus === 403) {
-    return $localize`Bạn không có quyền xuất báo cáo.`;
+    return xnkT('Bạn không có quyền xuất báo cáo.');
   }
-  return $localize`Không gửi được yêu cầu báo cáo. Thử lại sau.`;
+  return xnkT('Không gửi được yêu cầu báo cáo. Thử lại sau.');
 }
 
 /** Khoảng ngày hợp lệ: nếu có cả hai đầu thì ngày bắt đầu không được sau ngày kết thúc. */

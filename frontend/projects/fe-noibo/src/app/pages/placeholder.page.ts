@@ -1,6 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, XnkI18n } from 'shared-ui';
 
 /** Trang tạm cho các mục chưa làm. Tiêu đề lấy từ route.data['label'] (tên trong menu). */
 @Component({
@@ -37,11 +37,12 @@ import { TopbarComponent } from 'shared-ui';
 
     <h1 class="page-title">{{ label }}</h1>
     <section class="empty" aria-labelledby="placeholder-title">
-      <h2 id="placeholder-title">Đang phát triển</h2>
-      <p>Đang phát triển — màn hình này sẽ được làm ở phase sau.</p>
+      <h2 id="placeholder-title">{{ i18n.t('Đang phát triển') }}</h2>
+      <p>{{ i18n.t('Đang phát triển — màn hình này sẽ được làm ở phase sau.') }}</p>
     </section>
   `,
 })
 export class PlaceholderPageComponent {
+  protected readonly i18n = inject(XnkI18n);
   readonly label: string = inject(ActivatedRoute).snapshot.data['label'] ?? '';
 }

@@ -3,6 +3,7 @@ import { Component, computed, input, output, signal } from '@angular/core';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
+import { xnkT } from '../i18n/xnk-i18n';
 /** Nhóm trạng thái chứng từ; khớp với lớp .xnk-status--<tone> trong _theme.scss. */
 export type StatusTone = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
@@ -79,7 +80,7 @@ export class DataTableComponent<T extends object> {
   readonly rows = input<readonly T[]>([]);
   readonly nextCursor = input<string | null>(null);
   readonly loading = input(false);
-  readonly previousLabel = input('Trước');
+  readonly previousLabel = input(xnkT('Trước'));
   readonly nextLabel = input('Sau');
   readonly pageChange = output<string | null>();
 

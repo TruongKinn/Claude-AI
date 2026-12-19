@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { TradeService } from 'api-client';
-import { AccessContextStore, TopbarComponent, XnkIconButtonComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkIconButtonComponent, XnkI18n } from 'shared-ui';
 import type { StatusTone } from 'shared-ui';
 import { PARTNER_PERMISSIONS, isOwnedByPartner } from '../access/partner-access';
 import {
@@ -50,48 +50,48 @@ const RECENT = 5;
     .error { color: var(--xnk-status-rejected-fg, #b42318); }
   `,
   template: `
-    <xnk-topbar [breadcrumb]="['Tổng quan']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Tổng quan')]" />
 
-    <h1 class="title">Xin chào{{ greetingName() }}</h1>
-    <p class="sub">Theo dõi đơn hàng của công ty bạn và tải các chứng từ đã được duyệt.</p>
+    <h1 class="title">{{ i18n.t('Xin chào') }}{{ greetingName() }}</h1>
+    <p class="sub">{{ i18n.t('Theo dõi đơn hàng của công ty bạn và tải các chứng từ đã được duyệt.') }}</p>
 
     @if (error()) {
-      <p class="error" role="alert">Không tải được một phần số liệu. Vui lòng tải lại trang.</p>
+      <p class="error" role="alert">{{ i18n.t('Không tải được một phần số liệu. Vui lòng tải lại trang.') }}</p>
     }
 
     <div class="stats">
       @if (canReadOrders()) {
         <a class="stat" routerLink="/orders">
-          <div class="stat__label">Tổng số đơn hàng</div>
+          <div class="stat__label">{{ i18n.t('Tổng số đơn hàng') }}</div>
           <div class="stat__value">{{ orders().length }}</div>
-          <div class="stat__hint">{{ completedCount() }} đơn đã hoàn tất</div>
+          <div class="stat__hint">{{ completedCount() }} {{ i18n.t('đơn đã hoàn tất') }}</div>
         </a>
         <a class="stat" routerLink="/orders">
-          <div class="stat__label">Đơn đang xử lý</div>
+          <div class="stat__label">{{ i18n.t('Đơn đang xử lý') }}</div>
           <div class="stat__value">{{ activeCount() }}</div>
-          <div class="stat__hint">Chờ duyệt, đã duyệt hoặc đang thực hiện</div>
+          <div class="stat__hint">{{ i18n.t('Chờ duyệt, đã duyệt hoặc đang thực hiện') }}</div>
         </a>
         <div class="stat">
-          <div class="stat__label">Tổng giá trị đơn</div>
+          <div class="stat__label">{{ i18n.t('Tổng giá trị đơn') }}</div>
           <div class="stat__value stat__value--money">{{ totalValue() }}</div>
-          <div class="stat__hint">Không tính đơn đã hủy hoặc bị từ chối</div>
+          <div class="stat__hint">{{ i18n.t('Không tính đơn đã hủy hoặc bị từ chối') }}</div>
         </div>
       }
       @if (canReadDocuments()) {
         <a class="stat" routerLink="/documents">
-          <div class="stat__label">Chứng từ</div>
+          <div class="stat__label">{{ i18n.t('Chứng từ') }}</div>
           <div class="stat__value">{{ documents().length }}</div>
-          <div class="stat__hint">{{ readyFiles() }} tệp sẵn sàng tải xuống</div>
+          <div class="stat__hint">{{ readyFiles() }} {{ i18n.t('tệp sẵn sàng tải xuống') }}</div>
         </a>
       }
     </div>
 
     <div class="panels">
       @if (canReadOrders()) {
-        <section class="panel" aria-label="Đơn hàng gần đây">
-          <div class="panel__head"><h2>Đơn hàng gần đây</h2><a routerLink="/orders">Xem tất cả</a></div>
+        <section class="panel" [attr.aria-label]="i18n.t('Đơn hàng gần đây')">
+          <div class="panel__head"><h2>{{ i18n.t('Đơn hàng gần đây') }}</h2><a routerLink="/orders">{{ i18n.t('Xem tất cả') }}</a></div>
           <nz-table #ot [nzData]="recentOrders()" [nzFrontPagination]="false" [nzShowPagination]="false" [nzLoading]="loading()" nzSize="small" [nzNoResult]="noOrders">
-            <thead><tr><th>Số đơn</th><th>Hướng</th><th class="num">Tổng tiền</th><th>Trạng thái</th><th></th></tr></thead>
+            <thead><tr><th>{{ i18n.t('Số đơn') }}</th><th>{{ i18n.t('Hướng') }}</th><th class="num">{{ i18n.t('Tổng tiền') }}</th><th>{{ i18n.t('Trạng thái') }}</th><th></th></tr></thead>
             <tbody>
               @for (o of ot.data; track o.id) {
                 <tr>
@@ -99,34 +99,34 @@ const RECENT = 5;
                   <td>{{ direction(o.direction) }}</td>
                   <td class="num">{{ o.currency }} {{ money(o.totalAmount) }}</td>
                   <td><span class="xnk-status" [ngClass]="'xnk-status--' + orderTone(o.status)">{{ orderLabel(o.status) }}</span></td>
-                  <td><a xnkIconBtn="eye" label="Xem chi tiết đơn hàng" [routerLink]="['/orders', o.id]"></a></td>
+                  <td><a xnkIconBtn="eye" [label]="i18n.t('Xem chi tiết đơn hàng')" [routerLink]="['/orders', o.id]"></a></td>
                 </tr>
               }
             </tbody>
           </nz-table>
           <ng-template #noOrders>
-            <div class="empty"><strong>Chưa có đơn hàng</strong>Đơn hàng chúng tôi tạo cho công ty bạn sẽ hiện ở đây.</div>
+            <div class="empty"><strong>{{ i18n.t('Chưa có đơn hàng') }}</strong>{{ i18n.t('Đơn hàng chúng tôi tạo cho công ty bạn sẽ hiện ở đây.') }}</div>
           </ng-template>
         </section>
       }
       @if (canReadDocuments()) {
-        <section class="panel" aria-label="Chứng từ gần đây">
-          <div class="panel__head"><h2>Chứng từ gần đây</h2><a routerLink="/documents">Xem tất cả</a></div>
+        <section class="panel" [attr.aria-label]="i18n.t('Chứng từ gần đây')">
+          <div class="panel__head"><h2>{{ i18n.t('Chứng từ gần đây') }}</h2><a routerLink="/documents">{{ i18n.t('Xem tất cả') }}</a></div>
           <nz-table #dt [nzData]="recentDocuments()" [nzFrontPagination]="false" [nzShowPagination]="false" [nzLoading]="loading()" nzSize="small" [nzNoResult]="noDocs">
-            <thead><tr><th>Số chứng từ</th><th>Loại</th><th>Trạng thái</th><th></th></tr></thead>
+            <thead><tr><th>{{ i18n.t('Số chứng từ') }}</th><th>{{ i18n.t('Loại') }}</th><th>{{ i18n.t('Trạng thái') }}</th><th></th></tr></thead>
             <tbody>
               @for (d of dt.data; track d.id) {
                 <tr>
                   <td class="mono">{{ d.no }}</td>
                   <td>{{ docType(d.type) }}</td>
                   <td><span class="xnk-status" [ngClass]="'xnk-status--' + docTone(d.status)">{{ docLabel(d.status) }}</span></td>
-                  <td><a xnkIconBtn="download" label="Mở danh sách chứng từ để tải tệp" routerLink="/documents"></a></td>
+                  <td><a xnkIconBtn="download" [label]="i18n.t('Mở danh sách chứng từ để tải tệp')" routerLink="/documents"></a></td>
                 </tr>
               }
             </tbody>
           </nz-table>
           <ng-template #noDocs>
-            <div class="empty"><strong>Chưa có chứng từ</strong>Hóa đơn, phiếu đóng gói, vận đơn... sẽ hiện ở đây sau khi được lập và duyệt.</div>
+            <div class="empty"><strong>{{ i18n.t('Chưa có chứng từ') }}</strong>{{ i18n.t('Hóa đơn, phiếu đóng gói, vận đơn... sẽ hiện ở đây sau khi được lập và duyệt.') }}</div>
           </ng-template>
         </section>
       }
@@ -134,6 +134,7 @@ const RECENT = 5;
   `,
 })
 export class OverviewComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly store = inject(AccessContextStore);
   private readonly api = inject(PARTNER_API);
   private readonly destroyRef = inject(DestroyRef);

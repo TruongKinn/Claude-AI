@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AccessContextStore, StatusEvent, StatusTimelineComponent, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, StatusEvent, StatusTimelineComponent, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -106,7 +106,7 @@ interface ContainerRow {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Lô hàng', shipment()?.no ?? '…']" [status]="statusInfo()">
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Lô hàng'), shipment()?.no ?? '…']" [status]="statusInfo()">
       <div xnkActions class="bar">
         @if (nextStatus(); as next) {
           @if (canManage()) {
@@ -116,13 +116,13 @@ interface ContainerRow {
           }
         }
         @if (canManage() && cancellable()) {
-          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>Hủy lô hàng</button>
+          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy lô hàng') }}</button>
         }
       </div>
     </xnk-topbar>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được lô hàng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được lô hàng. Thử lại sau.') }}</p>
     }
     @if (actionError(); as message) {
       <p class="error-text" role="alert" style="max-width: 1080px">{{ message }}</p>
@@ -131,25 +131,25 @@ interface ContainerRow {
     @if (shipment(); as s) {
       <div class="layout">
         <section class="card" aria-labelledby="info-title">
-          <h2 class="card__title" id="info-title" i18n>Thông tin vận chuyển</h2>
+          <h2 class="card__title" id="info-title" i18n>{{ i18n.t('Thông tin vận chuyển') }}</h2>
           <dl>
-            <dt i18n>Chế độ</dt>
+            <dt i18n>{{ i18n.t('Chế độ') }}</dt>
             <dd>{{ modeText(s.mode) }}</dd>
-            <dt i18n>Đối tác</dt>
+            <dt i18n>{{ i18n.t('Đối tác') }}</dt>
             <dd>{{ partners.name(s.partnerId) }}</dd>
-            <dt i18n>Hãng vận chuyển</dt>
+            <dt i18n>{{ i18n.t('Hãng vận chuyển') }}</dt>
             <dd>{{ s.carrier || '—' }}</dd>
-            <dt i18n>Số vận đơn đường biển</dt>
+            <dt i18n>{{ i18n.t('Số vận đơn đường biển') }}</dt>
             <dd class="mono">{{ s.blNo || '—' }}</dd>
-            <dt i18n>Số vận đơn hàng không</dt>
+            <dt i18n>{{ i18n.t('Số vận đơn hàng không') }}</dt>
             <dd class="mono">{{ s.awbNo || '—' }}</dd>
-            <dt i18n>Dự kiến đi</dt>
+            <dt i18n>{{ i18n.t('Dự kiến đi') }}</dt>
             <dd class="xnk-num">{{ dateText(s.etd) }}</dd>
-            <dt i18n>Dự kiến đến</dt>
+            <dt i18n>{{ i18n.t('Dự kiến đến') }}</dt>
             <dd class="xnk-num">{{ dateText(s.eta) }}</dd>
-            <dt i18n>Thực tế đi</dt>
+            <dt i18n>{{ i18n.t('Thực tế đi') }}</dt>
             <dd class="xnk-num">{{ dateText(s.atd) }}</dd>
-            <dt i18n>Thực tế đến</dt>
+            <dt i18n>{{ i18n.t('Thực tế đến') }}</dt>
             <dd class="xnk-num">{{ dateText(s.ata) }}</dd>
           </dl>
 
@@ -157,9 +157,9 @@ interface ContainerRow {
           <table style="width: 100%; border-collapse: collapse">
             <thead>
               <tr>
-                <th scope="col" style="text-align: left" i18n>Số container</th>
-                <th scope="col" style="text-align: left" i18n>Loại</th>
-                <th scope="col" style="text-align: left" i18n>Số niêm phong</th>
+                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Số container') }}</th>
+                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Loại') }}</th>
+                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Số niêm phong') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -171,16 +171,16 @@ interface ContainerRow {
                     <td class="mono">{{ c.sealNo || '—' }}</td>
                   </tr>
                 } @empty {
-                  <tr><td colspan="3" class="state" i18n>Chưa có container.</td></tr>
+                  <tr><td colspan="3" class="state" i18n>{{ i18n.t('Chưa có container.') }}</td></tr>
                 }
               } @else {
                 @for (row of rows(); track $index) {
                   <tr>
-                    <td><input class="field" aria-label="Số container" [(ngModel)]="row.containerNo" /></td>
-                    <td><input class="field" aria-label="Loại container" [(ngModel)]="row.type" /></td>
+                    <td><input class="field" [attr.aria-label]="i18n.t('Số container')" [(ngModel)]="row.containerNo" /></td>
+                    <td><input class="field" [attr.aria-label]="i18n.t('Loại container')" [(ngModel)]="row.type" /></td>
                     <td>
-                      <input class="field" aria-label="Số niêm phong" [(ngModel)]="row.sealNo" />
-                      <button type="button" class="link" style="background: none; border: 0; cursor: pointer" (click)="removeRow($index)" i18n>Xóa</button>
+                      <input class="field" [attr.aria-label]="i18n.t('Số niêm phong')" [(ngModel)]="row.sealNo" />
+                      <button type="button" class="link" style="background: none; border: 0; cursor: pointer" (click)="removeRow($index)" i18n>{{ i18n.t('Xóa') }}</button>
                     </td>
                   </tr>
                 }
@@ -195,27 +195,28 @@ interface ContainerRow {
           @if (canManage()) {
             <div class="actions-row">
               @if (!editing()) {
-                <button type="button" class="ghost-btn" (click)="startEdit(s)" i18n>Sửa container</button>
+                <button type="button" class="ghost-btn" (click)="startEdit(s)" i18n>{{ i18n.t('Sửa container') }}</button>
               } @else {
-                <button type="button" class="ghost-btn" (click)="addRow()" i18n>Thêm container</button>
-                <button type="button" class="ghost-btn" (click)="editing.set(false)" i18n>Hủy</button>
-                <button type="button" class="primary-btn" [disabled]="busy()" (click)="saveContainers()" i18n>Lưu container</button>
+                <button type="button" class="ghost-btn" (click)="addRow()" i18n>{{ i18n.t('Thêm container') }}</button>
+                <button type="button" class="ghost-btn" (click)="editing.set(false)" i18n>{{ i18n.t('Hủy') }}</button>
+                <button type="button" class="primary-btn" [disabled]="busy()" (click)="saveContainers()" i18n>{{ i18n.t('Lưu container') }}</button>
               }
             </div>
           }
         </section>
 
         <section class="card" aria-labelledby="timeline-title">
-          <h2 class="card__title" id="timeline-title" i18n>Dòng thời gian</h2>
+          <h2 class="card__title" id="timeline-title" i18n>{{ i18n.t('Dòng thời gian') }}</h2>
           <xnk-status-timeline [events]="timeline()" [current]="s.status" />
         </section>
       </div>
     } @else if (!loadError()) {
-      <p class="state" i18n>Đang tải…</p>
+      <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
     }
   `,
 })
 export class ShipmentDetailComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có từ route /lo-hang/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
@@ -282,7 +283,7 @@ export class ShipmentDetailComponent implements OnInit {
   }
 
   advanceLabel(next: ShipmentStatus): string {
-    return $localize`Chuyển sang: ${shipmentStatusLabel(next)}:status:`;
+    return `${xnkT('Chuyển sang:')} ${shipmentStatusLabel(next)}`;
   }
 
   advance(next: ShipmentStatus): void {
@@ -291,11 +292,11 @@ export class ShipmentDetailComponent implements OnInit {
 
   confirmCancel(): void {
     this.modal.confirm({
-      nzTitle: $localize`Hủy lô hàng này?`,
-      nzContent: $localize`Chỉ hủy được trước khi hàng đi. Lô hàng đã hủy không chuyển tiếp được.`,
-      nzOkText: $localize`Hủy lô hàng`,
+      nzTitle: xnkT('Hủy lô hàng này?'),
+      nzContent: xnkT('Chỉ hủy được trước khi hàng đi. Lô hàng đã hủy không chuyển tiếp được.'),
+      nzOkText: xnkT('Hủy lô hàng'),
       nzOkDanger: true,
-      nzCancelText: $localize`Đóng`,
+      nzCancelText: xnkT('Đóng'),
       nzOnOk: () => this.runStatus('CANCELLED', undefined),
     });
   }
@@ -320,7 +321,7 @@ export class ShipmentDetailComponent implements OnInit {
       .map((r) => ({ containerNo: r.containerNo.trim(), type: r.type.trim() || undefined, sealNo: r.sealNo.trim() || undefined }));
     const dups = duplicateContainerNos(containers);
     if (dups.length > 0) {
-      this.containerError.set($localize`Số container bị trùng: ${dups.join(', ')}:dups:`);
+      this.containerError.set(`${xnkT('Số container bị trùng:')} ${dups.join(', ')}`);
       return;
     }
     this.busy.set(true);
@@ -329,7 +330,7 @@ export class ShipmentDetailComponent implements OnInit {
       next: () => {
         this.busy.set(false);
         this.editing.set(false);
-        this.message.success($localize`Đã lưu container.`);
+        this.message.success(xnkT('Đã lưu container.'));
         this.reload();
       },
       error: (err: unknown) => {
@@ -357,7 +358,7 @@ export class ShipmentDetailComponent implements OnInit {
     this.api.changeShipmentStatus(this.id(), etag, to, note).subscribe({
       next: () => {
         this.busy.set(false);
-        this.message.success($localize`Đã cập nhật trạng thái lô hàng.`);
+        this.message.success(xnkT('Đã cập nhật trạng thái lô hàng.'));
         this.reload();
       },
       error: (err: unknown) => {

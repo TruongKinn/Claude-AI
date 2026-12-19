@@ -1,6 +1,6 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkPageSizeComponent } from 'shared-ui';
+import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { formatDate, formatMoney } from '../../trade/trade-labels';
 import { todayInVietnam } from '../../trade/trade.logic';
@@ -43,18 +43,18 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Danh mục', 'Tỷ giá']">
+    <xnk-topbar [breadcrumb]="[i18n.t('Danh mục'), i18n.t('Tỷ giá')]">
       <div xnkActions class="bar" style="display: flex; gap: 8px">
-        <a *xnkHasPermission="'rate:manage'" class="ghost-btn" routerLink="/ty-gia/nhap-csv" i18n>Nhập CSV</a>
-        <a *xnkHasPermission="'rate:manage'" class="primary-btn" routerLink="/ty-gia/moi" i18n>Nhập tỷ giá</a>
+        <a *xnkHasPermission="'rate:manage'" class="ghost-btn" routerLink="/ty-gia/nhap-csv" i18n>{{ i18n.t('Nhập CSV') }}</a>
+        <a *xnkHasPermission="'rate:manage'" class="primary-btn" routerLink="/ty-gia/moi" i18n>{{ i18n.t('Nhập tỷ giá') }}</a>
       </div>
     </xnk-topbar>
 
-    <h1 class="page-title" i18n>Tỷ giá</h1>
-    <p class="sub" i18n>Tỷ giá quy về VND theo ngày. Giao dịch quy đổi theo tỷ giá đúng ngày của giao dịch.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Tỷ giá') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Tỷ giá quy về VND theo ngày. Giao dịch quy đổi theo tỷ giá đúng ngày của giao dịch.') }}</p>
 
     @if (stale()) {
-      <div class="notice" role="status" i18n>Tỷ giá mới nhất đã quá hạn cập nhật. Nhập tỷ giá của hôm nay trước khi ghi nhận giao dịch.</div>
+      <div class="notice" role="status" i18n>{{ i18n.t('Tỷ giá mới nhất đã quá hạn cập nhật. Nhập tỷ giá của hôm nay trước khi ghi nhận giao dịch.') }}</div>
     }
 
     <div class="toolbar">
@@ -62,19 +62,19 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
     </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>Không tải được tỷ giá. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được tỷ giá. Thử lại sau.') }}</p>
     }
 
     <div class="table-wrap">
       <table>
         <thead>
           <tr>
-            <th scope="col" i18n>Ngày</th>
-            <th scope="col" i18n>Đồng tiền</th>
-            <th scope="col" class="num" i18n>Tỷ giá quy về VND</th>
-            <th scope="col" i18n>Nguồn</th>
-            <th scope="col" i18n>Nhập tay</th>
-            <th scope="col" i18n>Ghi chú</th>
+            <th scope="col" i18n>{{ i18n.t('Ngày') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Đồng tiền') }}</th>
+            <th scope="col" class="num" i18n>{{ i18n.t('Tỷ giá quy về VND') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Nguồn') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Nhập tay') }}</th>
+            <th scope="col" i18n>{{ i18n.t('Ghi chú') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -87,13 +87,13 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
               <td>{{ r.isManual ? yes : no }}</td>
               <td>
                 @if (carry(r)) {
-                  <span class="carry" i18n>Mang sang từ ngày trước vì nguồn lỗi</span>
+                  <span class="carry" i18n>{{ i18n.t('Mang sang từ ngày trước vì nguồn lỗi') }}</span>
                 }
               </td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="6" class="state" i18n>Chưa có tỷ giá trong khoảng lọc.</td></tr>
+              <tr><td colspan="6" class="state" i18n>{{ i18n.t('Chưa có tỷ giá trong khoảng lọc.') }}</td></tr>
             }
           }
         </tbody>
@@ -102,13 +102,14 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>Trước</button>
+      <button type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>{{ i18n.t('Trước') }}</button>
       <span class="muted xnk-num" style="align-self: center">{{ page() + 1 }} / {{ pageCount() }}</span>
-      <button type="button" [disabled]="page() + 1 >= pageCount() || loading()" (click)="go(page() + 1)" i18n>Sau</button>
+      <button type="button" [disabled]="page() + 1 >= pageCount() || loading()"  (click)="go(page() + 1)" i18n>Sau</button>
     </div>
   `,
 })
 export class RateListComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(FINANCE_API);
 
   readonly rows = signal<ExchangeRateItem[]>([]);
@@ -120,14 +121,14 @@ export class RateListComponent implements OnInit {
   private filterValues: { currency?: string; rateDateFrom?: string; rateDateTo?: string } = {};
 
   readonly pageCount = computed(() => Math.max(1, Math.ceil(this.total() / this.pageSize())));
-  readonly yes = $localize`Có`;
-  readonly no = $localize`Không`;
+  readonly yes = xnkT('Có');
+  readonly no = xnkT('Không');
   readonly stale = computed(() => this.isStale());
 
   readonly filters: FilterDef[] = [
-    { key: 'currency', label: $localize`Đồng tiền (ví dụ USD)`, type: 'text' },
-    { key: 'rateDateFrom', label: $localize`Từ ngày (YYYY-MM-DD)`, type: 'text' },
-    { key: 'rateDateTo', label: $localize`Đến ngày (YYYY-MM-DD)`, type: 'text' },
+    { key: 'currency', label: xnkT('Đồng tiền (ví dụ USD)'), type: 'text' },
+    { key: 'rateDateFrom', label: xnkT('Từ ngày (YYYY-MM-DD)'), type: 'text' },
+    { key: 'rateDateTo', label: xnkT('Đến ngày (YYYY-MM-DD)'), type: 'text' },
   ];
 
   ngOnInit(): void {

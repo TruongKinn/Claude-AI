@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { TradeService } from 'api-client';
-import { AccessContextStore, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, XnkI18n } from 'shared-ui';
 import type { StatusTone } from 'shared-ui';
 import { isOwnedByPartner } from '../access/partner-access';
 import { PARTNER_LIST_STYLES } from '../layout/list-styles';
@@ -28,15 +28,15 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
   imports: [NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent],
   styles: [PARTNER_LIST_STYLES],
   template: `
-    <xnk-topbar [breadcrumb]="['Đơn hàng']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Đơn hàng')]" />
 
-    <h1 class="page-title">Đơn hàng</h1>
-    <p class="sub">Các đơn hàng của công ty bạn với chúng tôi. Danh sách chỉ để xem; cần thay đổi đơn, vui lòng liên hệ đầu mối tại Việt Nam.</p>
+    <h1 class="page-title">{{ i18n.t('Đơn hàng') }}</h1>
+    <p class="sub">{{ i18n.t('Các đơn hàng của công ty bạn với chúng tôi. Danh sách chỉ để xem; cần thay đổi đơn, vui lòng liên hệ đầu mối tại Việt Nam.') }}</p>
 
     <div class="toolbar">
-      <label for="order-status">Trạng thái</label>
+      <label for="order-status">{{ i18n.t('Trạng thái') }}</label>
       <select id="order-status" [value]="status()" (change)="onStatus($any($event.target).value)">
-        <option value="">Tất cả trạng thái</option>
+        <option value="">{{ i18n.t('Tất cả trạng thái') }}</option>
         @for (s of statuses; track s) {
           <option [value]="s">{{ statusLabel(s) }}</option>
         }
@@ -44,19 +44,19 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
     </div>
 
     @if (error()) {
-      <p class="error" role="alert">Không tải được danh sách đơn hàng. Vui lòng thử lại.</p>
+      <p class="error" role="alert">{{ i18n.t('Không tải được danh sách đơn hàng. Vui lòng thử lại.') }}</p>
     }
 
     <div class="table-wrap">
       <nz-table #t [nzData]="rows()" [nzFrontPagination]="false" [nzShowPagination]="false" [nzLoading]="loading()" nzSize="middle" [nzNoResult]="noResult">
         <thead>
           <tr>
-            <th>Số đơn</th>
-            <th>Hướng</th>
-            <th>Ngày đặt</th>
-            <th class="num">Tổng tiền</th>
-            <th>Trạng thái</th>
-            <th>Thao tác</th>
+            <th>{{ i18n.t('Số đơn') }}</th>
+            <th>{{ i18n.t('Hướng') }}</th>
+            <th>{{ i18n.t('Ngày đặt') }}</th>
+            <th class="num">{{ i18n.t('Tổng tiền') }}</th>
+            <th>{{ i18n.t('Trạng thái') }}</th>
+            <th>{{ i18n.t('Thao tác') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -67,7 +67,7 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
               <td>{{ date(o.orderDate) }}</td>
               <td class="num">{{ o.currency }} {{ money(o.totalAmount) }}</td>
               <td><span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{ statusLabel(o.status) }}</span></td>
-              <td class="actions"><a xnkIconBtn="eye" label="Xem chi tiết đơn hàng" [routerLink]="['/orders', o.id]"></a></td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem chi tiết đơn hàng')" [routerLink]="['/orders', o.id]"></a></td>
             </tr>
           }
         </tbody>
@@ -75,24 +75,25 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
       <ng-template #noResult>
         <div class="empty">
           @if (status()) {
-            <strong>Không có đơn hàng nào ở trạng thái này</strong>
-            Hãy chọn "Tất cả trạng thái" để xem lại toàn bộ đơn.
-          } @else {
-            <strong>Chưa có đơn hàng nào</strong>
-            Khi chúng tôi tạo đơn hàng cho công ty bạn, đơn sẽ xuất hiện ở đây. Cần hỗ trợ, hãy liên hệ đầu mối tại Việt Nam.
-          }
+            <strong>{{ i18n.t('Không có đơn hàng nào ở trạng thái này') }}</strong>
+            {{ i18n.t('Hãy chọn "Tất cả trạng thái" để xem lại toàn bộ đơn.') }}
+  } @else {
+            <strong>{{ i18n.t('Chưa có đơn hàng nào') }}</strong>
+            {{ i18n.t('Khi chúng tôi tạo đơn hàng cho công ty bạn, đơn sẽ xuất hiện ở đây. Cần hỗ trợ, hãy liên hệ đầu mối tại Việt Nam.') }}
+  }
         </div>
       </ng-template>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canGoBack() || loading()" (click)="back()">Trước</button>
+      <button type="button" [disabled]="!canGoBack() || loading()" (click)="back()">{{ i18n.t('Trước') }}</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()">Sau</button>
     </div>
   `,
 })
 export class PartnerOrderListComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(PARTNER_API);
   private readonly access = inject(AccessContextStore);
   private readonly destroyRef = inject(DestroyRef);

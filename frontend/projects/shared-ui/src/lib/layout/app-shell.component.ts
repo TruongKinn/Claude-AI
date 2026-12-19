@@ -1,11 +1,13 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
-import { NzSelectModule } from 'ng-zorro-antd/select';
+import { filter, map } from 'rxjs';
 import { AccessContextStore } from '../access/access-context.store';
 import { AuthService } from '../auth/auth.service';
 import { XnkHelpGuideComponent } from '../help/help-guide.component';
+import { XnkI18n, xnkT } from '../i18n/xnk-i18n';
+import { SidebarStateService } from './sidebar-state.service';
 import { XnkIconComponent } from './xnk-icon.component';
 
 export interface NavItem {
@@ -13,7 +15,7 @@ export interface NavItem {
   route: string;
   /** Mục chỉ hiện khi người dùng có đủ mọi permission này. Bỏ trống thì luôn hiện. */
   permissions?: readonly string[];
-  /** Nhóm: các mục cùng nhóm nằm dưới một tiêu đề, theo thứ tự xuất hiện đầu tiên. */
+  /** Nhóm: các mục cùng nhóm nằm dưới một tiêu đề thu gọn được, theo thứ tự xuất hiện đầu tiên. */
   group?: string;
   /** Tên icon của xnk-icon. Mặc định 'doc'. */
   icon?: string;
@@ -28,106 +30,254 @@ export interface ShellBranch {
   label: string;
 }
 
-export type UiLocale = 'vi' | 'en';
-
 interface NavGroup {
   title: string;
   items: NavItem[];
 }
 
+const OPEN_GROUPS_STORAGE_KEY = 'xnk.shell.open-groups';
+const BRANCHES_KEY = '__branches';
+const SHORTCUT_HINT = 'Ctrl+\\';
+
+function readOpenGroups(): Set<string> {
+  try {
+    const raw = globalThis.localStorage?.getItem(OPEN_GROUPS_STORAGE_KEY);
+    const parsed: unknown = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function pathOf(url: string): string {
+  return url.split(/[?#]/)[0] || '/';
+}
+
+/** Đường dẫn hiện tại thuộc mục này (kể cả trang chi tiết con). Trang gốc '/' chỉ khớp đúng '/'. */
+function routeMatches(route: string, path: string): boolean {
+  if (route === '/') {
+    return path === '/';
+  }
+  return path === route || path.startsWith(route + '/');
+}
+
 /**
- * Khung ứng dụng: thanh bên sáng (điều hướng theo nhóm, chi nhánh, chân trang), vùng nội dung xám.
- * - [xnkSidebarTools]: vùng chèn công cụ ở đầu thanh bên, cạnh tên ứng dụng (ví dụ chuông thông báo).
+ * Khung ứng dụng: thanh bên sáng (chi nhánh, menu theo nhóm, tài khoản, trợ giúp, ngôn ngữ), vùng nội dung xám.
+ * - Nút thu gọn cạnh tên ứng dụng (Ctrl+\ cũng bật/tắt). Thu gọn: thanh còn dải icon 64px, mỗi mục có tooltip theo tên;
+ *   trạng thái được nhớ trong localStorage. Vùng nội dung tự giãn ra.
+ * - Menu chia nhóm thu gọn được. Nhóm chứa trang đang xem tự mở; trạng thái mở/đóng được nhớ trong localStorage.
+ * - [xnkSidebarTools]: công cụ cạnh tên ứng dụng (ví dụ chuông thông báo).
+ * - [xnkSidebarBranch]: chọn chi nhánh làm việc, đặt ngay dưới tên ứng dụng.
+ * - Chân thanh bên: tài khoản, nút trợ giúp và chọn ngôn ngữ VI | EN (nhớ lựa chọn qua XnkI18n).
+ * - Dưới 900px: thanh bên thu thành một thanh trên cùng; menu, chi nhánh và tài khoản ẩn sau nút ☰.
  * Mục đang mở được tô nền xám nhạt và đánh dấu aria-current="page".
- * Dưới 900px, thanh bên thành thanh trên cùng với mục điều hướng cuộn ngang.
- * Chuyển ngôn ngữ phát sự kiện localeChange; ứng dụng tự chuyển sang bản dịch tương ứng.
  */
 @Component({
   selector: 'xnk-app-shell',
-  imports: [FormsModule, RouterLink, RouterLinkActive, RouterOutlet, NzDrawerModule, NzSelectModule, XnkHelpGuideComponent, XnkIconComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, NzDrawerModule, XnkHelpGuideComponent, XnkIconComponent],
+  host: {
+    '(document:keydown)': 'onKeydown($event)',
+  },
   template: `
-    <div class="xnk-shell">
+    <div class="xnk-shell" [class.is-menu-open]="menuOpen()" [class.is-collapsed]="compact()">
       <aside class="xnk-shell__rail">
         <div class="xnk-shell__top">
           <span class="xnk-shell__mark" aria-hidden="true">X</span>
-          <span class="xnk-shell__name">{{ title() }}</span>
+          <button
+            type="button"
+            class="xnk-shell__icon-btn xnk-shell__rail-btn"
+            aria-controls="xnk-shell-menu"
+            [attr.aria-expanded]="!compact()"
+            [attr.aria-label]="compact() ? i18n.t('Mở rộng thanh bên') : i18n.t('Thu gọn thanh bên')"
+            [title]="(compact() ? i18n.t('Mở rộng thanh bên') : i18n.t('Thu gọn thanh bên')) + ' (' + shortcutHint + ')'"
+            (click)="sidebar.toggle()"
+          >
+            <svg class="xnk-shell__rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" />
+              <path d="M9.5 4.5v15" />
+            </svg>
+          </button>
+          <span class="xnk-shell__name" [title]="t(title())">{{ t(title()) }}</span>
           <div class="xnk-shell__tools">
-            <button type="button" class="xnk-shell__icon-btn" aria-label="Tìm kiếm" title="Tìm kiếm">
+            <button type="button" class="xnk-shell__icon-btn" data-xnk-action="search" [attr.aria-label]="i18n.t('Tìm kiếm')" [title]="i18n.t('Tìm kiếm')">
               <xnk-icon name="search" />
             </button>
             <ng-content select="[xnkSidebarTools]" />
+            <button
+              type="button"
+              class="xnk-shell__icon-btn xnk-shell__menu-btn"
+              aria-controls="xnk-shell-menu"
+              [attr.aria-expanded]="menuOpen()"
+              [attr.aria-label]="menuOpen() ? i18n.t('Đóng menu') : i18n.t('Mở menu')"
+              [title]="menuOpen() ? i18n.t('Đóng menu') : i18n.t('Mở menu')"
+              (click)="toggleMenu()"
+            >
+              @if (menuOpen()) {
+                <xnk-icon name="close" />
+              } @else {
+                <svg class="xnk-shell__hamburger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              }
+            </button>
           </div>
         </div>
 
-        <nav class="xnk-shell__nav" aria-label="Điều hướng chính">
-          @for (group of groups(); track group.title) {
-            <div class="xnk-shell__group">
-              @if (group.title) {
-                <div class="xnk-shell__group-title">{{ group.title }}</div>
-              }
-              @for (item of group.items; track item.route) {
-                <a
-                  class="xnk-shell__link"
-                  [routerLink]="item.route"
-                  routerLinkActive="is-current"
-                  #rla="routerLinkActive"
-                  [attr.aria-current]="rla.isActive ? 'page' : null"
-                >
-                  <xnk-icon class="xnk-shell__link-icon" [name]="item.icon ?? 'doc'" />
-                  <span class="xnk-shell__label">{{ item.label }}</span>
-                  @if (item.badge) {
-                    <span class="xnk-shell__badge">{{ item.badge }}</span>
-                  }
-                  @if (item.count !== undefined) {
-                    <span class="xnk-shell__count">{{ item.count }}</span>
-                  }
-                </a>
-              }
-            </div>
-          }
-        </nav>
+        <div class="xnk-shell__slot">
+          <ng-content select="[xnkSidebarBranch]" />
+        </div>
 
-        @if (branches().length) {
-          <section class="xnk-shell__branches" aria-label="Chi nhánh">
-            <div class="xnk-shell__group-title">Chi nhánh</div>
-            <ul>
-              @for (branch of branches(); track branch.code) {
-                <li class="xnk-shell__branch">
-                  <span class="xnk-shell__code">{{ branch.code }}</span>
-                  <span class="xnk-shell__branch-label">{{ branch.label }}</span>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
-        <div class="xnk-shell__foot">
-          @if (signedIn()) {
-            <div class="xnk-shell__account">
-              <span class="xnk-shell__avatar" aria-hidden="true">{{ initials() }}</span>
-              <span class="xnk-shell__who">
-                <span class="xnk-shell__who-name">{{ fullName() || 'Tài khoản' }}</span>
-                @if (roleLabel()) {
-                  <span class="xnk-shell__who-role">{{ roleLabel() }}</span>
+        <div id="xnk-shell-menu" class="xnk-shell__menu">
+          <nav class="xnk-shell__nav" [attr.aria-label]="i18n.t('Điều hướng chính')">
+            @for (group of groups(); track group.title) {
+              <div class="xnk-shell__group" [class.is-open]="!group.title || compact() || isOpen(group.title)">
+                @if (group.title && !compact()) {
+                  <button
+                    type="button"
+                    class="xnk-shell__group-toggle"
+                    [attr.aria-expanded]="isOpen(group.title)"
+                    (click)="toggleGroup(group.title)"
+                  >
+                    <span class="xnk-shell__group-title">{{ t(group.title) }}</span>
+                    @if (activeGroup() === group.title && !isOpen(group.title)) {
+                      <span class="xnk-shell__group-dot" aria-hidden="true"></span>
+                    }
+                    <xnk-icon class="xnk-shell__chevron" name="chevron-down" />
+                  </button>
                 }
-              </span>
-              <button type="button" class="xnk-shell__icon-btn" aria-label="Đăng xuất" title="Đăng xuất" (click)="logout()">
-                <xnk-icon name="logout" />
+                @if (!group.title || compact() || isOpen(group.title)) {
+                  <div class="xnk-shell__items">
+                    @for (item of group.items; track item.route) {
+                      <a
+                        class="xnk-shell__link"
+                        [routerLink]="item.route"
+                        routerLinkActive="is-current"
+                        #rla="routerLinkActive"
+                        [attr.aria-current]="rla.isActive ? 'page' : null"
+                        [attr.aria-label]="compact() ? t(item.label) : null"
+                        [attr.title]="compact() ? (group.title ? t(group.title) + ' · ' : '') + t(item.label) : null"
+                      >
+                        <xnk-icon class="xnk-shell__link-icon" [name]="item.icon ?? 'doc'" />
+                        <span class="xnk-shell__label">{{ t(item.label) }}</span>
+                        @if (item.badge) {
+                          <span class="xnk-shell__badge">{{ item.badge }}</span>
+                        }
+                        @if (item.count !== undefined) {
+                          <span class="xnk-shell__count">{{ item.count }}</span>
+                        }
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </nav>
+
+          @if (branches().length && !compact()) {
+            <section class="xnk-shell__branches">
+              <button
+                type="button"
+                class="xnk-shell__group-toggle"
+                [attr.aria-expanded]="isOpen(BRANCHES_KEY)"
+                (click)="toggleGroup(BRANCHES_KEY)"
+              >
+                <span class="xnk-shell__group-title">{{ i18n.t('Chi nhánh') }}</span>
+                <xnk-icon class="xnk-shell__chevron" name="chevron-down" />
               </button>
-            </div>
+              @if (isOpen(BRANCHES_KEY)) {
+                <ul class="xnk-shell__branch-list">
+                  @for (branch of branches(); track branch.code) {
+                    <li class="xnk-shell__branch">
+                      <span class="xnk-shell__code">{{ branch.code }}</span>
+                      <span class="xnk-shell__branch-label">{{ branch.label }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
           }
-          <div class="xnk-shell__foot-icons">
-            <button type="button" class="xnk-shell__icon-btn" aria-label="Trợ giúp" title="Hướng dẫn sử dụng" (click)="helpOpen.set(true)">
-              <xnk-icon name="help" />
-            </button>
+
+          <div class="xnk-shell__foot">
+            @if (signedIn()) {
+              @if (compact()) {
+                <button
+                  type="button"
+                  class="xnk-shell__avatar-btn"
+                  [attr.aria-label]="i18n.t('Mở rộng thanh bên') + ' · ' + (fullName() || i18n.t('Tài khoản'))"
+                  [attr.title]="fullName() || i18n.t('Tài khoản')"
+                  (click)="sidebar.set(false)"
+                >
+                  <span class="xnk-shell__avatar" aria-hidden="true">{{ initials() }}</span>
+                </button>
+              } @else {
+                <div class="xnk-shell__account">
+                  <span class="xnk-shell__avatar" aria-hidden="true">{{ initials() }}</span>
+                  <span class="xnk-shell__who" [title]="fullName() + (roleLabel() ? ' · ' + roleLabel() : '')">
+                    <span class="xnk-shell__who-name">{{ fullName() || i18n.t('Tài khoản') }}</span>
+                    @if (roleLabel()) {
+                      <span class="xnk-shell__who-role">{{ roleLabel() }}</span>
+                    }
+                  </span>
+                  <button type="button" class="xnk-shell__icon-btn" [attr.aria-label]="i18n.t('Đăng xuất')" [title]="i18n.t('Đăng xuất')" (click)="logout()">
+                    <xnk-icon name="logout" />
+                  </button>
+                </div>
+              }
+            }
+
+            @if (compact()) {
+              <div class="xnk-shell__foot-row">
+                <button
+                  type="button"
+                  class="xnk-shell__icon-btn"
+                  [attr.aria-label]="i18n.t('Trợ giúp')"
+                  [title]="i18n.t('Hướng dẫn sử dụng')"
+                  (click)="helpOpen.set(true)"
+                >
+                  <xnk-icon name="help" />
+                </button>
+                <button
+                  type="button"
+                  class="xnk-shell__lang-btn"
+                  [attr.aria-label]="i18n.t('Đổi ngôn ngữ')"
+                  [attr.title]="i18n.t('Ngôn ngữ') + ': ' + (i18n.locale() === 'vi' ? 'Tiếng Việt' : 'English')"
+                  (click)="toggleLocale()"
+                >
+                  {{ i18n.locale() === 'vi' ? 'VI' : 'EN' }}
+                </button>
+              </div>
+            } @else {
+              <div class="xnk-shell__foot-row">
+                <div class="xnk-shell__seg" role="group" [attr.aria-label]="i18n.t('Ngôn ngữ')">
+                  <button
+                    type="button"
+                    class="xnk-shell__seg-btn"
+                    [class.is-active]="i18n.locale() === 'vi'"
+                    [attr.aria-pressed]="i18n.locale() === 'vi'"
+                    [attr.lang]="'vi'"
+                    (click)="i18n.setLocale('vi')"
+                  >VI</button>
+                  <button
+                    type="button"
+                    class="xnk-shell__seg-btn"
+                    [class.is-active]="i18n.locale() === 'en'"
+                    [attr.aria-pressed]="i18n.locale() === 'en'"
+                    [attr.lang]="'en'"
+                    (click)="i18n.setLocale('en')"
+                  >EN</button>
+                </div>
+                <button
+                  type="button"
+                  class="xnk-shell__icon-btn"
+                  [attr.aria-label]="i18n.t('Trợ giúp')"
+                  [title]="i18n.t('Hướng dẫn sử dụng')"
+                  (click)="helpOpen.set(true)"
+                >
+                  <xnk-icon name="help" />
+                </button>
+              </div>
+            }
           </div>
-          <nz-select
-            class="xnk-shell__locale"
-            [ngModel]="locale()"
-            (ngModelChange)="localeChange.emit($event)"
-            [nzOptions]="localeOptions"
-            aria-label="Ngôn ngữ"
-          />
         </div>
       </aside>
 
@@ -140,7 +290,7 @@ interface NavGroup {
       [nzVisible]="helpOpen()"
       nzPlacement="right"
       [nzWidth]="'min(1560px, 97vw)'"
-      nzTitle="Hướng dẫn sử dụng hệ thống"
+      [nzTitle]="i18n.t('Hướng dẫn sử dụng hệ thống')"
       (nzOnClose)="helpOpen.set(false)"
     >
       <ng-container *nzDrawerContent>
@@ -156,30 +306,37 @@ interface NavGroup {
 
     .xnk-shell {
       display: grid;
-      grid-template-columns: 240px minmax(0, 1fr);
+      grid-template-columns: var(--xnk-shell-width, 240px) minmax(0, 1fr);
       min-height: 100vh;
+      transition: grid-template-columns 200ms ease;
     }
 
-    /* Thanh bên sáng, cố định khi cuộn */
+    /* Dải icon khi thu gọn (chỉ đến khi màn hình đủ rộng; class này không được gắn dưới 900px) */
+    .xnk-shell.is-collapsed {
+      grid-template-columns: 64px minmax(0, 1fr);
+    }
+
+    /* Thanh bên sáng, cố định khi cuộn. Cột: tên, chi nhánh, menu (cuộn nếu thật sự thiếu chỗ). */
     .xnk-shell__rail {
       position: sticky;
       top: 0;
       align-self: start;
       height: 100vh;
-      overflow-y: auto;
       display: flex;
       flex-direction: column;
       background: var(--xnk-paper);
       border-right: 1px solid var(--xnk-rule);
-      padding: 16px 12px;
+      padding: 12px 10px;
       box-sizing: border-box;
+      min-height: 0;
+      min-width: 0;
     }
 
     .xnk-shell__top {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 0 4px 16px;
+      gap: 6px;
+      padding: 0 2px 10px;
       min-width: 0;
     }
 
@@ -187,8 +344,8 @@ interface NavGroup {
       display: grid;
       place-items: center;
       flex: none;
-      width: 28px;
-      height: 28px;
+      width: 26px;
+      height: 26px;
       border-radius: 6px;
       background: var(--xnk-ink);
       color: #ffffff;
@@ -205,6 +362,7 @@ interface NavGroup {
       font-size: var(--xnk-text-md);
       font-weight: 600;
       color: var(--xnk-text);
+      padding-left: 2px;
     }
 
     .xnk-shell__tools {
@@ -217,11 +375,12 @@ interface NavGroup {
     .xnk-shell__icon-btn {
       display: inline-grid;
       place-items: center;
-      width: 32px;
-      height: 32px;
+      flex: none;
+      width: 30px;
+      height: 30px;
       padding: 0;
       border: 0;
-      border-radius: 6px;
+      border-radius: 8px;
       background: transparent;
       color: var(--xnk-text-muted);
       cursor: pointer;
@@ -231,29 +390,137 @@ interface NavGroup {
         background: var(--xnk-hover);
         color: var(--xnk-text);
       }
+
+      &:focus-visible {
+        outline: 2px solid var(--xnk-focus);
+        outline-offset: 1px;
+      }
+    }
+
+    /* Nút thu gọn: chỉ trên màn hình rộng (dưới 900px dùng nút ☰) */
+    .xnk-shell__rail-btn {
+      display: none;
+    }
+
+    .xnk-shell__rail-icon {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Nút menu chỉ hiện dưới 900px (thanh bên thu gọn) */
+    .xnk-shell__menu-btn {
+      display: none;
+    }
+
+    .xnk-shell__hamburger {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Chi nhánh: cả hàng, không bị cắt chữ */
+    .xnk-shell__slot {
+      min-width: 0;
+
+      > * {
+        display: block;
+        width: 100%;
+        margin-bottom: 10px;
+      }
+    }
+
+    .xnk-shell__menu {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      /* Chỗ cho bóng và viền khi rê/chọn mục, không bị cắt sát mép */
+      padding: 0 2px;
+      margin: 0 -2px;
+    }
+
+    .xnk-shell__nav {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
 
     .xnk-shell__group {
       display: flex;
       flex-direction: column;
-      gap: 2px;
-      margin-bottom: 12px;
+    }
+
+    .xnk-shell__group-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      margin: 6px 0 0;
+      padding: 6px 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--xnk-text-muted);
+      font: inherit;
+      font-size: var(--xnk-text-xs);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+
+      &:hover {
+        background: var(--xnk-hover);
+        color: var(--xnk-text);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--xnk-focus);
+        outline-offset: -2px;
+      }
     }
 
     .xnk-shell__group-title {
-      padding: 8px 10px 4px;
-      font-size: var(--xnk-text-xs);
-      font-weight: 500;
-      letter-spacing: 0.02em;
-      color: var(--xnk-text-muted);
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .xnk-shell__group-dot {
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--xnk-ink);
+    }
+
+    .xnk-shell__chevron {
+      flex: none;
+      width: 14px;
+      height: 14px;
+      transition: transform 150ms ease;
+    }
+
+    .xnk-shell__group:not(.is-open) .xnk-shell__chevron {
+      transform: rotate(-90deg);
+    }
+
+    .xnk-shell__items {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      padding: 2px 0 4px;
     }
 
     .xnk-shell__link {
       display: flex;
       align-items: center;
       gap: 10px;
-      padding: 7px 10px;
-      border-radius: 6px;
+      padding: 6px 10px;
+      border-radius: 8px;
       color: var(--xnk-text);
       text-decoration: none;
       font-size: var(--xnk-text-base);
@@ -277,6 +544,7 @@ interface NavGroup {
     }
 
     .xnk-shell__link-icon {
+      flex: none;
       color: var(--xnk-text-muted);
     }
 
@@ -312,26 +580,26 @@ interface NavGroup {
     }
 
     .xnk-shell__branches {
-      margin-top: 4px;
-      padding-top: 12px;
+      margin-top: 6px;
+      padding-top: 6px;
       border-top: 1px solid var(--xnk-rule);
+    }
 
-      ul {
-        display: flex;
-        flex-direction: column;
-        gap: 2px;
-        margin: 0;
-        padding: 0;
-        list-style: none;
-      }
+    .xnk-shell__branch-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin: 0;
+      padding: 2px 0 4px;
+      list-style: none;
     }
 
     .xnk-shell__branch {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 6px 10px;
-      font-size: var(--xnk-text-base);
+      gap: 8px;
+      padding: 4px 8px;
+      font-size: var(--xnk-text-sm);
       color: var(--xnk-text);
     }
 
@@ -355,61 +623,169 @@ interface NavGroup {
       white-space: nowrap;
     }
 
+    /* Chân: tài khoản, rồi hàng trợ giúp và ngôn ngữ */
     .xnk-shell__foot {
       display: flex;
       flex-direction: column;
       gap: 8px;
       margin-top: auto;
-      padding-top: 16px;
+      padding-top: 10px;
       border-top: 1px solid var(--xnk-rule);
     }
 
     .xnk-shell__account {
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 6px 4px 10px;
+      gap: 8px;
+      min-width: 0;
     }
+
     .xnk-shell__avatar {
       flex: none;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 32px;
-      height: 32px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
-      background: var(--xnk-accent, #0f5c57);
+      background: var(--xnk-harbor, #0f5c57);
       color: #fff;
-      font-size: 13px;
+      font-size: 12px;
       font-weight: 600;
     }
+
+    .xnk-shell__avatar-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+
+      &:hover .xnk-shell__avatar {
+        box-shadow: 0 0 0 2px var(--xnk-rule);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--xnk-focus);
+        outline-offset: 2px;
+      }
+    }
+
     .xnk-shell__who {
       display: flex;
       flex-direction: column;
       min-width: 0;
-      flex: 1;
+      flex: 1 1 auto;
+      line-height: 1.25;
     }
+
     .xnk-shell__who-name {
-      font-size: 13px;
+      font-size: var(--xnk-text-sm);
       font-weight: 600;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+
     .xnk-shell__who-role {
-      font-size: 12px;
+      font-size: 11px;
       color: var(--xnk-text-muted);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .xnk-shell__foot-icons {
+
+    .xnk-shell__foot-row {
       display: flex;
-      gap: 2px;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
     }
 
-    .xnk-shell__locale {
-      width: 100%;
+    /* Chọn ngôn ngữ: hai nút VI | EN trong một khối */
+    .xnk-shell__seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 30px;
+      padding: 2px;
+      box-sizing: border-box;
+      border-radius: 8px;
+      background: var(--xnk-hover);
+    }
+
+    .xnk-shell__seg-btn {
+      margin: 0;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--xnk-text-muted);
+      font: inherit;
+      font-size: var(--xnk-text-xs);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+
+      &:hover {
+        color: var(--xnk-text);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--xnk-focus);
+        outline-offset: 1px;
+      }
+
+      &.is-active {
+        background: var(--xnk-ink);
+        color: #ffffff;
+      }
+    }
+
+    /* Thu gọn: nút ngôn ngữ dạng biểu tượng (mã ngắn), bấm để đổi */
+    .xnk-shell__lang-btn {
+      display: inline-grid;
+      place-items: center;
+      width: 36px;
+      height: 28px;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--xnk-rule);
+      border-radius: 6px;
+      background: var(--xnk-paper);
+      color: var(--xnk-text);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: background-color 150ms ease;
+
+      &:hover {
+        background: var(--xnk-hover);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--xnk-focus);
+        outline-offset: 1px;
+      }
+    }
+
+    /* Thu gọn: khối chân xếp dọc, căn giữa, chỉ còn avatar, trợ giúp và ngôn ngữ */
+    .xnk-shell.is-collapsed .xnk-shell__foot {
+      align-items: center;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__foot-row {
+      flex-direction: column;
+      gap: 6px;
     }
 
     .xnk-shell__content {
@@ -418,7 +794,68 @@ interface NavGroup {
       background: var(--xnk-mist);
     }
 
-    /* Dưới 900px: thanh bên thành thanh trên cùng, mục điều hướng cuộn ngang */
+    /* Dải icon: ẩn chữ, căn giữa; mỗi nhóm cách nhau bằng vạch kẻ */
+    .xnk-shell.is-collapsed .xnk-shell__top {
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding: 0 0 10px;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__name,
+    .xnk-shell.is-collapsed .xnk-shell__label,
+    .xnk-shell.is-collapsed .xnk-shell__count,
+    .xnk-shell.is-collapsed .xnk-shell__badge,
+    .xnk-shell.is-collapsed .xnk-shell__group-toggle,
+    .xnk-shell.is-collapsed .xnk-shell__branches {
+      display: none;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__tools {
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__slot > * {
+      margin-bottom: 12px;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__nav,
+    .xnk-shell.is-collapsed .xnk-shell__items,
+    .xnk-shell.is-collapsed .xnk-shell__foot {
+      align-items: center;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__group + .xnk-shell__group {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--xnk-rule);
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__items {
+      padding: 0;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__link {
+      justify-content: center;
+      width: 40px;
+      height: 36px;
+      padding: 0;
+      box-sizing: border-box;
+      gap: 0;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__link:focus-visible {
+      outline-offset: 1px;
+    }
+
+    .xnk-shell.is-collapsed .xnk-shell__menu {
+      padding: 0;
+      margin: 0;
+      align-items: center;
+    }
+
+    /* Dưới 900px: thanh bên thu thành một thanh trên cùng; menu mở bằng nút menu, mặc định đóng */
     @media (max-width: 900px) {
       .xnk-shell {
         grid-template-columns: minmax(0, 1fr);
@@ -427,60 +864,33 @@ interface NavGroup {
       .xnk-shell__rail {
         position: static;
         height: auto;
-        overflow: visible;
-        flex-direction: row;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 8px 12px;
         padding: 10px 12px;
         border-right: 0;
         border-bottom: 1px solid var(--xnk-rule);
       }
 
       .xnk-shell__top {
-        padding: 0;
-        flex: none;
+        padding: 0 0 6px;
       }
 
-      .xnk-shell__nav {
-        order: 3;
-        flex: 1 1 100%;
-        min-width: 0;
-        overflow-x: auto;
+      .xnk-shell__menu-btn {
+        display: inline-grid;
       }
 
-      .xnk-shell__nav {
-        display: flex;
-        flex-direction: row;
-        gap: 4px;
-      }
-
-      .xnk-shell__group {
-        display: contents;
-      }
-
-      .xnk-shell__group-title,
-      .xnk-shell__branches {
+      .xnk-shell__menu {
         display: none;
+        flex: none;
+        overflow: visible;
+        padding: 8px 0 0;
+        margin: 0;
       }
 
-      .xnk-shell__link {
-        flex: none;
-        white-space: nowrap;
+      .xnk-shell.is-menu-open .xnk-shell__menu {
+        display: flex;
       }
 
       .xnk-shell__foot {
-        flex: 0 0 auto;
-        flex-direction: row;
-        align-items: center;
         margin-top: 0;
-        padding-top: 0;
-        border-top: 0;
-        margin-left: auto;
-      }
-
-      .xnk-shell__locale {
-        width: 128px;
       }
 
       .xnk-shell__content {
@@ -488,9 +898,21 @@ interface NavGroup {
       }
     }
 
+    /* Nút thu gọn chỉ có trên màn hình rộng */
+    @media (min-width: 901px) {
+      .xnk-shell__rail-btn {
+        display: inline-grid;
+      }
+    }
+
     @media (prefers-reduced-motion: reduce) {
+      .xnk-shell,
       .xnk-shell__link,
-      .xnk-shell__icon-btn {
+      .xnk-shell__icon-btn,
+      .xnk-shell__chevron,
+      .xnk-shell__seg-btn,
+      .xnk-shell__lang-btn,
+      .xnk-shell__group-toggle {
         transition: none;
       }
     }
@@ -498,8 +920,20 @@ interface NavGroup {
 })
 export class AppShellComponent {
   protected readonly store = inject(AccessContextStore);
-  protected readonly helpOpen = signal(false);
+  protected readonly i18n = inject(XnkI18n);
+  protected readonly sidebar = inject(SidebarStateService);
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+
+  protected readonly helpOpen = signal(false);
+  /** Chỉ dùng dưới 900px: menu thu gọn mặc định, đóng lại sau mỗi lần chuyển trang. */
+  protected readonly menuOpen = signal(false);
+  protected readonly BRANCHES_KEY = BRANCHES_KEY;
+  protected readonly shortcutHint = SHORTCUT_HINT;
+  /** Thanh bên đang ở dạng dải icon (thu gọn và màn hình rộng). */
+  protected readonly compact = this.sidebar.iconRail;
+  /** Các nhóm đang mở (theo tên nhóm); nhóm chứa trang đang xem luôn được mở tự động. */
+  private readonly openKeys = signal<ReadonlySet<string>>(readOpenGroups());
 
   protected readonly signedIn = computed(() => this.store.user() !== null);
   protected readonly fullName = computed(() => this.store.user()?.fullName?.trim() ?? '');
@@ -513,26 +947,15 @@ export class AppShellComponent {
   });
   protected readonly roleLabel = computed(() => this.store.user()?.roles?.[0] ?? '');
 
-  protected logout(): void {
-    void this.auth.logout();
-  }
-
-  readonly title = input('XNK');
+  readonly title = input(xnkT('XNK Nội bộ'));
   readonly navItems = input<readonly NavItem[]>([]);
   readonly branches = input<readonly ShellBranch[]>([]);
-  readonly locale = input<UiLocale>('vi');
-  readonly localeChange = output<UiLocale>();
-
-  readonly localeOptions = [
-    { label: 'Tiếng Việt', value: 'vi' },
-    { label: 'English', value: 'en' },
-  ];
 
   readonly visibleItems = computed(() =>
     this.navItems().filter((item) => !item.permissions || this.store.hasAllPermissions(item.permissions)),
   );
 
-  /** Gom mục theo nhóm, giữ thứ tự nhóm xuất hiện đầu tiên. Mục không có nhóm có tiêu đề rỗng. */
+  /** Gom mục theo nhóm, giữ thứ tự nhóm xuất hiện đầu tiên. Mục không có nhóm có tiêu đề rỗng (luôn hiện). */
   readonly groups = computed<NavGroup[]>(() => {
     const byGroup = new Map<string, NavItem[]>();
     for (const item of this.visibleItems()) {
@@ -546,4 +969,92 @@ export class AppShellComponent {
     }
     return [...byGroup].map(([title, items]) => ({ title, items }));
   });
+
+  private readonly currentPath = toSignal(
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+      map((event) => pathOf(event.urlAfterRedirects)),
+    ),
+    { initialValue: pathOf(this.router.url) },
+  );
+
+  /** Nhóm chứa mục đang xem; '' nếu mục không thuộc nhóm nào, null nếu không khớp mục nào. */
+  protected readonly activeGroup = computed<string | null>(() => {
+    const path = this.currentPath();
+    const hit = this.visibleItems().find((item) => routeMatches(item.route, path));
+    return hit ? (hit.group ?? '') : null;
+  });
+
+  constructor() {
+    // Trang đổi sang nhóm khác thì mở nhóm đó (không ép đóng nhóm người dùng đã mở).
+    effect(() => {
+      const group = this.activeGroup();
+      if (group) {
+        untracked(() => this.setOpen(group, true));
+      }
+    });
+
+    // Chuyển trang thì đóng menu thu gọn trên màn hình hẹp.
+    this.router.events
+      .pipe(
+        filter((event) => event instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.menuOpen.set(false));
+  }
+
+  protected t(text: string): string {
+    return this.i18n.t(text);
+  }
+
+  protected isOpen(key: string): boolean {
+    return this.openKeys().has(key);
+  }
+
+  protected toggleGroup(key: string): void {
+    this.setOpen(key, !this.isOpen(key));
+  }
+
+  protected toggleMenu(): void {
+    this.menuOpen.update((open) => !open);
+  }
+
+  protected toggleLocale(): void {
+    this.i18n.setLocale(this.i18n.locale() === 'vi' ? 'en' : 'vi');
+  }
+
+  /** Ctrl+\ (Cmd+\ trên Mac): thu gọn/mở thanh bên; dưới 900px thì mở/đóng menu. */
+  protected onKeydown(event: KeyboardEvent): void {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key !== '\\') {
+      return;
+    }
+    event.preventDefault();
+    if (this.sidebar.narrow()) {
+      this.toggleMenu();
+    } else {
+      this.sidebar.toggle();
+    }
+  }
+
+  protected logout(): void {
+    void this.auth.logout();
+  }
+
+  private setOpen(key: string, open: boolean): void {
+    if (this.openKeys().has(key) === open) {
+      return;
+    }
+    const next = new Set(this.openKeys());
+    if (open) {
+      next.add(key);
+    } else {
+      next.delete(key);
+    }
+    this.openKeys.set(next);
+    try {
+      globalThis.localStorage?.setItem(OPEN_GROUPS_STORAGE_KEY, JSON.stringify([...next]));
+    } catch {
+      // Không lưu được thì trạng thái chỉ giữ trong phiên này.
+    }
+  }
 }

@@ -6,7 +6,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { Observable, firstValueFrom } from 'rxjs';
-import { AccessContextStore, TopbarComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
@@ -98,45 +98,45 @@ import {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="['Nghiệp vụ', 'Đơn hàng', order()?.no ?? '…']" [status]="statusInfo()">
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng'), order()?.no ?? '…']" [status]="statusInfo()">
       <div xnkActions class="bar">
         @if (actions().canEdit) {
-          <a class="ghost-btn" [routerLink]="['/don-hang', id(), 'sua']" i18n>Sửa</a>
+          <a class="ghost-btn" [routerLink]="['/don-hang', id(), 'sua']" i18n>{{ i18n.t('Sửa') }}</a>
         }
         @if (actions().canSubmit) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>Nộp duyệt</button>
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
         }
         @if (actions().canApprove) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>Duyệt</button>
+          <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
         }
         @if (actions().canReject) {
-          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>Từ chối</button>
+          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
         }
         @if (actions().canCancel) {
-          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>Hủy đơn</button>
+          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy đơn') }}</button>
         }
       </div>
     </xnk-topbar>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được đơn hàng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được đơn hàng. Thử lại sau.') }}</p>
     }
 
     @if (order(); as o) {
       @if (o.status === 'SUBMITTED') {
-        <div class="notice" role="status" i18n>Đơn đang chờ duyệt. Người có quyền duyệt đơn sẽ xử lý.</div>
+        <div class="notice" role="status" i18n>{{ i18n.t('Đơn đang chờ duyệt. Người có quyền duyệt đơn sẽ xử lý.') }}</div>
       }
 
       @if (rejectOpen()) {
-        <section class="card" style="max-width: 1080px; margin-bottom: 16px" aria-label="Lý do từ chối">
-          <label for="order-reject-reason" i18n>Lý do từ chối</label>
+        <section class="card" style="max-width: 1080px; margin-bottom: 16px" [attr.aria-label]="i18n.t('Lý do từ chối')">
+          <label for="order-reject-reason" i18n>{{ i18n.t('Lý do từ chối') }}</label>
           <textarea nz-input id="order-reject-reason" [formControl]="rejectReason" rows="3" maxlength="1000"></textarea>
           @if (rejectReason.touched && rejectReason.invalid) {
-            <small class="error-text" role="alert" i18n>Nhập lý do từ chối.</small>
+            <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do từ chối.') }}</small>
           }
           <div class="bar" style="margin-top: 8px">
-            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>Đóng</button>
-            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>Xác nhận từ chối</button>
+            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
+            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
           </div>
         </section>
       }
@@ -145,34 +145,34 @@ import {
 
       <div class="layout">
         <section class="card" aria-labelledby="order-info">
-          <h2 class="card__title" id="order-info" i18n>Thông tin đơn</h2>
+          <h2 class="card__title" id="order-info" i18n>{{ i18n.t('Thông tin đơn') }}</h2>
           <dl>
-            <dt i18n>Hợp đồng</dt>
+            <dt i18n>{{ i18n.t('Hợp đồng') }}</dt>
             <dd><a class="link" [routerLink]="['/hop-dong', o.contractId]">{{ contractLabel() }}</a></dd>
-            <dt i18n>Đối tác</dt>
+            <dt i18n>{{ i18n.t('Đối tác') }}</dt>
             <dd>{{ partnerName() }}</dd>
-            <dt i18n>Hướng</dt>
+            <dt i18n>{{ i18n.t('Hướng') }}</dt>
             <dd>{{ directionText(o.direction) }}</dd>
-            <dt i18n>Ngày đơn</dt>
+            <dt i18n>{{ i18n.t('Ngày đơn') }}</dt>
             <dd class="xnk-num">{{ dateText(o.orderDate) }}</dd>
-            <dt i18n>Trạng thái</dt>
+            <dt i18n>{{ i18n.t('Trạng thái') }}</dt>
             <dd><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(o.status)">{{ statusText(o.status) }}</span></dd>
           </dl>
         </section>
 
         <section class="table-wrap" aria-labelledby="lines-title">
-          <h2 class="card__title" id="lines-title" style="padding: 16px 16px 0; margin: 0" i18n>Dòng hàng</h2>
+          <h2 class="card__title" id="lines-title" style="padding: 16px 16px 0; margin: 0" i18n>{{ i18n.t('Dòng hàng') }}</h2>
           <table>
             <thead>
               <tr>
                 <th scope="col" class="num" i18n>STT</th>
-                <th scope="col" i18n>Mã hàng</th>
-                <th scope="col" i18n>Tên hàng</th>
-                <th scope="col" i18n>Mã HS</th>
-                <th scope="col" class="num" i18n>Số lượng</th>
-                <th scope="col" i18n>Đơn vị</th>
-                <th scope="col" class="num" i18n>Đơn giá</th>
-                <th scope="col" class="num" i18n>Thành tiền</th>
+                <th scope="col" i18n>{{ i18n.t('Mã hàng') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Tên hàng') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Mã HS') }}</th>
+                <th scope="col" class="num" i18n>{{ i18n.t('Số lượng') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Đơn vị') }}</th>
+                <th scope="col" class="num" i18n>{{ i18n.t('Đơn giá') }}</th>
+                <th scope="col" class="num" i18n>{{ i18n.t('Thành tiền') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -188,10 +188,10 @@ import {
                   <td class="num xnk-num">{{ formatMoney(line.lineTotal) }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="8" class="state" i18n>Đơn chưa có dòng hàng.</td></tr>
+                <tr><td colspan="8" class="state" i18n>{{ i18n.t('Đơn chưa có dòng hàng.') }}</td></tr>
               }
               <tr class="total-row">
-                <td colspan="7" class="num" i18n>Tổng tiền</td>
+                <td colspan="7" class="num" i18n>{{ i18n.t('Tổng tiền') }}</td>
                 <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
               </tr>
             </tbody>
@@ -199,11 +199,12 @@ import {
         </section>
       </div>
     } @else if (!loadError()) {
-      <p class="state" i18n>Đang tải…</p>
+      <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
     }
   `,
 })
 export class OrderDetailComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có từ route /don-hang/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
@@ -247,16 +248,16 @@ export class OrderDetailComponent implements OnInit {
   }
 
   async submit(): Promise<void> {
-    await this.act(() => this.api.submitOrder(this.id(), this.requireEtag()), $localize`Đã nộp đơn hàng.`);
+    await this.act(() => this.api.submitOrder(this.id(), this.requireEtag()), xnkT('Đã nộp đơn hàng.'));
   }
 
   confirmApprove(): void {
     this.modal.confirm({
-      nzTitle: $localize`Duyệt đơn hàng này?`,
-      nzContent: $localize`Sau khi duyệt, đơn được chuyển cho khâu thực hiện và phát sinh sự kiện đơn đã duyệt.`,
-      nzOkText: $localize`Duyệt`,
-      nzCancelText: $localize`Hủy`,
-      nzOnOk: () => this.act(() => this.api.approveOrder(this.id(), this.requireEtag()), $localize`Đã duyệt đơn hàng.`),
+      nzTitle: xnkT('Duyệt đơn hàng này?'),
+      nzContent: xnkT('Sau khi duyệt, đơn được chuyển cho khâu thực hiện và phát sinh sự kiện đơn đã duyệt.'),
+      nzOkText: xnkT('Duyệt'),
+      nzCancelText: xnkT('Hủy'),
+      nzOnOk: () => this.act(() => this.api.approveOrder(this.id(), this.requireEtag()), xnkT('Đã duyệt đơn hàng.')),
     });
   }
 
@@ -271,18 +272,18 @@ export class OrderDetailComponent implements OnInit {
     if (this.rejectReason.invalid || reason === '') {
       return;
     }
-    await this.act(() => this.api.rejectOrder(this.id(), this.requireEtag(), reason), $localize`Đã từ chối đơn hàng.`);
+    await this.act(() => this.api.rejectOrder(this.id(), this.requireEtag(), reason), xnkT('Đã từ chối đơn hàng.'));
     this.rejectOpen.set(false);
   }
 
   confirmCancel(): void {
     this.modal.confirm({
-      nzTitle: $localize`Hủy đơn hàng này?`,
-      nzContent: $localize`Đơn đã hủy không khôi phục được.`,
-      nzOkText: $localize`Hủy đơn`,
+      nzTitle: xnkT('Hủy đơn hàng này?'),
+      nzContent: xnkT('Đơn đã hủy không khôi phục được.'),
+      nzOkText: xnkT('Hủy đơn'),
       nzOkDanger: true,
-      nzCancelText: $localize`Đóng`,
-      nzOnOk: () => this.act(() => this.api.cancelOrder(this.id(), this.requireEtag()), $localize`Đã hủy đơn hàng.`),
+      nzCancelText: xnkT('Đóng'),
+      nzOnOk: () => this.act(() => this.api.cancelOrder(this.id(), this.requireEtag()), xnkT('Đã hủy đơn hàng.')),
     });
   }
 

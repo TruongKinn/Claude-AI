@@ -4,7 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { LogisticsService } from 'api-client';
-import { AccessContextStore, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, XnkI18n } from 'shared-ui';
 import type { StatusTone } from 'shared-ui';
 import { isOwnedByPartner } from '../access/partner-access';
 import { PARTNER_LIST_STYLES } from '../layout/list-styles';
@@ -27,15 +27,15 @@ const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
   imports: [NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, PartnerDocumentDownloadComponent],
   styles: [PARTNER_LIST_STYLES, `.files { display: grid; gap: 4px; }`],
   template: `
-    <xnk-topbar [breadcrumb]="['Chứng từ']" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Chứng từ')]" />
 
-    <h1 class="page-title">Chứng từ</h1>
-    <p class="sub">Chứng từ lập cho các đơn hàng của bạn. Tệp được tải xuống sau khi hệ thống kiểm tra an toàn xong.</p>
+    <h1 class="page-title">{{ i18n.t('Chứng từ') }}</h1>
+    <p class="sub">{{ i18n.t('Chứng từ lập cho các đơn hàng của bạn. Tệp được tải xuống sau khi hệ thống kiểm tra an toàn xong.') }}</p>
 
     <div class="toolbar">
-      <label for="document-status">Trạng thái</label>
+      <label for="document-status">{{ i18n.t('Trạng thái') }}</label>
       <select id="document-status" (change)="onStatus($any($event.target).value)">
-        <option value="">Tất cả trạng thái</option>
+        <option value="">{{ i18n.t('Tất cả trạng thái') }}</option>
         @for (s of statuses; track s) {
           <option [value]="s">{{ statusLabel(s) }}</option>
         }
@@ -43,19 +43,19 @@ const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
     </div>
 
     @if (error()) {
-      <p class="error" role="alert">Không tải được danh sách chứng từ. Vui lòng thử lại.</p>
+      <p class="error" role="alert">{{ i18n.t('Không tải được danh sách chứng từ. Vui lòng thử lại.') }}</p>
     }
 
     <div class="table-wrap">
       <nz-table #t [nzData]="rows()" [nzFrontPagination]="false" [nzShowPagination]="false" [nzLoading]="loading()" nzSize="middle" [nzNoResult]="noResult">
         <thead>
           <tr>
-            <th>Số chứng từ</th>
-            <th>Loại</th>
-            <th>Đơn hàng</th>
-            <th>Trạng thái</th>
-            <th>Tệp đính kèm</th>
-            <th>Thao tác</th>
+            <th>{{ i18n.t('Số chứng từ') }}</th>
+            <th>{{ i18n.t('Loại') }}</th>
+            <th>{{ i18n.t('Đơn hàng') }}</th>
+            <th>{{ i18n.t('Trạng thái') }}</th>
+            <th>{{ i18n.t('Tệp đính kèm') }}</th>
+            <th>{{ i18n.t('Thao tác') }}</th>
           </tr>
         </thead>
         <tbody>
@@ -70,11 +70,11 @@ const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
                   @for (f of d.files ?? []; track f.id) {
                     <xnk-partner-document-download [documentId]="d.id" [file]="f" />
                   } @empty {
-                    <span class="muted">Chưa có tệp đính kèm</span>
+                    <span class="muted">{{ i18n.t('Chưa có tệp đính kèm') }}</span>
                   }
                 </div>
               </td>
-              <td class="actions"><a xnkIconBtn="contract" label="Xem đơn hàng liên quan" [routerLink]="['/orders', d.orderId]"></a></td>
+              <td class="actions"><a xnkIconBtn="contract" [label]="i18n.t('Xem đơn hàng liên quan')" [routerLink]="['/orders', d.orderId]"></a></td>
             </tr>
           }
         </tbody>
@@ -82,24 +82,25 @@ const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
       <ng-template #noResult>
         <div class="empty">
           @if (hasFilter()) {
-            <strong>Không có chứng từ nào ở trạng thái này</strong>
-            Hãy chọn "Tất cả trạng thái" để xem lại toàn bộ chứng từ.
-          } @else {
-            <strong>Chưa có chứng từ nào</strong>
-            Hóa đơn, phiếu đóng gói, vận đơn... cho đơn hàng của bạn sẽ xuất hiện ở đây sau khi được lập và duyệt.
-          }
+            <strong>{{ i18n.t('Không có chứng từ nào ở trạng thái này') }}</strong>
+            {{ i18n.t('Hãy chọn "Tất cả trạng thái" để xem lại toàn bộ chứng từ.') }}
+  } @else {
+            <strong>{{ i18n.t('Chưa có chứng từ nào') }}</strong>
+            {{ i18n.t('Hóa đơn, phiếu đóng gói, vận đơn... cho đơn hàng của bạn sẽ xuất hiện ở đây sau khi được lập và duyệt.') }}
+  }
         </div>
       </ng-template>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canGoBack() || loading()" (click)="back()">Trước</button>
+      <button type="button" [disabled]="!canGoBack() || loading()" (click)="back()">{{ i18n.t('Trước') }}</button>
       <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()">Sau</button>
     </div>
   `,
 })
 export class PartnerDocumentListComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(PARTNER_API);
   private readonly store = inject(AccessContextStore);
   private readonly destroyRef = inject(DestroyRef);

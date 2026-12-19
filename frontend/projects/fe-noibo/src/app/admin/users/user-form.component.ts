@@ -7,7 +7,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { catchError, firstValueFrom, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent, serverValidationDetail } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, serverValidationDetail, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { UserScopeEditorComponent } from './user-scope-editor.component';
@@ -26,13 +26,13 @@ export function userSaveErrorMessage(err: unknown): string {
   const status = (err as { status?: number } | null)?.status;
   switch (status) {
     case 403:
-      return $localize`Bạn không có quyền lưu người dùng này.`;
+      return xnkT('Bạn không có quyền lưu người dùng này.');
     case 409:
-      return $localize`Dữ liệu đã được người khác thay đổi. Tải lại trang rồi thử lại.`;
+      return xnkT('Dữ liệu đã được người khác thay đổi. Tải lại trang rồi thử lại.');
     case 422:
-      return serverValidationDetail(err) ?? $localize`Dữ liệu chưa hợp lệ. Kiểm tra vai trò, phạm vi và hạn mức.`;
+      return serverValidationDetail(err) ?? xnkT('Dữ liệu chưa hợp lệ. Kiểm tra vai trò, phạm vi và hạn mức.');
     default:
-      return $localize`Không lưu được. Thử lại sau.`;
+      return xnkT('Không lưu được. Thử lại sau.');
   }
 }
 
@@ -85,25 +85,25 @@ export function userSaveErrorMessage(err: unknown): string {
     <xnk-topbar [breadcrumb]="breadcrumb()" />
 
     <h1 class="page-title">{{ isEdit() ? title() : newTitle }}</h1>
-    <p class="sub" i18n>Vai trò, phạm vi và hạn mức quyết định người dùng được làm gì và thấy gì.</p>
+    <p class="sub" i18n>{{ i18n.t('Vai trò, phạm vi và hạn mức quyết định người dùng được làm gì và thấy gì.') }}</p>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được người dùng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được người dùng. Thử lại sau.') }}</p>
     }
 
     @if (!loading() && !loadError()) {
       <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
         <label class="field">
-          <span i18n>Khu vực</span>
-          <nz-select formControlName="realm" [nzOptions]="realmOptions" aria-label="Khu vực" />
+          <span i18n>{{ i18n.t('Khu vực') }}</span>
+          <nz-select formControlName="realm" [nzOptions]="realmOptions" [attr.aria-label]="i18n.t('Khu vực')" />
         </label>
 
         @if (realm() === 'PARTNER') {
           <label class="field">
-            <span i18n>Đối tác</span>
-            <nz-select formControlName="partnerId" [nzOptions]="partnerOptions()" [nzPlaceHolder]="partnerPlaceholder" aria-label="Đối tác" />
+            <span i18n>{{ i18n.t('Đối tác') }}</span>
+            <nz-select formControlName="partnerId" [nzOptions]="partnerOptions()" [nzPlaceHolder]="partnerPlaceholder" [attr.aria-label]="i18n.t('Đối tác')" />
             @if (partnerMissing()) {
-              <small class="error" role="alert" i18n>Tài khoản đối tác bắt buộc có đối tác.</small>
+              <small class="error" role="alert" i18n>{{ i18n.t('Tài khoản đối tác bắt buộc có đối tác.') }}</small>
             }
           </label>
         }
@@ -112,42 +112,42 @@ export function userSaveErrorMessage(err: unknown): string {
           <span i18n>Email</span>
           <input nz-input formControlName="email" type="email" autocomplete="off" />
           @if (form.controls.email.touched && form.controls.email.invalid) {
-            <small class="error" role="alert" i18n>Email chưa đúng định dạng.</small>
+            <small class="error" role="alert" i18n>{{ i18n.t('Email chưa đúng định dạng.') }}</small>
           }
         </label>
 
         <label class="field">
-          <span i18n>Họ tên</span>
+          <span i18n>{{ i18n.t('Họ tên') }}</span>
           <input nz-input formControlName="fullName" maxlength="200" />
           @if (form.controls.fullName.touched && form.controls.fullName.invalid) {
-            <small class="error" role="alert" i18n>Nhập họ tên.</small>
+            <small class="error" role="alert" i18n>{{ i18n.t('Nhập họ tên.') }}</small>
           }
         </label>
 
         <label class="field">
-          <span i18n>Ngôn ngữ</span>
-          <nz-select formControlName="locale" [nzOptions]="localeOptions" aria-label="Ngôn ngữ" />
+          <span i18n>{{ i18n.t('Ngôn ngữ') }}</span>
+          <nz-select formControlName="locale" [nzOptions]="localeOptions" [attr.aria-label]="i18n.t('Ngôn ngữ')" />
         </label>
 
         @if (isEdit()) {
           <label class="field">
-            <span i18n>Trạng thái</span>
-            <nz-select formControlName="status" [nzOptions]="statusOptions" aria-label="Trạng thái" />
+            <span i18n>{{ i18n.t('Trạng thái') }}</span>
+            <nz-select formControlName="status" [nzOptions]="statusOptions" [attr.aria-label]="i18n.t('Trạng thái')" />
           </label>
         }
 
         <label class="field">
-          <span i18n>Vai trò</span>
-          <nz-select formControlName="roles" nzMode="multiple" [nzOptions]="roleOptions()" [nzPlaceHolder]="rolePlaceholder" aria-label="Vai trò" />
+          <span i18n>{{ i18n.t('Vai trò') }}</span>
+          <nz-select formControlName="roles" nzMode="multiple" [nzOptions]="roleOptions()" [nzPlaceHolder]="rolePlaceholder" [attr.aria-label]="i18n.t('Vai trò')" />
         </label>
       </form>
 
       @if (canManage()) {
         <section class="card" aria-labelledby="scope-title">
-          <h2 id="scope-title" class="page-title" style="font-size: var(--xnk-text-md)" i18n>Phạm vi và hạn mức</h2>
+          <h2 id="scope-title" class="page-title" style="font-size: var(--xnk-text-md)" i18n>{{ i18n.t('Phạm vi và hạn mức') }}</h2>
           @if (isEdit()) {
             <p class="banner" i18n>
-              Máy chủ chưa trả về phạm vi hiện có của người dùng này. Nếu lưu, phạm vi sẽ được thay bằng nội dung dưới đây.
+              {{ i18n.t('Máy chủ chưa trả về phạm vi hiện có của người dùng này. Nếu lưu, phạm vi sẽ được thay bằng nội dung dưới đây.') }}
             </p>
           }
           <xnk-user-scope-editor
@@ -160,15 +160,16 @@ export function userSaveErrorMessage(err: unknown): string {
       }
 
       <div class="actions">
-        <a class="ghost-btn" routerLink="/nguoi-dung" i18n>Hủy</a>
+        <a class="ghost-btn" routerLink="/nguoi-dung" i18n>{{ i18n.t('Hủy') }}</a>
         @if (canManage()) {
-          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>Lưu</button>
+          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu') }}</button>
         }
       </div>
     }
   `,
 })
 export class UserFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có khi mở /nguoi-dung/:id. Không có khi tạo mới. */
   readonly id = input<string>();
 
@@ -178,20 +179,20 @@ export class UserFormComponent implements OnInit {
   private readonly message = inject(NzMessageService);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  readonly newTitle = $localize`Thêm người dùng`;
-  readonly partnerPlaceholder = $localize`Chọn đối tác`;
-  readonly rolePlaceholder = $localize`Chọn vai trò`;
+  readonly newTitle = xnkT('Thêm người dùng');
+  readonly partnerPlaceholder = xnkT('Chọn đối tác');
+  readonly rolePlaceholder = xnkT('Chọn vai trò');
   readonly realmOptions = [
-    { label: $localize`Nội bộ`, value: 'INTERNAL' },
-    { label: $localize`Đối tác`, value: 'PARTNER' },
+    { label: xnkT('Nội bộ'), value: 'INTERNAL' },
+    { label: xnkT('Đối tác'), value: 'PARTNER' },
   ];
   readonly localeOptions = [
-    { label: 'Tiếng Việt', value: 'vi' },
+    { label: xnkT('Tiếng Việt'), value: 'vi' },
     { label: 'English', value: 'en' },
   ];
   readonly statusOptions = [
-    { label: $localize`Đang hoạt động`, value: 'ACTIVE' },
-    { label: $localize`Đã khóa`, value: 'DISABLED' },
+    { label: xnkT('Đang hoạt động'), value: 'ACTIVE' },
+    { label: xnkT('Đã khóa'), value: 'DISABLED' },
   ];
 
   /** Khóa idempotency giữ nguyên khi người dùng bấm lưu lại sau lỗi mạng (api-conventions mục 5). */
@@ -210,8 +211,8 @@ export class UserFormComponent implements OnInit {
   readonly realm = toSignal(this.form.controls.realm.valueChanges, { initialValue: this.form.controls.realm.value });
   readonly canManage = computed(() => this.access.hasPermission('user:manage'));
   readonly isEdit = computed(() => this.id() !== undefined);
-  readonly title = signal($localize`Chi tiết người dùng`);
-  readonly breadcrumb = computed(() => ['Quản trị', 'Người dùng', this.isEdit() ? this.title() : this.newTitle]);
+  readonly title = signal(xnkT('Chi tiết người dùng'));
+  readonly breadcrumb = computed(() => [xnkT('Quản trị'), xnkT('Người dùng'), this.isEdit() ? this.title() : this.newTitle]);
 
   readonly loading = signal(true);
   readonly loadError = signal(false);
@@ -282,7 +283,7 @@ export class UserFormComponent implements OnInit {
       } else {
         await this.createNew();
       }
-      this.message.success($localize`Đã lưu người dùng.`);
+      this.message.success(xnkT('Đã lưu người dùng.'));
       void this.router.navigateByUrl('/nguoi-dung');
     } catch (err) {
       this.message.error(userSaveErrorMessage(err));

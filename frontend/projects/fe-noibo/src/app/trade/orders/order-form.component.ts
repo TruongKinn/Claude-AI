@@ -7,7 +7,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { firstValueFrom, catchError, map, merge, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent, XnkDatePickerComponent } from 'shared-ui';
+import { AccessContextStore, TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
@@ -119,45 +119,45 @@ function priceValidator(control: AbstractControl) {
     <h1 class="page-title">{{ isEdit() ? editTitle : newTitle }}</h1>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>Không tải được đơn hàng. Thử lại sau.</p>
+      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được đơn hàng. Thử lại sau.') }}</p>
     }
 
     @if (!loading() && !loadError()) {
       @if (readOnly()) {
-        <p class="summary" role="status" i18n>Đơn ở trạng thái này không sửa được.</p>
+        <p class="summary" role="status" i18n>{{ i18n.t('Đơn ở trạng thái này không sửa được.') }}</p>
       }
 
       <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
         <div class="grid">
           <label class="field">
-            <span i18n>Hợp đồng đã duyệt</span>
-            <nz-select formControlName="contractId" [nzOptions]="contractOptions()" nzShowSearch aria-label="Hợp đồng đã duyệt" />
+            <span i18n>{{ i18n.t('Hợp đồng đã duyệt') }}</span>
+            <nz-select formControlName="contractId" [nzOptions]="contractOptions()" nzShowSearch [attr.aria-label]="i18n.t('Hợp đồng đã duyệt')" />
             @if (form.controls.contractId.touched && form.controls.contractId.invalid) {
-              <small class="error-text" role="alert" i18n>Chọn hợp đồng đã duyệt.</small>
+              <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn hợp đồng đã duyệt.') }}</small>
             }
           </label>
 
           <label class="field">
-            <span i18n>Ngày đơn</span>
-            <xnk-date-picker formControlName="orderDate" ariaLabel="Ngày đặt hàng" />
+            <span i18n>{{ i18n.t('Ngày đơn') }}</span>
+            <xnk-date-picker formControlName="orderDate" [ariaLabel]="i18n.t('Ngày đặt hàng')" />
             @if (form.controls.orderDate.touched && form.controls.orderDate.invalid) {
-              <small class="error-text" role="alert" i18n>Chọn ngày đơn.</small>
+              <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn ngày đơn.') }}</small>
             }
           </label>
         </div>
 
         @if (contract(); as c) {
           <p class="summary" role="note">
-            <span i18n>Đối tác, chi nhánh, đồng tiền và hướng lấy từ hợp đồng:</span>
+            <span i18n>{{ i18n.t('Đối tác, chi nhánh, đồng tiền và hướng lấy từ hợp đồng:') }}</span>
             <span class="xnk-num">{{ c.direction === 'IMPORT' ? importText : exportText }} · {{ c.currency }}</span>
           </p>
         }
 
         <div class="line-head line" aria-hidden="true">
-          <span i18n>Hàng hóa</span>
-          <span i18n>Mã HS</span>
-          <span class="xnk-num" i18n>Số lượng</span>
-          <span class="xnk-num" i18n>Đơn giá</span>
+          <span i18n>{{ i18n.t('Hàng hóa') }}</span>
+          <span i18n>{{ i18n.t('Mã HS') }}</span>
+          <span class="xnk-num" i18n>{{ i18n.t('Số lượng') }}</span>
+          <span class="xnk-num" i18n>{{ i18n.t('Đơn giá') }}</span>
           <span></span>
         </div>
 
@@ -165,57 +165,58 @@ function priceValidator(control: AbstractControl) {
           @for (line of lines.controls; track $index; let i = $index) {
             <div class="line" [formGroupName]="i">
               <div>
-                <nz-select formControlName="productId" [nzOptions]="productOptions()" nzShowSearch [attr.aria-label]="'Hàng hóa dòng ' + (i + 1)" />
+                <nz-select formControlName="productId" [nzOptions]="productOptions()" nzShowSearch [attr.aria-label]="(i18n.t('Hàng hóa dòng') + ' ') + (i + 1)" />
                 @if (line.controls.productId.touched && line.controls.productId.invalid) {
-                  <small class="error-text" role="alert" i18n>Chọn hàng hóa.</small>
+                  <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn hàng hóa.') }}</small>
                 }
               </div>
               <span class="mono" style="padding-top: 6px">{{ hsCodeOf(line.controls.productId.value) }}</span>
               <div>
-                <input nz-input formControlName="quantity" inputmode="decimal" class="xnk-num" [attr.aria-label]="'Số lượng dòng ' + (i + 1)" />
+                <input nz-input formControlName="quantity" inputmode="decimal" class="xnk-num" [attr.aria-label]="(i18n.t('Số lượng dòng') + ' ') + (i + 1)" />
                 @if (line.controls.quantity.touched && line.controls.quantity.invalid) {
-                  <small class="error-text" role="alert" i18n>Số lượng lớn hơn 0.</small>
+                  <small class="error-text" role="alert" i18n>{{ i18n.t('Số lượng lớn hơn 0.') }}</small>
                 }
               </div>
               <div>
-                <input nz-input formControlName="unitPrice" inputmode="decimal" class="xnk-num" [attr.aria-label]="'Đơn giá dòng ' + (i + 1)" />
+                <input nz-input formControlName="unitPrice" inputmode="decimal" class="xnk-num" [attr.aria-label]="(i18n.t('Đơn giá dòng') + ' ') + (i + 1)" />
                 @if (line.controls.unitPrice.touched && line.controls.unitPrice.invalid) {
-                  <small class="error-text" role="alert" i18n>Đơn giá không âm.</small>
+                  <small class="error-text" role="alert" i18n>{{ i18n.t('Đơn giá không âm.') }}</small>
                 }
               </div>
               @if (!readOnly()) {
-                <button nz-button nzType="link" type="button" [disabled]="lines.length === 1" (click)="removeLine(i)" i18n>Xóa</button>
+                <button nz-button nzType="link" type="button" [disabled]="lines.length === 1" (click)="removeLine(i)" i18n>{{ i18n.t('Xóa') }}</button>
               } @else {
                 <span></span>
               }
             </div>
             <div class="hint" style="margin: -4px 0 12px; text-align: right">
-              <span i18n>Thành tiền dòng:</span>
+              <span i18n>{{ i18n.t('Thành tiền dòng:') }}</span>
               <span class="xnk-num">{{ lineAmount(i) }}</span>
             </div>
           }
         </div>
 
         @if (!readOnly()) {
-          <div><button nz-button type="button" (click)="addLine()" i18n>Thêm dòng hàng</button></div>
+          <div><button nz-button type="button" (click)="addLine()" i18n>{{ i18n.t('Thêm dòng hàng') }}</button></div>
         }
 
         <div class="total">
-          <span i18n>Tổng tiền</span>
+          <span i18n>{{ i18n.t('Tổng tiền') }}</span>
           <span class="xnk-num">{{ total() }}</span>
         </div>
       </form>
 
       <div class="actions">
-        <a class="ghost-btn" [routerLink]="cancelLink()" i18n>Hủy</a>
+        <a class="ghost-btn" [routerLink]="cancelLink()" i18n>{{ i18n.t('Hủy') }}</a>
         @if (!readOnly()) {
-          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>Lưu nháp</button>
+          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu nháp') }}</button>
         }
       </div>
     }
   `,
 })
 export class OrderFormComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   /** Có khi mở /don-hang/:id/sua. Không có khi tạo mới. */
   readonly id = input<string>();
 
@@ -227,10 +228,10 @@ export class OrderFormComponent implements OnInit {
   private readonly message = inject(NzMessageService);
   private readonly fb = inject(NonNullableFormBuilder);
 
-  readonly newTitle = $localize`Tạo đơn hàng`;
-  readonly editTitle = $localize`Sửa đơn hàng`;
-  readonly importText = $localize`Nhập`;
-  readonly exportText = $localize`Xuất`;
+  readonly newTitle = xnkT('Tạo đơn hàng');
+  readonly editTitle = xnkT('Sửa đơn hàng');
+  readonly importText = xnkT('Nhập');
+  readonly exportText = xnkT('Xuất');
 
   /** Khóa idempotency giữ nguyên qua các lần lưu lại (api-conventions mục 5). */
   private readonly idempotencyKey = crypto.randomUUID();
@@ -241,7 +242,7 @@ export class OrderFormComponent implements OnInit {
   readonly saving = signal(false);
   readonly readOnly = signal(false);
   readonly orderNo = signal('');
-  readonly breadcrumb = computed(() => ['Nghiệp vụ', 'Đơn hàng', this.isEdit() ? this.orderNo() || this.editTitle : this.newTitle]);
+  readonly breadcrumb = computed(() => [xnkT('Nghiệp vụ'), xnkT('Đơn hàng'), this.isEdit() ? this.orderNo() || this.editTitle : this.newTitle]);
   readonly cancelLink = computed(() => (this.isEdit() ? ['/don-hang', this.id()] : ['/don-hang']));
 
   readonly contractOptions = signal<{ label: string; value: string }[]>([]);
@@ -384,7 +385,7 @@ export class OrderFormComponent implements OnInit {
         const created = await firstValueFrom(this.api.createOrder(body, this.idempotencyKey));
         savedId = created.id;
       }
-      this.message.success($localize`Đã lưu đơn hàng.`);
+      this.message.success(xnkT('Đã lưu đơn hàng.'));
       void this.router.navigate(['/don-hang', savedId]);
     } catch (err) {
       this.message.error(tradeErrorMessage(err));

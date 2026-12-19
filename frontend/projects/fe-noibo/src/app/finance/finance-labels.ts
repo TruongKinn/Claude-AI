@@ -1,22 +1,23 @@
 import { tradeErrorMessage } from '../trade/trade-labels';
 import type { AccountItemStatus, AccountKind, JobStatus, TaxStage, TaxType } from './finance.models';
 
+import { xnkT } from 'shared-ui';
 export type FinanceTone = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
 export function accountKindLabel(kind: AccountKind): string {
-  return kind === 'AR' ? $localize`Phải thu` : $localize`Phải trả`;
+  return kind === 'AR' ? xnkT('Phải thu') : xnkT('Phải trả');
 }
 
 export function accountStatusLabel(status: AccountItemStatus): string {
   switch (status) {
     case 'OPEN':
-      return $localize`Chưa thanh toán`;
+      return xnkT('Chưa thanh toán');
     case 'PARTIAL':
-      return $localize`Thanh toán một phần`;
+      return xnkT('Thanh toán một phần');
     case 'SETTLED':
-      return $localize`Đã thanh toán đủ`;
+      return xnkT('Đã thanh toán đủ');
     case 'CANCELLED':
-      return $localize`Đã hủy`;
+      return xnkT('Đã hủy');
   }
 }
 
@@ -36,13 +37,13 @@ export function accountStatusTone(status: AccountItemStatus): FinanceTone {
 export function jobStatusLabel(status: JobStatus): string {
   switch (status) {
     case 'QUEUED':
-      return $localize`Đang chờ xử lý`;
+      return xnkT('Đang chờ xử lý');
     case 'RUNNING':
-      return $localize`Đang xử lý`;
+      return xnkT('Đang xử lý');
     case 'DONE':
-      return $localize`Hoàn tất`;
+      return xnkT('Hoàn tất');
     case 'FAILED':
-      return $localize`Lỗi`;
+      return xnkT('Lỗi');
   }
 }
 
@@ -59,48 +60,48 @@ export function jobStatusTone(status: JobStatus): FinanceTone {
 }
 
 export function taxTypeLabel(type: TaxType): string {
-  return type === 'IMPORT_DUTY' ? $localize`Thuế nhập khẩu` : $localize`Thuế GTGT (VAT)`;
+  return type === 'IMPORT_DUTY' ? xnkT('Thuế nhập khẩu') : xnkT('Thuế GTGT (VAT)');
 }
 
 /** Nhãn giai đoạn thuế: ước tính khi duyệt đơn, đã chốt khi thông quan. */
 export function taxStageLabel(stage: TaxStage): string {
-  return stage === 'ESTIMATE' ? $localize`Ước tính` : $localize`Đã chốt`;
+  return stage === 'ESTIMATE' ? xnkT('Ước tính') : xnkT('Đã chốt');
 }
 
 /** Tiêu đề khối tiền thuế: chỉ gọi là "đã chốt" khi có bản FINAL. */
 export function taxHeadline(stage: TaxStage | null): string {
   if (stage === 'FINAL') {
-    return $localize`Thuế đã chốt`;
+    return xnkT('Thuế đã chốt');
   }
-  return $localize`Thuế ước tính`;
+  return xnkT('Thuế ước tính');
 }
 
 /** Ghi chú dưới tiêu đề thuế: ước tính có thể đổi; đã chốt là số dùng để nộp thuế. */
 export function taxStageNote(stage: TaxStage | null): string {
   if (stage === 'FINAL') {
-    return $localize`Đã chốt khi thông quan. Biểu thuế dùng để chốt được lưu theo từng dòng.`;
+    return xnkT('Đã chốt khi thông quan. Biểu thuế dùng để chốt được lưu theo từng dòng.');
   }
   if (stage === 'ESTIMATE') {
-    return $localize`Số ước tính khi duyệt đơn, sẽ chốt lại khi thông quan. Chưa phải số thuế phải nộp.`;
+    return xnkT('Số ước tính khi duyệt đơn, sẽ chốt lại khi thông quan. Chưa phải số thuế phải nộp.');
   }
-  return $localize`Chưa có số thuế cho đơn này.`;
+  return xnkT('Chưa có số thuế cho đơn này.');
 }
 
 export function financeErrorMessage(err: unknown): string {
   const code = (err as { code?: string } | null)?.code;
   switch (code) {
     case 'RATE_NOT_FOUND':
-      return $localize`Chưa có tỷ giá cho đồng tiền và ngày này.`;
+      return xnkT('Chưa có tỷ giá cho đồng tiền và ngày này.');
     case 'ALLOCATION_EXCEEDS_PAYMENT':
-      return $localize`Tổng phân bổ vượt số tiền thanh toán.`;
+      return xnkT('Tổng phân bổ vượt số tiền thanh toán.');
     case 'ALLOCATION_EXCEEDS_OUTSTANDING':
-      return $localize`Số phân bổ vượt số còn lại của khoản công nợ.`;
+      return xnkT('Số phân bổ vượt số còn lại của khoản công nợ.');
     case 'TAX_RATE_OVERLAP':
-      return $localize`Khoảng ngày hiệu lực của biểu thuế này chồng lên biểu thuế đã có.`;
+      return xnkT('Khoảng ngày hiệu lực của biểu thuế này chồng lên biểu thuế đã có.');
     case 'REVALUATION_RUNNING':
-      return $localize`Đang có lượt tính lại công nợ chạy. Thử lại sau.`;
+      return xnkT('Đang có lượt tính lại công nợ chạy. Thử lại sau.');
     case 'RECON_FILE_INVALID':
-      return $localize`Tệp đối soát không đúng định dạng.`;
+      return xnkT('Tệp đối soát không đúng định dạng.');
     default:
       return tradeErrorMessage(err);
   }

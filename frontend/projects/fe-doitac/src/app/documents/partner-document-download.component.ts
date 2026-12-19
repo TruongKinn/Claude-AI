@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AccessContextStore, XnkIconButtonComponent } from 'shared-ui';
+import { AccessContextStore, XnkIconButtonComponent, XnkI18n } from 'shared-ui';
 import { fileDownloadAccess } from '../access/partner-access';
 import { formatBytes, scanStatusLabel } from '../partner-api/labels';
 import { PARTNER_API } from '../partner-api/partner.api';
@@ -24,21 +24,22 @@ import type { PartnerDocumentFile } from '../partner-api/partner.api';
     <span class="meta">{{ size() }}</span>
     @switch (access()) {
       @case ('downloadable') {
-        <button type="button" xnkIconBtn="download" [label]="busy() ? 'Đang chuẩn bị tệp…' : 'Tải tệp xuống'" [disabled]="busy()" (click)="download()"></button>
+        <button type="button" xnkIconBtn="download" [label]="busy() ? i18n.t('Đang chuẩn bị tệp…') : i18n.t('Tải tệp xuống')" [disabled]="busy()" (click)="download()"></button>
       }
       @case ('scanning') {
         <span class="status">{{ scanLabel() }}</span>
       }
       @case ('blocked') {
-        <span class="status">Không thể tải xuống</span>
+        <span class="status">{{ i18n.t('Không thể tải xuống') }}</span>
       }
     }
     @if (failed()) {
-      <span class="error" role="alert">Chưa tải được tệp. Vui lòng thử lại.</span>
+      <span class="error" role="alert">{{ i18n.t('Chưa tải được tệp. Vui lòng thử lại.') }}</span>
     }
   `,
 })
 export class PartnerDocumentDownloadComponent {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(PARTNER_API);
   private readonly store = inject(AccessContextStore);
   private readonly destroyRef = inject(DestroyRef);

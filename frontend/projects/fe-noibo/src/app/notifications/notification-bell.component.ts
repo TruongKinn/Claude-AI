@@ -1,6 +1,6 @@
 import { Component, ElementRef, HostListener, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { XnkIconComponent } from 'shared-ui';
+import { XnkIconComponent, xnkT, XnkI18n } from 'shared-ui';
 import { notificationRoute } from './notification.logic';
 import { NotificationService } from './notification.service';
 
@@ -168,8 +168,8 @@ import { NotificationService } from './notification.service';
       aria-haspopup="dialog"
       [attr.aria-expanded]="open()"
       [attr.aria-label]="label()"
-      title="Thông báo"
-      i18n-title
+      [title]="i18n.t('Thông báo')"
+     i18n-title
       (click)="toggle($event)"
     >
       <xnk-icon name="bell" />
@@ -179,14 +179,14 @@ import { NotificationService } from './notification.service';
     </button>
 
     @if (open()) {
-      <section class="panel" role="dialog" aria-label="Thông báo" i18n-aria-label>
+      <section class="panel" role="dialog" [attr.aria-label]="i18n.t('Thông báo')" i18n-aria-label>
         <header class="panel__head">
-          <h2 class="panel__title" i18n>Thông báo</h2>
-          <button type="button" class="link-btn" [disabled]="service.unreadCount() === 0" (click)="service.markAllRead()" i18n>Đánh dấu tất cả đã đọc</button>
+          <h2 class="panel__title" i18n>{{ i18n.t('Thông báo') }}</h2>
+          <button type="button" class="link-btn" [disabled]="service.unreadCount() === 0" (click)="service.markAllRead()" i18n>{{ i18n.t('Đánh dấu tất cả đã đọc') }}</button>
         </header>
 
         @if (service.connection() === 'retrying') {
-          <p class="note" role="status" i18n>Mất kết nối. Đang kết nối lại…</p>
+          <p class="note" role="status" i18n>{{ i18n.t('Mất kết nối. Đang kết nối lại…') }}</p>
         }
 
         <ul>
@@ -204,7 +204,7 @@ import { NotificationService } from './notification.service';
               </button>
             </li>
           } @empty {
-            <li class="empty" i18n>Chưa có thông báo.</li>
+            <li class="empty" i18n>{{ i18n.t('Chưa có thông báo.') }}</li>
           }
         </ul>
       </section>
@@ -212,6 +212,7 @@ import { NotificationService } from './notification.service';
   `,
 })
 export class NotificationBellComponent {
+  protected readonly i18n = inject(XnkI18n);
   readonly service = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -223,7 +224,7 @@ export class NotificationBellComponent {
   });
   readonly label = computed(() => {
     const n = this.service.unreadCount();
-    return n > 0 ? $localize`Thông báo, ${n}:count: chưa đọc` : $localize`Thông báo`;
+    return n > 0 ? xnkT('Thông báo, {count} chưa đọc', { count: n }) : xnkT('Thông báo');
   });
 
   toggle(event: Event): void {

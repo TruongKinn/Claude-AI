@@ -1,5 +1,5 @@
 import { Component, OnChanges, SimpleChanges, computed, inject, input, signal } from '@angular/core';
-import { AccessContextStore } from 'shared-ui';
+import { AccessContextStore, XnkI18n } from 'shared-ui';
 import { formatMoney } from '../../trade/trade-labels';
 import { FINANCE_API } from '../finance.api';
 import type { TaxCalculationItem } from '../finance.models';
@@ -79,20 +79,20 @@ import {
         <p class="note">{{ note() }}</p>
 
         @if (calcs().length === 0) {
-          <p class="note" i18n>Chưa có thuế cho đơn này. Thuế ước tính được tính khi đơn được duyệt.</p>
+          <p class="note" i18n>{{ i18n.t('Chưa có thuế cho đơn này. Thuế ước tính được tính khi đơn được duyệt.') }}</p>
         } @else {
           <div class="totals">
             <div>
-              <span class="note" i18n>Thuế nhập khẩu</span>
+              <span class="note" i18n>{{ i18n.t('Thuế nhập khẩu') }}</span>
               <strong class="xnk-num">{{ money(importTotal()) }} VND</strong>
             </div>
             <div>
-              <span class="note" i18n>Thuế GTGT (VAT)</span>
+              <span class="note" i18n>{{ i18n.t('Thuế GTGT (VAT)') }}</span>
               <strong class="xnk-num">{{ money(vatTotal()) }} VND</strong>
             </div>
             @if (delta(); as d) {
               <div>
-                <span class="note" i18n>Chênh lệch khi chốt</span>
+                <span class="note" i18n>{{ i18n.t('Chênh lệch khi chốt') }}</span>
                 <strong class="xnk-num">{{ money(d) }} VND</strong>
               </div>
             }
@@ -101,12 +101,12 @@ import {
           <table>
             <thead>
               <tr>
-                <th scope="col" i18n>Mã HS</th>
-                <th scope="col" i18n>Loại thuế</th>
-                <th scope="col" class="num" i18n>Thuế suất</th>
-                <th scope="col" class="num" i18n>Trị giá tính thuế</th>
-                <th scope="col" class="num" i18n>Số thuế</th>
-                <th scope="col" i18n>Giai đoạn</th>
+                <th scope="col" i18n>{{ i18n.t('Mã HS') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Loại thuế') }}</th>
+                <th scope="col" class="num" i18n>{{ i18n.t('Thuế suất') }}</th>
+                <th scope="col" class="num" i18n>{{ i18n.t('Trị giá tính thuế') }}</th>
+                <th scope="col" class="num" i18n>{{ i18n.t('Số thuế') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Giai đoạn') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -128,6 +128,7 @@ import {
   `,
 })
 export class OrderTaxPanelComponent implements OnChanges {
+  protected readonly i18n = inject(XnkI18n);
   /** Id đơn hàng cần xem thuế. */
   readonly orderId = input.required<string>();
 

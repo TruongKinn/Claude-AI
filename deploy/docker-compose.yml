@@ -94,6 +94,28 @@ services:
       start_period: 30s
     networks: [xnk]
 
+  kafka-init:
+    # Tạo các topic sự kiện (KAFKA_AUTO_CREATE_TOPICS_ENABLE=false nên không có topic thì outbox tồn đọng,
+    # xem validation-report.md). Chạy một lần sau khi kafka khỏe; idempotent (--if-not-exists).
+    image: apache/kafka:4.1.0
+    restart: "no"
+    depends_on:
+      kafka:
+        condition: service_healthy
+    environment:
+      KAFKA_TOPICS: ${KAFKA_TOPICS:-xnk.master.v1 xnk.trade.v1 xnk.logistics.v1 xnk.finance.v1 xnk.audit.v1}
+      KAFKA_TOPIC_PARTITIONS: ${KAFKA_TOPIC_PARTITIONS:-3}
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -e
+        for t in $$KAFKA_TOPICS; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
+            --topic "$$t" --partitions "$$KAFKA_TOPIC_PARTITIONS" --replication-factor 1
+        done
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
+    networks: [xnk]
+
   opensearch:
     # Tìm kiếm, dựng lại được từ PostgreSQL và sự kiện (research.md R16). Chỉ dùng cho phát triển: tắt plugin bảo mật.
     image: opensearchproject/opensearch:2.19.2

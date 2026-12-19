@@ -37,9 +37,141 @@ interface ContainerRow {
       .layout {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        align-items: start;
         gap: var(--xnk-space-4);
         max-width: 1080px;
         margin-bottom: var(--xnk-space-4);
+      }
+      /* Hai cột độc lập: cột phải (bộ chứng từ + dòng thời gian) không bị kéo giãn theo cột trái */
+      .col {
+        display: flex;
+        flex-direction: column;
+        gap: var(--xnk-space-4);
+        min-width: 0;
+      }
+      /* Thông tin dạng lưới 2 cột, nhãn nhỏ phía trên giá trị: ngắn hơn nhiều so với danh sách dọc */
+      .kv-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--xnk-space-3) var(--xnk-space-4);
+        margin: 0;
+      }
+      .kv {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        min-width: 0;
+      }
+      .kv dd.xnk-num {
+        text-align: left;
+      }
+      .kv--wide {
+        grid-column: 1 / -1;
+      }
+      .kv dd {
+        font-weight: 500;
+        overflow-wrap: anywhere;
+      }
+      .kv-sep {
+        grid-column: 1 / -1;
+        height: 1px;
+        background: var(--xnk-rule);
+      }
+      .tbl-scroll {
+        overflow-x: auto;
+      }
+      .card__head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--xnk-space-3);
+        margin-bottom: var(--xnk-space-3);
+      }
+      .card__head .card__title {
+        margin: 0;
+      }
+      .mode-chip {
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: var(--xnk-text-sm);
+        font-weight: 600;
+        background: var(--xnk-selected);
+        color: var(--xnk-text);
+        white-space: nowrap;
+      }
+      .tbl {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      .tbl th {
+        text-align: left;
+        padding: 6px 8px 6px 0;
+        font-size: var(--xnk-text-sm);
+        font-weight: 500;
+        color: var(--xnk-text-muted);
+        border-bottom: 1px solid var(--xnk-rule);
+      }
+      .tbl td {
+        padding: 8px 8px 8px 0;
+        vertical-align: top;
+        border-bottom: 1px solid var(--xnk-rule);
+      }
+      .tbl tr:last-child td {
+        border-bottom: 0;
+      }
+      .doc-no {
+        display: block;
+        margin-top: 2px;
+        font-size: var(--xnk-text-xs);
+        color: var(--xnk-text-muted);
+      }
+      .chip {
+        display: inline-block;
+        padding: 2px 10px;
+        border-radius: 999px;
+        font-size: var(--xnk-text-sm);
+        font-weight: 600;
+        white-space: nowrap;
+        background: color-mix(in srgb, currentColor 12%, transparent);
+      }
+      .verdict {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 var(--xnk-space-3);
+        padding: 8px 12px;
+        border-radius: 8px;
+        font-weight: 600;
+        background: color-mix(in srgb, currentColor 10%, transparent);
+      }
+      .verdict::before {
+        content: '';
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+      .issues {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        margin: var(--xnk-space-3) 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .issues li {
+        padding: 6px 10px;
+        border-left: 3px solid currentColor;
+        border-radius: 4px;
+        background: color-mix(in srgb, currentColor 7%, transparent);
+        font-size: var(--xnk-text-sm);
+      }
+      .issues li span {
+        color: var(--xnk-text);
+      }
+      .empty-note {
+        margin: 0;
+        color: var(--xnk-text-muted);
       }
       .card {
         background: var(--xnk-paper);
@@ -88,10 +220,6 @@ interface ContainerRow {
         padding: 6px 14px;
         font: inherit;
         cursor: pointer;
-      }
-      .doc-check {
-        font-weight: 600;
-        margin: 0 0 var(--xnk-space-3);
       }
       .doc-check--ok {
         color: var(--xnk-status-approved-fg);
@@ -145,36 +273,31 @@ interface ContainerRow {
 
     @if (shipment(); as s) {
       <div class="layout">
+        <div class="col">
         <section class="card" aria-labelledby="info-title">
-          <h2 class="card__title" id="info-title" i18n>{{ i18n.t('Thông tin vận chuyển') }}</h2>
-          <dl>
-            <dt i18n>{{ i18n.t('Chế độ') }}</dt>
-            <dd>{{ modeText(s.mode) }}</dd>
-            <dt i18n>{{ i18n.t('Đối tác') }}</dt>
-            <dd>{{ partners.name(s.partnerId) }}</dd>
-            <dt i18n>{{ i18n.t('Hãng vận chuyển') }}</dt>
-            <dd>{{ s.carrier || '—' }}</dd>
-            <dt i18n>{{ i18n.t('Số vận đơn đường biển') }}</dt>
-            <dd class="mono">{{ s.blNo || '—' }}</dd>
-            <dt i18n>{{ i18n.t('Số vận đơn hàng không') }}</dt>
-            <dd class="mono">{{ s.awbNo || '—' }}</dd>
-            <dt i18n>{{ i18n.t('Dự kiến đi') }}</dt>
-            <dd class="xnk-num">{{ dateText(s.etd) }}</dd>
-            <dt i18n>{{ i18n.t('Dự kiến đến') }}</dt>
-            <dd class="xnk-num">{{ dateText(s.eta) }}</dd>
-            <dt i18n>{{ i18n.t('Thực tế đi') }}</dt>
-            <dd class="xnk-num">{{ dateText(s.atd) }}</dd>
-            <dt i18n>{{ i18n.t('Thực tế đến') }}</dt>
-            <dd class="xnk-num">{{ dateText(s.ata) }}</dd>
+          <div class="card__head">
+            <h2 class="card__title" id="info-title" i18n>{{ i18n.t('Thông tin vận chuyển') }}</h2>
+            <span class="mode-chip">{{ modeText(s.mode) }}</span>
+          </div>
+          <dl class="kv-grid">
+            <div class="kv"><dt i18n>{{ i18n.t('Đối tác') }}</dt><dd>{{ partners.name(s.partnerId) }}</dd></div>
+            <div class="kv"><dt i18n>{{ i18n.t('Hãng vận chuyển') }}</dt><dd>{{ s.carrier || '—' }}</dd></div>
+            <div class="kv"><dt i18n>{{ i18n.t('Số vận đơn đường biển') }}</dt><dd class="mono">{{ s.blNo || '—' }}</dd></div>
+            <div class="kv"><dt i18n>{{ i18n.t('Số vận đơn hàng không') }}</dt><dd class="mono">{{ s.awbNo || '—' }}</dd></div>
+            <span class="kv-sep" aria-hidden="true"></span>
+            <div class="kv"><dt i18n>{{ i18n.t('Dự kiến đi') }}</dt><dd class="xnk-num">{{ dateText(s.etd) }}</dd></div>
+            <div class="kv"><dt i18n>{{ i18n.t('Dự kiến đến') }}</dt><dd class="xnk-num">{{ dateText(s.eta) }}</dd></div>
+            <div class="kv"><dt i18n>{{ i18n.t('Thực tế đi') }}</dt><dd class="xnk-num">{{ dateText(s.atd) }}</dd></div>
+            <div class="kv"><dt i18n>{{ i18n.t('Thực tế đến') }}</dt><dd class="xnk-num">{{ dateText(s.ata) }}</dd></div>
           </dl>
 
-          <h2 class="card__title" style="margin-top: var(--xnk-space-4)" i18n>Container</h2>
-          <table style="width: 100%; border-collapse: collapse">
+          <h2 class="card__title" style="margin-top: var(--xnk-space-5, 20px)" i18n>Container</h2>
+          <table class="tbl">
             <thead>
               <tr>
-                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Số container') }}</th>
-                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Loại') }}</th>
-                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Số niêm phong') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Số container') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Loại') }}</th>
+                <th scope="col" i18n>{{ i18n.t('Số niêm phong') }}</th>
               </tr>
             </thead>
             <tbody>
@@ -219,43 +342,43 @@ interface ContainerRow {
             </div>
           }
         </section>
+        </div>
 
-        <section class="card" aria-labelledby="timeline-title">
-          <h2 class="card__title" id="timeline-title" i18n>{{ i18n.t('Dòng thời gian') }}</h2>
-          <xnk-status-timeline [events]="timeline()" [current]="s.status" />
-        </section>
-
+        <div class="col">
         <section class="card" aria-labelledby="doccheck-title" data-testid="doc-check">
           <h2 class="card__title" id="doccheck-title" i18n>{{ i18n.t('Bộ chứng từ') }}</h2>
           @if (docCheck(); as check) {
-            <p [class]="check.ready ? 'doc-check doc-check--ok' : 'doc-check doc-check--blocked'" role="status" data-testid="doc-check-verdict">
+            <p [class]="check.ready ? 'verdict doc-check--ok' : 'verdict doc-check--blocked'" role="status" data-testid="doc-check-verdict">
               {{ check.ready ? i18n.t('Đủ chứng từ để tiếp tục') : i18n.t('Chưa đủ chứng từ') }}
             </p>
-            <table style="width: 100%; border-collapse: collapse">
-              <thead>
-                <tr>
-                  <th scope="col" style="text-align: left" i18n>{{ i18n.t('Chứng từ') }}</th>
-                  <th scope="col" style="text-align: left" i18n>{{ i18n.t('Bắt buộc') }}</th>
-                  <th scope="col" style="text-align: left" i18n>{{ i18n.t('Trạng thái') }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (item of check.items; track item.type) {
+            <div class="tbl-scroll">
+              <table class="tbl">
+                <thead>
                   <tr>
-                    <td>{{ documentTypeLabel(item.type) }}</td>
-                    <td>{{ item.required ? i18n.t('Có') : '—' }}</td>
-                    <td [class]="item.state === 'APPROVED' ? 'doc-check--ok' : 'doc-check--blocked'">
-                      {{ documentCheckStateLabel(item.state) }}@if (item.documentNo) { <span class="mono"> · {{ item.documentNo }}</span> }
-                    </td>
+                    <th scope="col" i18n>{{ i18n.t('Chứng từ') }}</th>
+                    <th scope="col" i18n>{{ i18n.t('Bắt buộc') }}</th>
+                    <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (item of check.items; track item.type) {
+                    <tr>
+                      <td>{{ documentTypeLabel(item.type) }}</td>
+                      <td>{{ item.required ? i18n.t('Có') : '—' }}</td>
+                      <td>
+                        <span [class]="item.state === 'APPROVED' ? 'chip doc-check--ok' : 'chip doc-check--blocked'">{{ documentCheckStateLabel(item.state) }}</span>
+                        @if (item.documentNo) { <span class="doc-no mono">{{ item.documentNo }}</span> }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
             @if (check.issues.length) {
-              <ul class="doc-check__issues" style="margin: var(--xnk-space-3) 0 0; padding-left: 18px">
+              <ul class="issues">
                 @for (issue of check.issues; track issue.code + issue.type) {
                   <li [class]="issue.severity === 'BLOCKER' ? 'doc-check--blocked' : 'doc-check--warn'">
-                    {{ issue.severity === 'BLOCKER' ? i18n.t('Chặn') : i18n.t('Cảnh báo') }}: {{ issue.message }}
+                    <span><strong>{{ issue.severity === 'BLOCKER' ? i18n.t('Chặn') : i18n.t('Cảnh báo') }}:</strong> {{ issue.message }}</span>
                   </li>
                 }
               </ul>
@@ -264,6 +387,16 @@ interface ContainerRow {
             <p class="state" i18n>{{ i18n.t('Không tải được bộ chứng từ.') }}</p>
           }
         </section>
+
+        <section class="card" aria-labelledby="timeline-title">
+          <h2 class="card__title" id="timeline-title" i18n>{{ i18n.t('Dòng thời gian') }}</h2>
+          @if (timeline().length) {
+            <xnk-status-timeline [events]="timeline()" [current]="s.status" />
+          } @else {
+            <p class="empty-note" i18n>{{ i18n.t('Chưa có lịch sử trạng thái.') }}</p>
+          }
+        </section>
+        </div>
       </div>
     } @else if (!loadError()) {
       <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>

@@ -323,6 +323,7 @@ export const EN_SCREEN_MESSAGES: Readonly<Record<string, string>> = {
   "Chặn": "Blocker",
   "Cảnh báo": "Warning",
   "Không tải được bộ chứng từ.": "Could not load the document checklist.",
+  "Chưa có lịch sử trạng thái.": "No status history yet.",
   "Thiếu": "Missing",
   "Thiếu chứng từ bắt buộc.": "Required document missing.",
   "Chưa có giấy chứng nhận xuất xứ (C/O).": "Certificate of origin (C/O) not yet provided.",

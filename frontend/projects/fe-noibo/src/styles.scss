@@ -23,11 +23,17 @@
 .xnk-detail-modal xnk-topbar {
   display: block;
 }
-.xnk-detail-modal xnk-topbar nav {
+/* Đường dẫn trùng với tiêu đề modal nên ẩn (selector có độ ưu tiên cao hơn CSS riêng của topbar). */
+.xnk-detail-modal xnk-topbar .xnk-topbar__crumbs {
   display: none;
 }
+/* Thanh trạng thái + hành động: cùng nền với thân modal, cách nội dung bên dưới một khoảng. */
 .xnk-detail-modal xnk-topbar .xnk-topbar {
   position: static;
+  min-height: 0;
+  padding: 0 0 var(--xnk-space-4);
+  background: transparent;
+  border-bottom: 0;
 }
 .xnk-detail-modal .card {
   border: 1px solid var(--xnk-rule);

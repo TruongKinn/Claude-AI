@@ -45,6 +45,26 @@ public class DynamicApiService {
         this.readOnlyTx.setTimeout(TIMEOUT_SECONDS);
     }
 
+    public record ColumnInfo(String name, String type) {
+    }
+
+    public record TableInfo(String schema, String table, List<ColumnInfo> columns) {
+    }
+
+    /** Bảng và cột mà tài khoản DB đọc được (information_schema chỉ liệt kê đối tượng có quyền). */
+    public List<TableInfo> tables() {
+        Map<String, TableInfo> byKey = new LinkedHashMap<>();
+        jdbc.query("SELECT table_schema, table_name, column_name, data_type FROM information_schema.columns"
+                + " WHERE table_schema NOT IN ('pg_catalog', 'information_schema')"
+                + " ORDER BY table_schema, table_name, ordinal_position", rs -> {
+                    String schema = rs.getString("table_schema");
+                    String table = rs.getString("table_name");
+                    byKey.computeIfAbsent(schema + "." + table, k -> new TableInfo(schema, table, new ArrayList<>()))
+                            .columns().add(new ColumnInfo(rs.getString("column_name"), rs.getString("data_type")));
+                });
+        return new ArrayList<>(byKey.values());
+    }
+
     /** Kết quả một lần gọi: các dòng của trang, tổng số dòng và tên cột. */
     public record Page(List<Map<String, Object>> data, long total, int page, int size, List<String> columns) {
     }

@@ -3,14 +3,15 @@ import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { COMMON_API_ADMIN_API } from './common-api.api';
-import type { CommonApiEndpoint, CommonApiTestResult } from './common-api.logic';
-import { commonApiErrorDetail, isSelectSql, isValidApiCode, postmanGuide, sqlParamNames } from './common-api.logic';
+import type { CommonApiEndpoint, CommonApiTable, CommonApiTestResult } from './common-api.logic';
+import { commonApiErrorDetail, isSelectSql, isValidApiCode, postmanGuide, selectTemplate, sqlParamNames } from './common-api.logic';
 
 const STYLES = `
   .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 13px; }
@@ -33,7 +34,7 @@ const STYLES = `
  */
 @Component({
   selector: 'xnk-api-builder',
-  imports: [FormsModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzTableModule, NzTagModule],
+  imports: [FormsModule, NzSelectModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzTableModule, NzTagModule],
   styles: [STYLES],
   template: `
     <p class="hint">
@@ -94,6 +95,24 @@ const STYLES = `
           </div>
         </div>
 
+        <div class="field">
+          <label>Chọn nhanh bảng và cột</label>
+          <nz-select nzShowSearch nzAllowClear nzPlaceHolder="Gõ để tìm bảng, vd: logistics.shipment" style="width: 100%"
+            [ngModel]="pickedTable()" (ngModelChange)="pickedTable.set($event)" name="pickTable">
+            @for (t of tables(); track t.schema + '.' + t.table) {
+              <nz-option [nzValue]="t.schema + '.' + t.table" [nzLabel]="t.schema + '.' + t.table" />
+            }
+          </nz-select>
+          @if (picked(); as t) {
+            <div class="hint">Bấm một cột để chèn vào SQL, hoặc chèn cả câu SELECT mẫu.</div>
+            <div class="actions" style="margin-bottom: 8px">
+              <button nz-button nzSize="small" nzType="primary" (click)="useTemplate(t)">Chèn SELECT mẫu</button>
+              @for (c of t.columns; track c.name) {
+                <nz-tag class="mono" style="cursor: pointer" [title]="c.type" (click)="insertText(c.name)">{{ c.name }} <span class="hint">{{ c.type }}</span></nz-tag>
+              }
+            </div>
+          }
+        </div>
         <div class="field">
           <label for="b-sql">SQL dữ liệu</label>
           <textarea nz-input class="sql" id="b-sql" spellcheck="false" placeholder="SELECT id, code, status FROM logistics.shipment WHERE status = :status ORDER BY created_at DESC" [ngModel]="sqlData()" (ngModelChange)="sqlData.set($event)"></textarea>
@@ -181,6 +200,9 @@ export class ApiBuilderComponent {
   readonly sqlCount = signal('');
   readonly sample = signal<Record<string, string>>({});
   readonly result = signal<CommonApiTestResult | null>(null);
+  readonly tables = signal<CommonApiTable[]>([]);
+  readonly pickedTable = signal<string | null>(null);
+  readonly picked = computed(() => this.tables().find((t) => `${t.schema}.${t.table}` === this.pickedTable()) ?? null);
   readonly testError = signal<string | null>(null);
 
   readonly paramNames = computed(() => sqlParamNames(this.sqlData(), this.sqlCount()));
@@ -191,6 +213,27 @@ export class ApiBuilderComponent {
       ? postmanGuide(window.location.origin, this.code().trim(), this.paramNames(), this.sample())
       : null,
   );
+
+  constructor() {
+    this.api
+      .schema()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (rows) => this.tables.set(rows),
+        error: (err: unknown) => this.message.error(commonApiErrorDetail(err) ?? 'Không tải được danh sách bảng.'),
+      });
+  }
+
+  useTemplate(t: CommonApiTable): void {
+    this.sqlData.set(selectTemplate(t));
+  }
+
+  /** Chèn tên cột vào cuối SQL hiện tại, ngăn cách bằng dấu phẩy nếu cần. */
+  insertText(name: string): void {
+    const cur = this.sqlData();
+    const sep = cur.trim() === '' || /[\s,(]$/.test(cur) ? '' : ', ';
+    this.sqlData.set(cur + sep + name);
+  }
 
   json(value: unknown): string {
     return JSON.stringify(value, null, 2);

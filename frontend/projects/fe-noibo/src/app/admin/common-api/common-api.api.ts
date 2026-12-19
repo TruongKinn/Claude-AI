@@ -4,6 +4,7 @@ import type { Observable } from 'rxjs';
 import type {
   CommonApiClient,
   CommonApiEndpoint,
+  CommonApiTable,
   CommonApiEndpointDef,
   CommonApiTestResult,
   CommonApiLog,
@@ -21,6 +22,7 @@ export interface CommonApiAdminApi {
   setClientEnabled(clientId: string, enabled: boolean): Observable<CommonApiClient>;
   endpoints(): Observable<CommonApiEndpoint[]>;
   updateEndpoint(code: string, patch: { enabled?: boolean; rateLimitPerMinute?: number }): Observable<CommonApiEndpoint>;
+  schema(): Observable<CommonApiTable[]>;
   createEndpoint(def: CommonApiEndpointDef): Observable<CommonApiEndpoint>;
   saveEndpoint(def: CommonApiEndpointDef): Observable<CommonApiEndpoint>;
   deleteEndpoint(code: string): Observable<{ deleted: number }>;
@@ -62,6 +64,10 @@ export class HttpCommonApiAdminApi implements CommonApiAdminApi {
     patch: { enabled?: boolean; rateLimitPerMinute?: number },
   ): Observable<CommonApiEndpoint> {
     return this.http.patch<CommonApiEndpoint>(`${COMMON_API_BASE}/endpoints/${code}`, patch);
+  }
+
+  schema(): Observable<CommonApiTable[]> {
+    return this.http.get<CommonApiTable[]>(`${COMMON_API_BASE}/schema`);
   }
 
   createEndpoint(def: CommonApiEndpointDef): Observable<CommonApiEndpoint> {

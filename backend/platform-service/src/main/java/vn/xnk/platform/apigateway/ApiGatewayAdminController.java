@@ -133,6 +133,13 @@ public class ApiGatewayAdminController {
         return repository.endpoints().stream().map(ApiGatewayAdminController::view).toList();
     }
 
+    /** Danh sách bảng và cột để chọn nhanh khi soạn SQL. */
+    @GetMapping("/schema")
+    @RequiresPermission("user:manage")
+    public List<DynamicApiService.TableInfo> schema() {
+        return dynamic.tables();
+    }
+
     @PostMapping("/endpoints")
     @RequiresPermission("user:manage")
     public EndpointView createEndpoint(@RequestBody EndpointDef def) {

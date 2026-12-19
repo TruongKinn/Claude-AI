@@ -35,6 +35,23 @@ export interface CommonApiEndpoint {
   readonly params: readonly string[];
 }
 
+export interface CommonApiColumn {
+  readonly name: string;
+  readonly type: string;
+}
+
+export interface CommonApiTable {
+  readonly schema: string;
+  readonly table: string;
+  readonly columns: readonly CommonApiColumn[];
+}
+
+/** Câu SELECT mẫu cho một bảng: liệt kê cột, có sẵn ORDER BY cột đầu tiên. */
+export function selectTemplate(t: CommonApiTable): string {
+  const cols = t.columns.map((c) => c.name).join(', ');
+  return `SELECT ${cols} FROM ${t.schema}.${t.table}`;
+}
+
 export interface CommonApiEndpointDef {
   readonly code: string;
   readonly description: string;

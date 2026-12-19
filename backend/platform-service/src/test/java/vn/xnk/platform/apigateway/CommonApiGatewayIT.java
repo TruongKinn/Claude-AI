@@ -214,6 +214,21 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
         assertStatus(call(get("/api/common/v1/" + api).header("x-api-key", key), null), 404);
     }
 
+    @Test
+    void schemaListsReadableTablesWithColumns() throws Exception {
+        MvcResult result = call(get(ADMIN_BASE + "/schema"), adminAuth);
+
+        assertStatus(result, 200);
+        JsonNode tables = JSON.readTree(result.getResponse().getContentAsString());
+        boolean found = false;
+        for (JsonNode t : tables) {
+            if ("api_endpoint".equals(t.get("table").asString()) && t.get("columns").size() > 3) {
+                found = true;
+            }
+        }
+        assertThat(found).isTrue();
+    }
+
     private String createClient(String code) throws Exception {
         MvcResult result = createClientRequest(code, "Đối tác " + code);
         assertStatus(result, 200);

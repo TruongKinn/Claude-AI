@@ -105,7 +105,7 @@ Consumer group chính: `platform.notification`, `platform.search`, `platform.aud
 
 ## Hạ tầng phát triển
 
-Xem [deploy/README.md](../deploy/README.md). Hiện tại `docker-compose.yml` gồm PostgreSQL, Redis, Kafka (KRaft một nút), OpenSearch (chỉ phát triển, tắt bảo mật), MinIO, Keycloak (H2 dạng file, chỉ phát triển), ClamAV và MailHog. Nginx và các service Spring chưa có trong file compose.
+Xem [deploy/README.md](../deploy/README.md). Hiện tại `docker-compose.yml` gồm PostgreSQL, Redis, Kafka (KRaft một nút), OpenSearch (chỉ phát triển, tắt bảo mật), MinIO, Keycloak (lưu dữ liệu trong PostgreSQL, chế độ start-dev chỉ dùng khi phát triển), ClamAV và MailHog. Nginx và các service Spring chưa có trong file compose.
 
 ## Tham chiếu
 

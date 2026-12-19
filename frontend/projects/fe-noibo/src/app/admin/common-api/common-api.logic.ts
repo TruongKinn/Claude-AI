@@ -20,7 +20,11 @@ export interface CreatedCommonApiClient {
 }
 
 export interface CommonApiEndpoint {
+  /** UUID của cấu hình: khóa để gọi API động (POST /api/common/v1/{id}). */
+  readonly id: string;
   readonly code: string;
+  /** Cột kết quả được giải mã (enc:v1:...) trước khi trả JSON. */
+  readonly decryptColumns: readonly string[];
   readonly method: string;
   readonly path: string;
   readonly description: string | null;
@@ -58,6 +62,7 @@ export interface CommonApiEndpointDef {
   readonly sqlData: string;
   readonly sqlCount: string;
   readonly rateLimitPerMinute: number;
+  readonly decryptColumns: readonly string[];
 }
 
 export interface CommonApiTestResult {
@@ -65,6 +70,8 @@ export interface CommonApiTestResult {
   readonly page: number;
   readonly size: number;
   readonly total: number;
+  /** Cột còn giá trị mã hóa vì chưa cấu hình giải mã. */
+  readonly stillEncrypted?: readonly string[];
 }
 
 const SQL_PARAM = /(?<!:):([a-zA-Z_][a-zA-Z0-9_]*)/g;
@@ -94,17 +101,19 @@ export function isSelectSql(sql: string): boolean {
 
 export interface PostmanGuide {
   readonly url: string;
+  /** Body JSON của yêu cầu: phân trang và điều kiện tìm kiếm. */
+  readonly body: string;
   readonly curl: string;
   readonly sampleBody: string;
 }
 
-/** Hướng dẫn gọi API từ Postman: URL, header và lệnh curl tương đương. */
-export function postmanGuide(origin: string, code: string, params: readonly string[], sample: Record<string, string>): PostmanGuide {
-  const query = ['page=0', 'size=50', ...params.map((p) => `${p}=${encodeURIComponent(sample[p] ?? '')}`)].join('&');
-  const url = `${origin}/api/common/v1/${code}?${query}`;
-  const curl = `curl -X GET "${url}" -H "x-api-key: <KHÓA_CLIENT>"`;
-  const sampleBody = JSON.stringify({ data: [{ '...': '...' }], page: 0, size: 50, total: 0 }, null, 2);
-  return { url, curl, sampleBody };
+/** Hướng dẫn gọi API từ Postman: API động chỉ có một kiểu gọi, POST với body JSON, khóa là UUID cấu hình. */
+export function postmanGuide(origin: string, id: string, params: readonly string[], sample: Record<string, string>): PostmanGuide {
+  const url = `${origin}/api/common/v1/${id}`;
+  const body = JSON.stringify({ page: 0, size: 50, params: Object.fromEntries(params.map((p) => [p, sample[p] ?? ""])) }, null, 2);
+  const curl = `curl -X POST "${url}" -H "x-api-key: <KHÓA_CLIENT>" -H "Content-Type: application/json" -d '${body.replace(/\s*\n\s*/g, " ")}'`;
+  const sampleBody = JSON.stringify({ data: [{ "...": "..." }], page: 0, size: 50, total: 0 }, null, 2);
+  return { url, body, curl, sampleBody };
 }
 
 export interface CommonApiLog {

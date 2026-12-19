@@ -6,7 +6,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzInputNumberModule } from 'ng-zorro-antd/input-number';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { NzModalService } from 'ng-zorro-antd/modal';
+import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { COMMON_API_ADMIN_API } from './common-api.api';
@@ -34,13 +34,15 @@ const STYLES = `
  */
 @Component({
   selector: 'xnk-api-builder',
-  imports: [FormsModule, NzSelectModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzTableModule, NzTagModule],
+  imports: [FormsModule, NzSelectModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzModalModule, NzTableModule, NzTagModule],
   styles: [STYLES],
   template: `
     <p class="hint">
-      Mỗi API động chạy một câu SELECT và trả JSON dạng <code>{{ '{' }} data, page, size, total {{ '}' }}</code>. Viết tham số là
-      <code>:ten</code> (vd <code>WHERE status = :status</code>); với cột kiểu uuid, ngày hoặc số hãy ép kiểu, vd
-      <code>:id::uuid</code>. Hệ thống tự phân trang bằng <code>page</code> và <code>size</code>.
+      Mọi API động đều gọi bằng <b>POST</b> tới <code>/api/common/v1/&#123;uuid&#125;</code>; UUID của cấu hình là khóa của API. Điều kiện tìm kiếm nằm
+      trong body JSON <code>&#123; "page": 0, "size": 50, "params": &#123; ... &#125; &#125;</code> và trả về <code>&#123; data, page, size, total &#125;</code>.
+      Viết tham số là <code>:ten</code>; tham số không gửi lên sẽ là null nên lọc tùy chọn viết dạng
+      <code>(:status::text IS NULL OR status = :status)</code>, tìm gần đúng <code>name ILIKE :q</code> (gửi <code>"%abc%"</code>), khoảng ngày
+      <code>created_at BETWEEN :from::timestamptz AND :to::timestamptz</code>.
     </p>
 
     <div class="actions">
@@ -51,6 +53,7 @@ const STYLES = `
       <thead>
         <tr>
           <th>Mã API</th>
+          <th>UUID (khóa gọi)</th>
           <th>Tham số</th>
           <th>Mô tả</th>
           <th nzWidth="90px">Trạng thái</th>
@@ -61,6 +64,7 @@ const STYLES = `
         @for (e of customs(); track e.code) {
           <tr>
             <td class="mono">{{ e.code }}</td>
+            <td class="mono">{{ e.id }}</td>
             <td class="mono">{{ e.params.join(', ') || '—' }}</td>
             <td>{{ e.description }}</td>
             <td><nz-tag [nzColor]="e.enabled ? 'green' : 'default'">{{ e.enabled ? 'Bật' : 'Tắt' }}</nz-tag></td>
@@ -72,14 +76,22 @@ const STYLES = `
             </td>
           </tr>
         } @empty {
-          <tr><td colspan="5" class="hint">Chưa có API động nào. Bấm "Thêm API" để tạo.</td></tr>
+          <tr><td colspan="6" class="hint">Chưa có API động nào. Bấm "Thêm API" để tạo.</td></tr>
         }
       </tbody>
     </nz-table>
 
-    @if (editing()) {
-      <div class="card">
-        <div class="section-title" style="margin-top: 0">{{ isNew() ? 'Thêm API' : 'Sửa API ' + code() }}</div>
+    <nz-modal
+      [nzVisible]="editing()"
+      [nzTitle]="isNew() ? 'Thêm API' : 'Sửa API ' + code()"
+      [nzFooter]="null"
+      [nzWidth]="960"
+      [nzMaskClosable]="false"
+      [nzCentered]="true"
+      [nzBodyStyle]="{ 'max-height': '75vh', 'overflow-y': 'auto' }"
+      (nzOnCancel)="editing.set(false)"
+    >
+      <ng-container *nzModalContent>
         <div class="grid">
           <div class="field">
             <label for="b-code">Mã API (nằm trong URL)</label>
@@ -112,6 +124,16 @@ const STYLES = `
               }
             </div>
           }
+        </div>
+        <div class="field" style="margin-top: 12px">
+          <label>Cột cần giải mã</label>
+          <nz-select nzMode="tags" nzAllowClear style="width: 100%" nzPlaceHolder="Gõ tên cột (theo tên trong SELECT, vd: amount) rồi Enter"
+            [ngModel]="decryptColumns()" (ngModelChange)="decryptColumns.set($event ?? [])" name="decryptColumns">
+            @for (c of columnSuggestions(); track c) {
+              <nz-option [nzValue]="c" [nzLabel]="c" />
+            }
+          </nz-select>
+          <div class="hint">Giá trị mã hóa dạng <code>enc:v1:...</code> ở các cột này được giải mã trước khi trả JSON (số tiền trả về là số). Cột không khai báo giữ nguyên bản mã hóa.</div>
         </div>
         <div class="field">
           <label for="b-sql">SQL dữ liệu</label>
@@ -149,6 +171,9 @@ const STYLES = `
 
         @if (result(); as r) {
           <div class="section-title">Kết quả chạy thử (10 dòng đầu, tổng {{ r.total }} dòng)</div>
+          @if (r.stillEncrypted?.length) {
+            <div class="hint" style="color: #cf1322">Cột còn mã hóa, chưa khai báo giải mã: {{ r.stillEncrypted!.join(', ') }}.</div>
+          }
           <pre class="out">{{ json(r) }}</pre>
         }
 
@@ -156,14 +181,20 @@ const STYLES = `
           <div class="section-title">Cách gọi bằng Postman</div>
           <div class="hint">Lưu API trước, sau đó dùng khóa của một client ở tab "Client và khóa". Client và API phải đang bật.</div>
           <ol class="hint" style="line-height: 1.8">
-            <li>Postman: tạo request, chọn phương thức <b>GET</b>, dán URL bên dưới.</li>
+            <li>Postman: tạo request, chọn phương thức <b>POST</b>, dán URL bên dưới (UUID là khóa của API này).</li>
             <li>Tab <b>Headers</b>: thêm <code>x-api-key</code> = khóa client. (Hoặc tab Authorization, chọn Basic Auth: Username = mã client, Password = khóa.)</li>
-            <li>Bấm <b>Send</b>. Đổi <code>page</code> và <code>size</code> (tối đa 1000) để phân trang.</li>
+            <li>Tab <b>Body</b>: chọn raw, JSON, dán body bên dưới rồi sửa điều kiện trong <code>params</code>. <code>size</code> tối đa 1000.</li>
+            <li>Bấm <b>Send</b>.</li>
           </ol>
           <div class="field">
             <label>URL</label>
             <pre class="out mono">{{ g.url }}</pre>
             <button nz-button nzSize="small" (click)="copy(g.url)">Sao chép URL</button>
+          </div>
+          <div class="field" style="margin-top: 12px">
+            <label>Body (JSON)</label>
+            <pre class="out mono">{{ g.body }}</pre>
+            <button nz-button nzSize="small" (click)="copy(g.body)">Sao chép body</button>
           </div>
           <div class="field" style="margin-top: 12px">
             <label>curl tương đương</label>
@@ -175,8 +206,8 @@ const STYLES = `
             <pre class="out mono">{{ g.sampleBody }}</pre>
           </div>
         }
-      </div>
-    }
+      </ng-container>
+    </nz-modal>
   `,
 })
 export class ApiBuilderComponent {
@@ -208,11 +239,20 @@ export class ApiBuilderComponent {
   readonly paramNames = computed(() => sqlParamNames(this.sqlData(), this.sqlCount()));
   readonly sqlOk = computed(() => isSelectSql(this.sqlData()) && (this.sqlCount().trim() === '' || isSelectSql(this.sqlCount())));
   readonly canSave = computed(() => this.sqlOk() && isValidApiCode(this.code()) && this.sqlData().trim() !== '');
-  readonly guide = computed(() =>
-    isValidApiCode(this.code())
-      ? postmanGuide(window.location.origin, this.code().trim(), this.paramNames(), this.sample())
-      : null,
-  );
+  readonly decryptColumns = signal<string[]>([]);
+  /** UUID của cấu hình đã lưu: có thì mới có đường dẫn để gọi. */
+  readonly savedId = signal<string | null>(null);
+  /** Gợi ý cột giải mã: cột của bảng đang chọn và cột trong kết quả chạy thử. */
+  readonly columnSuggestions = computed(() => {
+    const names = new Set<string>(this.decryptColumns());
+    for (const c of this.picked()?.columns ?? []) names.add(c.name);
+    for (const k of Object.keys(this.result()?.data[0] ?? {})) names.add(k);
+    return [...names];
+  });
+  readonly guide = computed(() => {
+    const id = this.savedId();
+    return id ? postmanGuide(window.location.origin, id, this.paramNames(), this.sample()) : null;
+  });
 
   constructor() {
     this.api
@@ -250,6 +290,8 @@ export class ApiBuilderComponent {
     this.rate.set(60);
     this.sqlData.set('');
     this.sqlCount.set('');
+    this.decryptColumns.set([]);
+    this.savedId.set(null);
     this.sample.set({});
     this.reset();
     this.editing.set(true);
@@ -262,6 +304,8 @@ export class ApiBuilderComponent {
     this.rate.set(e.rateLimitPerMinute);
     this.sqlData.set(e.sqlData ?? '');
     this.sqlCount.set(e.sqlCount ?? '');
+    this.decryptColumns.set([...e.decryptColumns]);
+    this.savedId.set(e.id);
     this.sample.set({});
     this.reset();
     this.editing.set(true);
@@ -270,7 +314,7 @@ export class ApiBuilderComponent {
   test(): void {
     this.reset();
     this.run(
-      this.api.testEndpoint({ sqlData: this.sqlData(), sqlCount: this.sqlCount(), params: this.sample() }),
+      this.api.testEndpoint({ sqlData: this.sqlData(), sqlCount: this.sqlCount(), params: this.sample(), decryptColumns: this.decryptColumns() }),
       (r) => this.result.set(r),
       (msg) => this.testError.set(msg),
       'Chạy thử không thành công.',
@@ -284,10 +328,12 @@ export class ApiBuilderComponent {
       sqlData: this.sqlData(),
       sqlCount: this.sqlCount(),
       rateLimitPerMinute: this.rate(),
+      decryptColumns: this.decryptColumns(),
     };
     this.run(
       this.isNew() ? this.api.createEndpoint(def) : this.api.saveEndpoint(def),
-      () => {
+      (saved) => {
+        this.savedId.set(saved.id);
         this.message.success(`Đã lưu API "${def.code}".`);
         this.isNew.set(false);
         this.changed.emit();

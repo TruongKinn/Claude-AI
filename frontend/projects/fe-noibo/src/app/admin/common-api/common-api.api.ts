@@ -26,7 +26,12 @@ export interface CommonApiAdminApi {
   createEndpoint(def: CommonApiEndpointDef): Observable<CommonApiEndpoint>;
   saveEndpoint(def: CommonApiEndpointDef): Observable<CommonApiEndpoint>;
   deleteEndpoint(code: string): Observable<{ deleted: number }>;
-  testEndpoint(req: { sqlData: string; sqlCount: string; params: Record<string, string> }): Observable<CommonApiTestResult>;
+  testEndpoint(req: {
+    sqlData: string;
+    sqlCount: string;
+    params: Record<string, string>;
+    decryptColumns: readonly string[];
+  }): Observable<CommonApiTestResult>;
   logs(filter: CommonApiLogFilter): Observable<CommonApiLog[]>;
   summary(): Observable<CommonApiSummary[]>;
   purgeLogs(apiCode: string): Observable<{ deleted: number }>;
@@ -82,7 +87,12 @@ export class HttpCommonApiAdminApi implements CommonApiAdminApi {
     return this.http.delete<{ deleted: number }>(`${COMMON_API_BASE}/endpoints/${code}`);
   }
 
-  testEndpoint(req: { sqlData: string; sqlCount: string; params: Record<string, string> }): Observable<CommonApiTestResult> {
+  testEndpoint(req: {
+    sqlData: string;
+    sqlCount: string;
+    params: Record<string, string>;
+    decryptColumns: readonly string[];
+  }): Observable<CommonApiTestResult> {
     return this.http.post<CommonApiTestResult>(`${COMMON_API_BASE}/endpoints/test`, { ...req, page: 0, size: 10 });
   }
 

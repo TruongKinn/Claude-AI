@@ -103,9 +103,9 @@ public class CommonApiGateway {
         int slash = rest.indexOf('/');
         String apiCode = slash < 0 ? rest : rest.substring(0, slash);
 
-        Optional<EndpointRow> endpoint = apiCode.isEmpty() ? Optional.empty() : repository.endpoint(apiCode);
+        Optional<EndpointRow> endpoint = findEndpoint(apiCode);
         if (endpoint.isEmpty() || !endpoint.get().method().equalsIgnoreCase(method)
-                || !endpoint.get().path().equals(path)) {
+                || !endpoint.get().path().equalsIgnoreCase(path)) {
             reject(request, response, null, null, ErrorCode.NOT_FOUND, "API không tồn tại", started, remoteIp,
                     "NOT_FOUND");
             return;
@@ -146,6 +146,18 @@ public class CommonApiGateway {
         }
         int status = response.getStatus();
         record(api.code(), who.code(), method, path, status, status < 400 ? "OK" : "ERROR", started, remoteIp);
+    }
+
+    /** API động tìm theo UUID trong đường dẫn; API cố định (ping) tìm theo mã. */
+    private Optional<EndpointRow> findEndpoint(String segment) {
+        if (segment.isEmpty()) {
+            return Optional.empty();
+        }
+        try {
+            return repository.endpointById(java.util.UUID.fromString(segment));
+        } catch (IllegalArgumentException notUuid) {
+            return repository.endpoint(segment).filter(e -> !e.custom());
+        }
     }
 
     /** Xác thực theo x-api-key trước, sau đó Basic (username = mã client, password = khóa). */

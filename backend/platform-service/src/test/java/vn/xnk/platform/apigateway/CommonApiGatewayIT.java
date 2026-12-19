@@ -28,6 +28,9 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
     private static final String ADMIN_BASE = "/api/platform/v1/admin/common-api";
     private static final String PING = "/api/common/v1/ping";
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private vn.xnk.common.crypto.FieldCipher cipher;
+
     private String adminAuth;
 
     @BeforeEach
@@ -192,9 +195,18 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
         String sql = "SELECT g AS n, :tag AS tag FROM generate_series(1, 25) AS g ORDER BY g";
         String body = JSON.writeValueAsString(Map.of("code", api, "description", "thử", "sqlData", sql,
                 "sqlCount", "", "rateLimitPerMinute", 100));
-        assertStatus(call(post(ADMIN_BASE + "/endpoints").contentType("application/json").content(body), adminAuth), 200);
+        MvcResult created = call(post(ADMIN_BASE + "/endpoints").contentType("application/json").content(body), adminAuth);
+        assertStatus(created, 200);
+        String id = JSON.readTree(created.getResponse().getContentAsString()).get("id").asString();
+        assertThat(JSON.readTree(created.getResponse().getContentAsString()).get("method").asString()).isEqualTo("POST");
 
-        MvcResult page = call(get("/api/common/v1/" + api).param("tag", "x").param("page", "1").param("size", "10")
+        String search = JSON.writeValueAsString(Map.of("page", 1, "size", 10, "params", Map.of("tag", "x")));
+        // GET và gọi bằng mã đều không còn tới được API động
+        assertStatus(call(get("/api/common/v1/" + id).header("x-api-key", key), null), 404);
+        assertStatus(call(post("/api/common/v1/" + api).contentType("application/json").content(search)
+                .header("x-api-key", key), null), 404);
+
+        MvcResult page = call(post("/api/common/v1/" + id).contentType("application/json").content(search)
                 .header("x-api-key", key), null);
 
         assertStatus(page, 200);
@@ -211,7 +223,33 @@ class CommonApiGatewayIT extends AbstractPlatformIT {
         assertStatus(call(post(ADMIN_BASE + "/endpoints/test").contentType("application/json").content(chained), adminAuth), 422);
 
         assertStatus(call(delete(ADMIN_BASE + "/endpoints/" + api), adminAuth), 200);
-        assertStatus(call(get("/api/common/v1/" + api).header("x-api-key", key), null), 404);
+        assertStatus(call(post("/api/common/v1/" + id).contentType("application/json").content(search)
+                .header("x-api-key", key), null), 404);
+    }
+
+    @Test
+    void configuredColumnsAreDecryptedAndOthersStayEncrypted() throws Exception {
+        String key = createClient("dec-" + uniq());
+        String api = "dec_" + uniq();
+        String secret = cipher.encryptText("123.4500");
+        String body = JSON.writeValueAsString(Map.of("code", api, "sqlData", "SELECT :v AS amount, :v AS other",
+                "decryptColumns", java.util.List.of("amount")));
+        MvcResult created = call(post(ADMIN_BASE + "/endpoints").contentType("application/json").content(body), adminAuth);
+        assertStatus(created, 200);
+        String id = JSON.readTree(created.getResponse().getContentAsString()).get("id").asString();
+
+        MvcResult result = call(post("/api/common/v1/" + id).contentType("application/json")
+                .content(JSON.writeValueAsString(Map.of("params", Map.of("v", secret)))).header("x-api-key", key), null);
+
+        assertStatus(result, 200);
+        JsonNode row = JSON.readTree(result.getResponse().getContentAsString()).get("data").get(0);
+        assertThat(row.get("amount").decimalValue()).isEqualByComparingTo("123.45");
+        assertThat(row.get("other").asString()).startsWith("enc:v1:");
+
+        String test = JSON.writeValueAsString(Map.of("sqlData", "SELECT :v AS amount", "params", Map.of("v", secret)));
+        MvcResult tested = call(post(ADMIN_BASE + "/endpoints/test").contentType("application/json").content(test), adminAuth);
+        assertThat(JSON.readTree(tested.getResponse().getContentAsString()).get("stillEncrypted").get(0).asString())
+                .isEqualTo("amount");
     }
 
     @Test

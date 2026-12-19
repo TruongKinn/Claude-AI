@@ -59,15 +59,15 @@ public class ApiGatewayAdminController {
 
     public record EndpointView(String code, String method, String path, String description, boolean enabled,
             int rateLimitPerMinute, Instant updatedAt, boolean custom, String sqlData, String sqlCount,
-            List<String> params) {
+            List<String> params, UUID id, List<String> decryptColumns) {
     }
 
     public record EndpointDef(String code, String description, String sqlData, String sqlCount,
-            Integer rateLimitPerMinute) {
+            Integer rateLimitPerMinute, List<String> decryptColumns) {
     }
 
     public record TestRequest(String sqlData, String sqlCount, Map<String, String> params, Integer page,
-            Integer size) {
+            Integer size, List<String> decryptColumns) {
     }
 
     public record EndpointPatch(Boolean enabled, Integer rateLimitPerMinute) {
@@ -160,8 +160,9 @@ public class ApiGatewayAdminController {
         if (limit < 1 || limit > 10000) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Giới hạn phải từ 1 đến 10000 lần/phút");
         }
-        repository.insertCustomEndpoint(code, CommonApiGateway.PREFIX + code, blankToNull(def.description()), limit,
-                DynamicApiService.clean(def.sqlData()), count, Instant.now());
+        repository.insertCustomEndpoint(Ids.newUuidV7(), code, blankToNull(def.description()), limit,
+                DynamicApiService.clean(def.sqlData()), count, DynamicApiService.cleanDecryptColumns(def.decryptColumns()),
+                Instant.now());
         return view(repository.endpoint(code).orElseThrow());
     }
 
@@ -177,7 +178,8 @@ public class ApiGatewayAdminController {
             DynamicApiService.validate(count, "SQL count");
         }
         repository.updateCustomEndpoint(current.code(), blankToNull(def.description()),
-                DynamicApiService.clean(def.sqlData()), count, Instant.now());
+                DynamicApiService.clean(def.sqlData()), count, DynamicApiService.cleanDecryptColumns(def.decryptColumns()),
+                Instant.now());
         return view(repository.endpoint(code).orElseThrow());
     }
 
@@ -202,12 +204,13 @@ public class ApiGatewayAdminController {
         }
         var r = dynamic.run(DynamicApiService.clean(req.sqlData()), count,
                 req.params() == null ? Map.of() : req.params(), req.page() == null ? 0 : req.page(),
-                req.size() == null ? 10 : req.size());
+                req.size() == null ? 10 : req.size(), DynamicApiService.cleanDecryptColumns(req.decryptColumns()));
         Map<String, Object> body = new java.util.LinkedHashMap<>();
         body.put("data", r.data());
         body.put("page", r.page());
         body.put("size", r.size());
         body.put("total", r.total());
+        body.put("stillEncrypted", r.stillEncrypted());
         return body;
     }
 
@@ -267,7 +270,8 @@ public class ApiGatewayAdminController {
     private static EndpointView view(EndpointRow e) {
         return new EndpointView(e.code(), e.method(), e.path(), e.description(), e.enabled(),
                 e.rateLimitPerMinute(), e.updatedAt(), e.custom(), e.sqlData(), e.sqlCount(),
-                e.custom() ? DynamicApiService.paramNames(e.sqlData(), e.sqlCount()) : List.of());
+                e.custom() ? DynamicApiService.paramNames(e.sqlData(), e.sqlCount()) : List.of(), e.id(),
+                e.decryptColumns());
     }
 
     private static LogView view(LogRow l) {

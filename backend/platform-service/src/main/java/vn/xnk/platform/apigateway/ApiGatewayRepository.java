@@ -65,20 +65,25 @@ public class ApiGatewayRepository {
 
     // ---- cấu hình API ----
 
-    public record EndpointRow(String code, String method, String path, String description, boolean enabled,
-            int rateLimitPerMinute, Instant updatedAt, String sqlData, String sqlCount) {
+    public record EndpointRow(UUID id, String code, String method, String path, String description, boolean enabled,
+            int rateLimitPerMinute, Instant updatedAt, String sqlData, String sqlCount, List<String> decryptColumns) {
         /** API động: có câu SQL do quản trị cấu hình. */
         public boolean custom() {
             return sqlData != null;
         }
     }
 
-    private static final String ENDPOINT_COLUMNS =
-            "code, method, path, description, enabled, rate_limit_per_minute, updated_at, sql_data, sql_count";
+    private static final String ENDPOINT_COLUMNS = "id, code, method, path, description, enabled,"
+            + " rate_limit_per_minute, updated_at, sql_data, sql_count, decrypt_columns";
 
     public Optional<EndpointRow> endpoint(String code) {
         return jdbc.query("SELECT " + ENDPOINT_COLUMNS + " FROM platform.api_endpoint WHERE code = ?",
                 ApiGatewayRepository::mapEndpoint, code).stream().findFirst();
+    }
+
+    public Optional<EndpointRow> endpointById(UUID id) {
+        return jdbc.query("SELECT " + ENDPOINT_COLUMNS + " FROM platform.api_endpoint WHERE id = ?",
+                ApiGatewayRepository::mapEndpoint, id).stream().findFirst();
     }
 
     public List<EndpointRow> endpoints() {
@@ -91,16 +96,29 @@ public class ApiGatewayRepository {
                 + " WHERE code = ?", enabled, rateLimitPerMinute, ts(now), code);
     }
 
-    public void insertCustomEndpoint(String code, String path, String description, int rateLimit, String sqlData,
-            String sqlCount, Instant now) {
-        jdbc.update("INSERT INTO platform.api_endpoint (code, method, path, description, enabled,"
-                + " rate_limit_per_minute, updated_at, sql_data, sql_count) VALUES (?, 'GET', ?, ?, true, ?, ?, ?, ?)",
-                code, path, description, rateLimit, ts(now), sqlData, sqlCount);
+    /** API động luôn gọi bằng POST, đường dẫn {@code /api/common/v1/{id}}. */
+    public void insertCustomEndpoint(UUID id, String code, String description, int rateLimit, String sqlData,
+            String sqlCount, List<String> decryptColumns, Instant now) {
+        jdbc.update("INSERT INTO platform.api_endpoint (id, code, method, path, description, enabled,"
+                + " rate_limit_per_minute, updated_at, sql_data, sql_count, decrypt_columns)"
+                + " VALUES (?, ?, 'POST', ?, ?, true, ?, ?, ?, ?, ?)",
+                id, code, CommonApiGateway.PREFIX + id, description, rateLimit, ts(now), sqlData, sqlCount,
+                joinColumns(decryptColumns));
     }
 
-    public void updateCustomEndpoint(String code, String description, String sqlData, String sqlCount, Instant now) {
-        jdbc.update("UPDATE platform.api_endpoint SET description = ?, sql_data = ?, sql_count = ?, updated_at = ?"
-                + " WHERE code = ? AND sql_data IS NOT NULL", description, sqlData, sqlCount, ts(now), code);
+    public void updateCustomEndpoint(String code, String description, String sqlData, String sqlCount,
+            List<String> decryptColumns, Instant now) {
+        jdbc.update("UPDATE platform.api_endpoint SET description = ?, sql_data = ?, sql_count = ?,"
+                + " decrypt_columns = ?, updated_at = ? WHERE code = ? AND sql_data IS NOT NULL",
+                description, sqlData, sqlCount, joinColumns(decryptColumns), ts(now), code);
+    }
+
+    private static String joinColumns(List<String> columns) {
+        return columns == null || columns.isEmpty() ? null : String.join(",", columns);
+    }
+
+    private static List<String> splitColumns(String stored) {
+        return stored == null || stored.isBlank() ? List.of() : List.of(stored.split(","));
     }
 
     public int deleteCustomEndpoint(String code) {
@@ -170,9 +188,10 @@ public class ApiGatewayRepository {
     }
 
     private static EndpointRow mapEndpoint(ResultSet rs, int n) throws SQLException {
-        return new EndpointRow(rs.getString("code"), rs.getString("method"), rs.getString("path"),
-                rs.getString("description"), rs.getBoolean("enabled"), rs.getInt("rate_limit_per_minute"),
-                instant(rs, "updated_at"), rs.getString("sql_data"), rs.getString("sql_count"));
+        return new EndpointRow(rs.getObject("id", UUID.class), rs.getString("code"), rs.getString("method"),
+                rs.getString("path"), rs.getString("description"), rs.getBoolean("enabled"),
+                rs.getInt("rate_limit_per_minute"), instant(rs, "updated_at"), rs.getString("sql_data"),
+                rs.getString("sql_count"), splitColumns(rs.getString("decrypt_columns")));
     }
 
     private static LogRow mapLog(ResultSet rs, int n) throws SQLException {

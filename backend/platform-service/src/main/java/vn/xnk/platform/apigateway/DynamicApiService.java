@@ -15,6 +15,7 @@ import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import vn.xnk.common.crypto.FieldCipher;
 import vn.xnk.common.web.ApiException;
 import vn.xnk.common.web.ErrorCode;
 
@@ -37,7 +38,10 @@ public class DynamicApiService {
     private final JdbcTemplate jdbc;
     private final TransactionTemplate readOnlyTx;
 
-    public DynamicApiService(DataSource dataSource, PlatformTransactionManager txManager) {
+    private final FieldCipher cipher;
+
+    public DynamicApiService(DataSource dataSource, PlatformTransactionManager txManager, FieldCipher cipher) {
+        this.cipher = cipher;
         this.jdbc = new JdbcTemplate(dataSource);
         this.named = new NamedParameterJdbcTemplate(jdbc);
         this.readOnlyTx = new TransactionTemplate(txManager);
@@ -65,8 +69,71 @@ public class DynamicApiService {
         return new ArrayList<>(byKey.values());
     }
 
-    /** Kết quả một lần gọi: các dòng của trang, tổng số dòng và tên cột. */
-    public record Page(List<Map<String, Object>> data, long total, int page, int size, List<String> columns) {
+    /**
+     * Kết quả một lần gọi: các dòng của trang, tổng số dòng và tên cột. {@code stillEncrypted} là các cột còn
+     * mang giá trị mã hóa (enc:v1:...) vì chưa được cấu hình giải mã.
+     */
+    public record Page(List<Map<String, Object>> data, long total, int page, int size, List<String> columns,
+            List<String> stillEncrypted) {
+    }
+
+    private static final Pattern COLUMN_NAME = Pattern.compile("[a-zA-Z_][a-zA-Z0-9_]{0,62}");
+
+    /** Chuẩn hóa danh sách cột giải mã: bỏ trống/trùng, kiểm tra tên cột. */
+    public static List<String> cleanDecryptColumns(List<String> columns) {
+        Set<String> out = new LinkedHashSet<>();
+        if (columns != null) {
+            for (String c : columns) {
+                String name = c == null ? "" : c.strip();
+                if (name.isEmpty()) {
+                    continue;
+                }
+                if (!COLUMN_NAME.matcher(name).matches()) {
+                    throw new ApiException(ErrorCode.VALIDATION_ERROR, "Tên cột giải mã không hợp lệ: " + name);
+                }
+                out.add(name);
+            }
+        }
+        if (out.size() > 50) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Tối đa 50 cột giải mã");
+        }
+        return new ArrayList<>(out);
+    }
+
+    /** Giải mã tại chỗ các cột đã cấu hình; trả về các cột khác còn giá trị mã hóa. */
+    private List<String> decrypt(List<Map<String, Object>> rows, List<String> decryptColumns) {
+        Set<String> wanted = new java.util.HashSet<>();
+        for (String c : decryptColumns) {
+            wanted.add(c.toLowerCase(java.util.Locale.ROOT));
+        }
+        Set<String> still = new LinkedHashSet<>();
+        for (Map<String, Object> row : rows) {
+            for (Map.Entry<String, Object> e : row.entrySet()) {
+                if (!(e.getValue() instanceof String s) || !FieldCipher.isEncrypted(s)) {
+                    continue;
+                }
+                if (!wanted.contains(e.getKey().toLowerCase(java.util.Locale.ROOT))) {
+                    still.add(e.getKey());
+                    continue;
+                }
+                try {
+                    String plain = cipher.decryptText(s);
+                    e.setValue(toNumberIfPossible(plain));
+                } catch (RuntimeException ex) {
+                    throw new ApiException(ErrorCode.VALIDATION_ERROR,
+                            "Không giải mã được cột " + e.getKey() + ": khóa không khớp hoặc dữ liệu hỏng");
+                }
+            }
+        }
+        return new ArrayList<>(still);
+    }
+
+    private static Object toNumberIfPossible(String plain) {
+        try {
+            return new java.math.BigDecimal(plain.trim());
+        } catch (NumberFormatException ex) {
+            return plain;
+        }
     }
 
     /** Kiểm tra cú pháp an toàn tối thiểu; không thay cho quyền đọc của tài khoản DB. */
@@ -114,7 +181,8 @@ public class DynamicApiService {
         return new ArrayList<>(names);
     }
 
-    public Page run(String sqlData, String sqlCount, Map<String, String> query, int page, int size) {
+    public Page run(String sqlData, String sqlCount, Map<String, String> query, int page, int size,
+            List<String> decryptColumns) {
         int safePage = Math.max(0, page);
         int safeSize = size < 1 ? DEFAULT_SIZE : Math.min(size, MAX_SIZE);
         Map<String, Object> args = new LinkedHashMap<>();
@@ -125,17 +193,21 @@ public class DynamicApiService {
                 + ((long) safePage * safeSize);
         String countSql = sqlCount != null && !sqlCount.isBlank() ? sqlCount
                 : "SELECT count(*) FROM (" + sqlData + ") AS t";
+        Page raw;
         try {
-            return readOnlyTx.execute(status -> {
+            raw = readOnlyTx.execute(status -> {
                 jdbc.execute("SET LOCAL statement_timeout = " + (TIMEOUT_SECONDS * 1000));
                 List<Map<String, Object>> rows = named.queryForList(dataSql, args);
                 Long total = named.queryForObject(countSql, args, Long.class);
                 List<String> columns = rows.isEmpty() ? List.of() : new ArrayList<>(rows.get(0).keySet());
-                return new Page(rows, total == null ? 0 : total, safePage, safeSize, columns);
+                return new Page(rows, total == null ? 0 : total, safePage, safeSize, columns, List.of());
             });
         } catch (DataAccessException e) {
             Throwable root = e.getMostSpecificCause();
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Lỗi SQL: " + root.getMessage());
         }
+        // Giải mã ngoài giao dịch chỉ-đọc: kho khóa có thể cần đọc hoặc tạo khóa.
+        List<String> still = decrypt(raw.data(), decryptColumns == null ? List.of() : decryptColumns);
+        return new Page(raw.data(), raw.total(), raw.page(), raw.size(), raw.columns(), still);
     }
 }

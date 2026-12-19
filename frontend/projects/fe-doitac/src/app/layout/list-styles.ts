@@ -1,7 +1,7 @@
 /** Kiểu dùng chung cho các màn hình danh sách đối tác, đồng bộ với fe-noibo (bảng ng-zorro, thanh lọc, phân trang). */
 export const PARTNER_LIST_STYLES = `
   :host { display: block; }
-  .page-title { margin: 0 0 var(--xnk-space-1); font-size: var(--xnk-text-xl); font-weight: 600; }
+  .page-title { margin: 20px 0 var(--xnk-space-1); font-size: var(--xnk-text-xl); font-weight: 600; }
   .sub { margin: 0 0 var(--xnk-space-4); color: var(--xnk-text-muted); }
   .toolbar { display: flex; flex-wrap: wrap; gap: var(--xnk-space-3); align-items: center; margin-bottom: var(--xnk-space-4); }
   .toolbar label { color: var(--xnk-text-muted); font-size: var(--xnk-text-sm); }

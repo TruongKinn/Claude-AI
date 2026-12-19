@@ -20,7 +20,7 @@ const OTP_STYLES = `
     background: var(--xnk-surface-muted, #e5e7eb); cursor: pointer; padding: 0; flex: none; }
   .switch[aria-checked='true'] { background: var(--xnk-harbor); border-color: var(--xnk-harbor); }
   .switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 20px; height: 20px; border-radius: 50%;
-    background: #fff; transition: transform 0.15s ease; }
+    background: var(--xnk-paper); transition: transform 0.15s ease; }
   .switch[aria-checked='true']::after { transform: translateX(22px); }
   .switch:disabled { opacity: 0.5; cursor: not-allowed; }
   .state-label { font-weight: 600; }

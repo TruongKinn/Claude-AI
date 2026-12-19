@@ -1,4 +1,7 @@
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { OverlayModule, type ConnectedPosition } from '@angular/cdk/overlay';
+import { NgTemplateOutlet } from '@angular/common';
+import { XnkMetisMenuDirective } from './metismenu.directive';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { NzDrawerModule } from 'ng-zorro-antd/drawer';
@@ -8,6 +11,7 @@ import { AuthService } from '../auth/auth.service';
 import { XnkHelpGuideComponent } from '../help/help-guide.component';
 import { XnkI18n, xnkT } from '../i18n/xnk-i18n';
 import { SidebarStateService } from './sidebar-state.service';
+import { ThemeService } from './theme.service';
 import { XnkIconComponent } from './xnk-icon.component';
 
 export interface NavItem {
@@ -19,6 +23,8 @@ export interface NavItem {
   group?: string;
   /** Tên icon của xnk-icon. Mặc định 'doc'. */
   icon?: string;
+  /** Icon của nhóm cha (đặt ở một mục bất kỳ trong nhóm). Mặc định lấy icon của mục đầu tiên. */
+  groupIcon?: string;
   /** Số đếm hiển thị bên phải (ví dụ số chứng từ chờ duyệt). */
   count?: number;
   /** Nhãn nhỏ màu đỏ bên phải, ví dụ 'MỚI'. */
@@ -32,6 +38,7 @@ export interface ShellBranch {
 
 interface NavGroup {
   title: string;
+  icon: string;
   items: NavItem[];
 }
 
@@ -74,7 +81,7 @@ function routeMatches(route: string, path: string): boolean {
  */
 @Component({
   selector: 'xnk-app-shell',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet, NzDrawerModule, XnkHelpGuideComponent, XnkIconComponent],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, NzDrawerModule, OverlayModule, NgTemplateOutlet, XnkMetisMenuDirective, XnkHelpGuideComponent, XnkIconComponent],
   host: {
     '(document:keydown)': 'onKeydown($event)',
   },
@@ -115,49 +122,103 @@ function routeMatches(route: string, path: string): boolean {
 
         <div id="xnk-shell-menu" class="xnk-shell__menu">
           <nav class="xnk-shell__nav" [attr.aria-label]="i18n.t('Điều hướng chính')">
-            @for (group of groups(); track group.title) {
-              <div class="xnk-shell__group" [class.is-open]="!group.title || compact() || isOpen(group.title)">
-                @if (group.title && !compact()) {
+            @if (compact()) {
+              @for (group of groups(); track group.title) {
+                @if (group.title) {
                   <button
                     type="button"
-                    class="xnk-shell__group-toggle"
-                    [attr.aria-expanded]="isOpen(group.title)"
-                    (click)="toggleGroup(group.title)"
+                    class="xnk-shell__link xnk-shell__flyout-btn"
+                    [class.is-current]="activeGroup() === group.title"
+                    [attr.aria-expanded]="flyoutGroup() === group.title"
+                    aria-haspopup="menu"
+                    [attr.aria-label]="t(group.title)"
+                    [attr.title]="t(group.title)"
+                    (click)="openFlyout(group.title, $event)"
+                    (mouseenter)="openFlyout(group.title, $event)"
+                    (mouseleave)="scheduleFlyoutClose()"
                   >
-                    <span class="xnk-shell__group-title">{{ t(group.title) }}</span>
-                    @if (activeGroup() === group.title && !isOpen(group.title)) {
-                      <span class="xnk-shell__group-dot" aria-hidden="true"></span>
-                    }
-                    <xnk-icon class="xnk-shell__chevron" name="chevron-down" />
+                    <xnk-icon class="xnk-shell__link-icon" [name]="group.icon" />
                   </button>
+                } @else {
+                  @for (item of group.items; track item.route) {
+                    <ng-container *ngTemplateOutlet="linkTpl; context: { $implicit: item, group: group }" />
+                  }
                 }
-                @if (!group.title || compact() || isOpen(group.title)) {
-                  <div class="xnk-shell__items">
-                    @for (item of group.items; track item.route) {
-                      <a
-                        class="xnk-shell__link"
-                        [routerLink]="item.route"
-                        routerLinkActive="is-current"
-                        #rla="routerLinkActive"
-                        [attr.aria-current]="rla.isActive ? 'page' : null"
-                        [attr.aria-label]="compact() ? t(item.label) : null"
-                        [attr.title]="compact() ? (group.title ? t(group.title) + ' · ' : '') + t(item.label) : null"
-                      >
-                        <xnk-icon class="xnk-shell__link-icon" [name]="item.icon ?? 'doc'" />
-                        <span class="xnk-shell__label">{{ t(item.label) }}</span>
-                        @if (item.badge) {
-                          <span class="xnk-shell__badge">{{ item.badge }}</span>
-                        }
-                        @if (item.count !== undefined) {
-                          <span class="xnk-shell__count">{{ item.count }}</span>
-                        }
+              }
+            } @else {
+              <ul class="xnk-shell__metis metismenu" xnkMetisMenu [xnkMetisMenuKey]="menuKey()">
+                @for (group of groups(); track group.title) {
+                  @if (group.title) {
+                    <li [class.mm-active]="activeGroup() === group.title">
+                      <a href="#" class="has-arrow xnk-shell__group-toggle">
+                        <xnk-icon class="xnk-shell__link-icon" [name]="group.icon" />
+                        <span class="xnk-shell__group-title">{{ t(group.title) }}</span>
                       </a>
+                      <ul class="mm-collapse xnk-shell__items">
+                        @for (item of group.items; track item.route) {
+                          <li>
+                            <ng-container *ngTemplateOutlet="linkTpl; context: { $implicit: item, group: group }" />
+                          </li>
+                        }
+                      </ul>
+                    </li>
+                  } @else {
+                    @for (item of group.items; track item.route) {
+                      <li>
+                        <ng-container *ngTemplateOutlet="linkTpl; context: { $implicit: item, group: group }" />
+                      </li>
                     }
-                  </div>
+                  }
                 }
-              </div>
+              </ul>
             }
           </nav>
+
+          <ng-template #linkTpl let-item let-group="group">
+            <a
+              class="xnk-shell__link"
+              [routerLink]="item.route"
+              routerLinkActive="is-current"
+              #rla="routerLinkActive"
+              [attr.aria-current]="rla.isActive ? 'page' : null"
+              [attr.aria-label]="compact() ? t(item.label) : null"
+              [attr.title]="compact() ? (group.title ? t(group.title) + ' · ' : '') + t(item.label) : null"
+            >
+              <xnk-icon class="xnk-shell__link-icon" [name]="item.icon ?? 'doc'" />
+              <span class="xnk-shell__label">{{ t(item.label) }}</span>
+              @if (item.badge) {
+                <span class="xnk-shell__badge">{{ item.badge }}</span>
+              }
+              @if (item.count !== undefined) {
+                <span class="xnk-shell__count">{{ item.count }}</span>
+              }
+            </a>
+          </ng-template>
+
+          <ng-template
+            cdkConnectedOverlay
+            [cdkConnectedOverlayOrigin]="flyoutAnchor()!"
+            [cdkConnectedOverlayOpen]="compact() && flyoutGroup() !== null && flyoutAnchor() !== null"
+            [cdkConnectedOverlayPositions]="flyoutPositions"
+            (overlayOutsideClick)="closeFlyout()"
+            (detach)="closeFlyout()"
+          >
+            <div class="xnk-shell__flyout" role="menu" [attr.aria-label]="flyoutGroup() ?? ''" (keydown.escape)="closeFlyout()" (mouseenter)="keepFlyout()" (mouseleave)="scheduleFlyoutClose()">
+              <div class="xnk-shell__flyout-title">{{ t(flyoutGroup() ?? '') }}</div>
+              @for (item of flyoutItems(); track item.route) {
+                <a
+                  class="xnk-shell__flyout-link"
+                  role="menuitem"
+                  [routerLink]="item.route"
+                  routerLinkActive="is-current"
+                  (click)="closeFlyout()"
+                >
+                  <xnk-icon class="xnk-shell__link-icon" [name]="item.icon ?? 'doc'" />
+                  <span>{{ t(item.label) }}</span>
+                </a>
+              }
+            </div>
+          </ng-template>
 
           @if (branches().length && !compact()) {
             <section class="xnk-shell__branches">
@@ -231,6 +292,15 @@ function routeMatches(route: string, path: string): boolean {
                 >
                   {{ i18n.locale() === 'vi' ? 'VI' : 'EN' }}
                 </button>
+                <button
+                  type="button"
+                  class="xnk-shell__lang-btn"
+                  [attr.aria-label]="i18n.t('Đổi giao diện sáng/tối')"
+                  [attr.title]="i18n.t('Đổi giao diện sáng/tối')"
+                  (click)="theme.toggle()"
+                >
+                  {{ theme.theme() === 'dark' ? '☀' : '☾' }}
+                </button>
               </div>
             } @else {
               <div class="xnk-shell__foot-row">
@@ -260,6 +330,15 @@ function routeMatches(route: string, path: string): boolean {
                   (click)="helpOpen.set(true)"
                 >
                   <xnk-icon name="help" />
+                </button>
+                <button
+                  type="button"
+                  class="xnk-shell__icon-btn xnk-shell__theme-btn"
+                  [attr.aria-label]="i18n.t('Đổi giao diện sáng/tối')"
+                  [attr.title]="i18n.t('Đổi giao diện sáng/tối')"
+                  (click)="theme.toggle()"
+                >
+                  <span aria-hidden="true">{{ theme.theme() === 'dark' ? '☀' : '☾' }}</span>
                 </button>
               </div>
             }
@@ -406,8 +485,8 @@ function routeMatches(route: string, path: string): boolean {
       align-items: center;
       gap: 8px;
       width: 100%;
-      height: 34px;
-      margin-top: 10px;
+      height: 32px;
+      margin-top: 6px;
       padding: 0 10px;
       box-sizing: border-box;
       border: 0;
@@ -473,6 +552,9 @@ function routeMatches(route: string, path: string): boolean {
       display: flex;
       flex-direction: column;
       overflow-y: auto;
+      /* Giữ sẵn chỗ cho thanh cuộn: bật/tắt thanh cuộn khi thu gọn không làm menu nhảy */
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
       overscroll-behavior: contain;
       /* Chỗ cho bóng và viền khi rê/chọn mục, không bị cắt sát mép */
       padding: 0 2px;
@@ -579,6 +661,160 @@ function routeMatches(route: string, path: string): boolean {
         background: var(--xnk-selected);
         color: var(--xnk-text);
         font-weight: 600;
+      }
+    }
+
+    /* MetisMenu (accordion) ở chế độ mở rộng */
+    .xnk-shell__metis {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .xnk-shell__metis li {
+      list-style: none;
+    }
+
+    /* Animation của MetisMenu: mm-collapsing giữ chiều cao trong lúc trượt (350ms), không ẩn ngay */
+    .xnk-shell__metis .mm-collapse {
+      display: none;
+    }
+
+    .xnk-shell__metis .mm-collapse.mm-show {
+      display: block;
+    }
+
+    /* Thụt cấp đặt trên class .xnk-shell__items (luôn có) thay vì .mm-collapse: MetisMenu gỡ
+       mm-collapse trong lúc trượt nên padding đặt ở đó sẽ nhảy ngang làm giật. */
+    .xnk-shell__metis .xnk-shell__items {
+      margin: 2px 0 4px 17px;
+      padding: 0 0 0 8px;
+      border-left: 1px solid var(--xnk-rule);
+      box-sizing: border-box;
+    }
+
+    .xnk-shell__metis .mm-collapsing {
+      position: relative;
+      height: 0;
+      overflow: hidden;
+      transition: height 280ms cubic-bezier(0.4, 0, 0.2, 1);
+      will-change: height;
+    }
+
+    .xnk-shell__metis .mm-collapse > li + li {
+      margin-top: 2px;
+    }
+
+    /* Mục con nhỏ và nhẹ hơn nhóm cha để thấy rõ cấp bậc */
+    .xnk-shell__metis .xnk-shell__items .xnk-shell__link {
+      padding: 5px 8px;
+      font-size: var(--xnk-text-sm, 0.8125rem);
+      color: var(--xnk-text-muted);
+    }
+
+    .xnk-shell__metis .xnk-shell__items .xnk-shell__link.is-current {
+      color: var(--xnk-text);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .xnk-shell__metis .mm-collapsing {
+        transition: none;
+      }
+    }
+
+    .xnk-shell__metis .xnk-shell__group-toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      color: var(--xnk-text);
+      font-size: var(--xnk-text-base);
+      font-weight: 700;
+      text-decoration: none;
+      margin-top: 6px;
+
+      &:hover {
+        background: var(--xnk-hover);
+      }
+
+      &:hover {
+        color: var(--xnk-text);
+      }
+    }
+
+    .xnk-shell__metis .has-arrow::after {
+      content: '';
+      margin-left: auto;
+      width: 6px;
+      height: 6px;
+      border-right: 1.5px solid currentColor;
+      border-bottom: 1.5px solid currentColor;
+      transform: rotate(45deg);
+      transition: transform 280ms cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .xnk-shell__metis li.mm-active > .has-arrow::after {
+      transform: rotate(-135deg);
+    }
+
+    /* Thu gọn: icon nhóm mở bảng liệt kê mục con */
+    .xnk-shell__flyout-btn {
+      border: 0;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .xnk-shell__flyout {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 200px;
+      padding: 8px;
+      box-sizing: border-box;
+      border: 1px solid var(--xnk-rule);
+      border-radius: 12px;
+      background: var(--xnk-paper);
+      box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+    }
+
+    .xnk-shell__flyout-title {
+      padding: 4px 10px 8px;
+      font-size: var(--xnk-text-xs);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--xnk-text-muted);
+    }
+
+    .xnk-shell__flyout-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 8px;
+      color: var(--xnk-text);
+      text-decoration: none;
+      font-size: var(--xnk-text-sm);
+      white-space: nowrap;
+
+      &:hover {
+        background: var(--xnk-hover);
+      }
+
+      &.is-current {
+        background: var(--xnk-hover);
+        font-weight: 600;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--xnk-focus);
+        outline-offset: -2px;
       }
     }
 
@@ -750,7 +986,8 @@ function routeMatches(route: string, path: string): boolean {
     .xnk-shell__seg {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      flex: 1 1 auto;
+      flex: 0 0 auto;
+      width: 96px;
       min-width: 0;
       height: 30px;
       padding: 2px;
@@ -901,6 +1138,8 @@ function routeMatches(route: string, path: string): boolean {
       padding: 0;
       margin: 0;
       align-items: center;
+      /* Bỏ dải cuộn dự trữ bên phải để icon nằm giữa rail */
+      scrollbar-gutter: auto;
     }
 
     /* Dưới 900px: thanh bên thu thành một thanh trên cùng; menu mở bằng nút menu, mặc định đóng */
@@ -970,10 +1209,51 @@ export class AppShellComponent {
   protected readonly store = inject(AccessContextStore);
   protected readonly i18n = inject(XnkI18n);
   protected readonly sidebar = inject(SidebarStateService);
+  protected readonly theme = inject(ThemeService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
   protected readonly helpOpen = signal(false);
+
+  /** Khoá thay đổi cấu trúc menu: MetisMenu khởi tạo lại khi nhóm hoặc số mục đổi. */
+  protected readonly menuKey = computed(() => this.groups().map((g) => g.title + ":" + g.items.length).join("|"));
+
+  /* Thu gọn: bấm icon nhóm để mở bảng liệt kê các mục của nhóm */
+  protected readonly flyoutGroup = signal<string | null>(null);
+  protected readonly flyoutAnchor = signal<HTMLElement | null>(null);
+  protected readonly flyoutItems = computed<NavItem[]>(() => this.groups().find((g) => g.title === this.flyoutGroup())?.items ?? []);
+  protected readonly flyoutPositions: ConnectedPosition[] = [
+    { originX: 'end', originY: 'top', overlayX: 'start', overlayY: 'top', offsetX: 10 },
+    { originX: 'end', originY: 'bottom', overlayX: 'start', overlayY: 'bottom', offsetX: 10 },
+  ];
+
+  private flyoutCloseTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** Rê chuột vào icon nhóm hoặc bấm: mở bảng (không đóng khi đã mở). */
+  protected openFlyout(group: string, event: Event): void {
+    this.keepFlyout();
+    if (this.flyoutGroup() === group) {
+      return;
+    }
+    this.flyoutAnchor.set(event.currentTarget as HTMLElement);
+    this.flyoutGroup.set(group);
+  }
+
+  /** Rời chuột khỏi icon hoặc bảng: đóng sau một khoảng ngắn để kịp rê sang bảng. */
+  protected scheduleFlyoutClose(): void {
+    this.keepFlyout();
+    this.flyoutCloseTimer = setTimeout(() => this.closeFlyout(), 180);
+  }
+
+  protected keepFlyout(): void {
+    clearTimeout(this.flyoutCloseTimer);
+  }
+
+  protected closeFlyout(): void {
+    this.keepFlyout();
+    this.flyoutGroup.set(null);
+    this.flyoutAnchor.set(null);
+  }
   /** Chỉ dùng dưới 900px: menu thu gọn mặc định, đóng lại sau mỗi lần chuyển trang. */
   protected readonly menuOpen = signal(false);
   protected readonly BRANCHES_KEY = BRANCHES_KEY;
@@ -1015,7 +1295,11 @@ export class AppShellComponent {
         byGroup.set(key, [item]);
       }
     }
-    return [...byGroup].map(([title, items]) => ({ title, items }));
+    return [...byGroup].map(([title, items]) => ({
+      title,
+      icon: items.find((item) => item.groupIcon)?.groupIcon ?? items[0].icon ?? 'doc',
+      items,
+    }));
   });
 
   private readonly currentPath = toSignal(

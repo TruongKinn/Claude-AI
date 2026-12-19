@@ -11,7 +11,7 @@ interface PartnerNavEntry extends NavItem {
  * Route khai báo trong app.routes.ts, không thêm mục nào ở đây mà thiếu route tương ứng.
  */
 export const PARTNER_NAV_ENTRIES: readonly PartnerNavEntry[] = [
-  { label: 'Tổng quan', route: '/', group: 'Tài khoản của tôi', icon: 'home', permissions: [] },
+  { label: 'Tổng quan', route: '/', group: 'Tài khoản của tôi', icon: 'home', groupIcon: 'user', permissions: [] },
   {
     label: 'Đơn hàng',
     route: '/orders',

@@ -133,32 +133,32 @@ function route(a: Box, b: Box): { d: string; lx: number; ly: number } {
       border: 1px solid #d6e0dc;
       border-left: 5px solid #8aa39b;
       border-radius: 10px;
-      background: #ffffff;
+      background: var(--xnk-paper);
       box-shadow: 0 1px 2px rgba(20, 33, 29, 0.07), 0 4px 10px rgba(20, 33, 29, 0.05);
       font-family: inherit;
       overflow: hidden;
     }
     .node.good {
       border-left-color: #2e9e72;
-      background: #f3fbf7;
+      background: var(--xnk-paper);
     }
     .node.bad {
       border-left-color: #d4574c;
-      background: #fdf4f3;
+      background: var(--xnk-status-rejected-bg);
     }
     .node.end {
       border-left-color: #a2adaa;
-      background: #f5f7f6;
+      background: var(--xnk-paper);
     }
     .t {
       font-size: 14.5px;
       font-weight: 650;
-      color: #14211d;
+      color: var(--xnk-text);
       line-height: 1.25;
     }
     .n {
       font-size: 12px;
-      color: #5b6b66;
+      color: var(--xnk-text-muted);
       line-height: 1.4;
     }
     .chips {

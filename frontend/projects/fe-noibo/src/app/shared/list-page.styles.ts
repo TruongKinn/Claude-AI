@@ -38,7 +38,7 @@ export const LIST_PAGE_STYLES = `
     color: var(--xnk-text-muted);
     font-weight: 500;
     font-size: var(--xnk-text-sm);
-    background: #f6f9f8;
+    background: var(--xnk-paper);
   }
   td.actions > * {
     vertical-align: middle;

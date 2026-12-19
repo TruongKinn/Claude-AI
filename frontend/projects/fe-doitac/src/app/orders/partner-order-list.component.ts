@@ -28,7 +28,7 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
   imports: [NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent],
   styles: [PARTNER_LIST_STYLES],
   template: `
-    <xnk-topbar [breadcrumb]="[i18n.t('Đơn hàng')]" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Tài khoản của tôi'), i18n.t('Đơn hàng')]" />
 
     <h1 class="page-title">{{ i18n.t('Đơn hàng') }}</h1>
     <p class="sub">{{ i18n.t('Các đơn hàng của công ty bạn với chúng tôi. Danh sách chỉ để xem; cần thay đổi đơn, vui lòng liên hệ đầu mối tại Việt Nam.') }}</p>

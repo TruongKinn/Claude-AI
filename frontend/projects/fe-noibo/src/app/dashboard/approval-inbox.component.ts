@@ -24,13 +24,16 @@ const INBOX_LIMIT = 20;
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1fr);
       gap: var(--xnk-space-6);
       align-items: start;
     }
     .card {
-      background: var(--xnk-paper);
-      border: 1px solid var(--xnk-rule);
+      min-width: 0;
+    }
+    .card {
+      background: var(--dash-card);
+      border: 1px solid var(--dash-rule);
       border-radius: 8px;
       padding: var(--xnk-space-4) var(--xnk-space-6);
     }
@@ -46,11 +49,11 @@ const INBOX_LIMIT = 20;
       font-weight: 600;
     }
     .count {
-      color: var(--xnk-text-muted);
+      color: var(--dash-muted);
       font-size: var(--xnk-text-sm);
     }
     .link {
-      color: var(--xnk-harbor);
+      color: var(--dash-accent);
       font-size: var(--xnk-text-sm);
       font-weight: 500;
       text-decoration: none;
@@ -67,12 +70,12 @@ const INBOX_LIMIT = 20;
     td {
       text-align: left;
       padding: 10px 8px;
-      border-top: 1px solid var(--xnk-rule);
+      border-top: 1px solid var(--dash-rule);
       white-space: nowrap;
     }
     th {
       border-top: 0;
-      color: var(--xnk-text-muted);
+      color: var(--dash-muted);
       font-weight: 500;
       font-size: var(--xnk-text-sm);
     }
@@ -84,12 +87,12 @@ const INBOX_LIMIT = 20;
       font-size: var(--xnk-text-sm);
     }
     .note {
-      color: var(--xnk-text-muted);
+      color: var(--dash-muted);
       font-size: var(--xnk-text-sm);
       padding: var(--xnk-space-3) 0;
     }
     .director {
-      color: var(--xnk-status-pending-fg);
+      color: var(--dash-amber);
       font-size: var(--xnk-text-xs);
       font-weight: 500;
     }

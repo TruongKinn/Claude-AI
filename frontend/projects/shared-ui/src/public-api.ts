@@ -17,6 +17,7 @@ export * from './lib/i18n/xnk-i18n';
 export * from './lib/layout/app-shell.component';
 export * from './lib/layout/branch-switcher.component';
 export * from './lib/layout/sidebar-state.service';
+export * from './lib/layout/theme.service';
 export * from './lib/layout/xnk-icon.component';
 export * from './lib/layout/topbar.component';
 export * from './lib/table/data-table.component';

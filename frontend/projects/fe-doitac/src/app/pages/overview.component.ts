@@ -29,7 +29,7 @@ const RECENT = 5;
   imports: [NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent],
   styles: `
     :host { display: block; }
-    .title { margin: 0 0 var(--xnk-space-1); font-size: var(--xnk-text-xl); font-weight: 600; }
+    .title { margin: 20px 0 var(--xnk-space-1); font-size: var(--xnk-text-xl); font-weight: 600; }
     .sub { margin: 0 0 var(--xnk-space-6); color: var(--xnk-text-muted); }
     .stats { padding-top: 4px; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--xnk-space-4); margin-bottom: var(--xnk-space-6); }
     .stat { display: block; padding: 16px 20px; background: var(--xnk-paper); border: 1px solid var(--xnk-rule); border-radius: 8px; color: var(--xnk-text); text-decoration: none; }
@@ -50,7 +50,7 @@ const RECENT = 5;
     .error { color: var(--xnk-status-rejected-fg, #b42318); }
   `,
   template: `
-    <xnk-topbar [breadcrumb]="[i18n.t('Tổng quan')]" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Tài khoản của tôi'), i18n.t('Tổng quan')]" />
 
     <h1 class="title">{{ i18n.t('Xin chào') }}{{ greetingName() }}</h1>
     <p class="sub">{{ i18n.t('Theo dõi đơn hàng của công ty bạn và tải các chứng từ đã được duyệt.') }}</p>

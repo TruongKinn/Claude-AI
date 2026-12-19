@@ -256,10 +256,10 @@ function partnerTabs(): GuideTab[] {
       padding: 8px 18px;
       border: 1px solid #d5dfdb;
       border-radius: 999px;
-      background: #ffffff;
+      background: var(--xnk-paper);
       font: inherit;
       font-size: 14px;
-      color: #3d544c;
+      color: var(--xnk-text);
       cursor: pointer;
     }
     .tab:hover {
@@ -279,7 +279,7 @@ function partnerTabs(): GuideTab[] {
       max-width: 90ch;
       line-height: 1.65;
       font-size: 14.5px;
-      color: #14211d;
+      color: var(--xnk-text);
     }
     .legend {
       display: flex;
@@ -307,7 +307,7 @@ function partnerTabs(): GuideTab[] {
       max-width: 90ch;
       line-height: 1.75;
       font-size: 14.5px;
-      color: #3d544c;
+      color: var(--xnk-text);
     }
     table {
       width: 100%;
@@ -323,8 +323,8 @@ function partnerTabs(): GuideTab[] {
     }
     th {
       border-top: 0;
-      background: #f6f9f8;
-      color: #5b6b66;
+      background: var(--xnk-paper);
+      color: var(--xnk-text-muted);
       font-weight: 500;
     }
     td.who {
@@ -334,7 +334,7 @@ function partnerTabs(): GuideTab[] {
     }
     code {
       font-size: 12px;
-      color: #3d544c;
+      color: var(--xnk-text);
     }
   `,
   template: `

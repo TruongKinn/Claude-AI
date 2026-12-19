@@ -27,7 +27,7 @@ import type { PartnerOrder } from '../partner-api/partner.api';
     .facts dd { margin: 0; font-weight: 500; }
     h3 { margin: 0 0 8px; font-size: var(--xnk-text-base); font-weight: 600; }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .reason { margin: 0 0 16px; padding: 10px 12px; border-radius: 6px; background: #fdeceb; color: #b42318; }
+    .reason { margin: 0 0 16px; padding: 10px 12px; border-radius: 6px; background: var(--xnk-status-rejected-bg); color: #b42318; }
     .state { padding: 24px; text-align: center; color: var(--xnk-text-muted); }
   `,
   template: `

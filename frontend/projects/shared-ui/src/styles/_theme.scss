@@ -71,6 +71,47 @@
   --ant-success-color: var(--xnk-harbor);
 }
 
+// Bảng màu tối (data-theme="dark", đặt bởi ThemeService). Cùng tên biến, chỉ đổi giá trị.
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --xnk-ink: #7c5cf0; // Nút chính, mục đang chọn: tím sáng để chữ trắng vẫn đọc được
+  --xnk-harbor: #5fd1c4; // Liên kết, chữ thành công: xanh cảng sáng hơn
+  --xnk-mist: #0d0d14; // Nền trang
+  --xnk-paper: #15151f; // Mặt thẻ, thanh bên, thanh tiêu đề
+  --xnk-rule: #26263a; // Vạch kẻ
+  --xnk-buoy: #f59e0b;
+  --xnk-text: #f4f4f8;
+  --xnk-text-muted: #8b8ca3;
+  --xnk-status-pending-fg: #f59e0b;
+  --xnk-status-pending-bg: rgba(245, 158, 11, 0.14);
+  --xnk-status-approved-fg: #4ade80;
+  --xnk-status-approved-bg: rgba(74, 222, 128, 0.14);
+  --xnk-status-rejected-fg: #f87171;
+  --xnk-status-rejected-bg: rgba(248, 113, 113, 0.14);
+  --xnk-status-cancelled-fg: #9ca3af;
+  --xnk-status-cancelled-bg: rgba(156, 163, 175, 0.14);
+  --xnk-hover: #1f1e33;
+  --xnk-selected: #24243a;
+  --xnk-focus: #a78bfa;
+  --ant-primary-color: var(--xnk-ink);
+  --ant-primary-color-hover: #9176f5;
+  --ant-primary-color-active: #6847e0;
+  --ant-primary-6: var(--xnk-ink);
+  --ant-link-color: var(--xnk-harbor);
+  --ant-link-hover-color: #8ee6dc;
+  --ant-link-active-color: #5fd1c4;
+  --ant-text-color: var(--xnk-text);
+  --ant-text-color-secondary: var(--xnk-text-muted);
+  --ant-border-color-base: var(--xnk-rule);
+  --ant-component-background: var(--xnk-paper);
+  --ant-body-background: var(--xnk-mist);
+  --ant-background-color-light: var(--xnk-hover);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

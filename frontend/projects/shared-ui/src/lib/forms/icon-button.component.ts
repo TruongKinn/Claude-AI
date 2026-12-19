@@ -40,7 +40,7 @@ import { XnkIconComponent } from '../layout/xnk-icon.component';
       outline-offset: 1px;
     }
     :host(.danger:hover) {
-      background: #fdeceb;
+      background: var(--xnk-status-rejected-bg);
       color: #b42318;
     }
     :host([disabled]) {

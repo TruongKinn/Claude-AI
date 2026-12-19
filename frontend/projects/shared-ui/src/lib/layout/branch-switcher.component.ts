@@ -36,8 +36,10 @@ export interface BranchOption {
 
         @if (isStatic()) {
           <div class="xnk-branch__card" [title]="current.name" [attr.aria-label]="i18n.t('Chi nhánh làm việc') + ': ' + current.name">
-            <span class="xnk-branch__chip" aria-hidden="true">{{ codeOf(current) }}</span>
-            @if (!compact()) {
+            @if (compact()) {
+              <span class="xnk-branch__code" aria-hidden="true">{{ codeOf(current) }}</span>
+            } @else {
+              <span class="xnk-branch__chip" aria-hidden="true">{{ codeOf(current) }}</span>
               <span class="xnk-branch__name">{{ current.name }}</span>
             }
           </div>
@@ -51,8 +53,10 @@ export interface BranchOption {
             [title]="current.name"
             (click)="toggle()"
           >
-            <span class="xnk-branch__chip" aria-hidden="true">{{ codeOf(current) }}</span>
-            @if (!compact()) {
+            @if (compact()) {
+              <span class="xnk-branch__code" aria-hidden="true">{{ codeOf(current) }}</span>
+            } @else {
+              <span class="xnk-branch__chip" aria-hidden="true">{{ codeOf(current) }}</span>
               <span class="xnk-branch__name">{{ current.name }}</span>
               <xnk-icon class="xnk-branch__chevron" name="chevron-down" />
             }
@@ -133,7 +137,7 @@ export interface BranchOption {
 
       &:hover {
         background: var(--xnk-hover);
-        border-color: #d1d5db;
+        border-color: var(--xnk-rule);
       }
 
       &:focus-visible {
@@ -249,16 +253,35 @@ export interface BranchOption {
     }
 
     /* Thu gọn: chỉ còn chip; menu mở sang bên phải thanh bên */
+    /* Thu gọn: ẩn hẳn; mở rộng menu để đổi chi nhánh */
+    :host(.is-compact) {
+      display: none;
+    }
+
     .xnk-branch.is-compact .xnk-branch__wrap {
       align-items: center;
     }
 
     .xnk-branch.is-compact .xnk-branch__card {
       justify-content: center;
-      width: 44px;
-      height: 36px;
+      width: 32px;
+      height: 32px;
       padding: 0;
+      border: 1px solid var(--xnk-rule);
       border-radius: 8px;
+      background: transparent;
+      color: var(--xnk-text-muted);
+    }
+
+    .xnk-branch.is-compact .xnk-branch__card:hover {
+      background: var(--xnk-hover);
+      color: var(--xnk-text);
+    }
+
+    .xnk-branch__code {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
     }
 
     .xnk-branch.is-compact .xnk-branch__chip {

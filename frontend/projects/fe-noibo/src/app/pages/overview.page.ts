@@ -8,8 +8,7 @@ import { RoleDashboardComponent } from '../dashboard/role-dashboard.component';
  * Tổng quan: số liệu thật theo vai trò (thẻ số và biểu đồ ở RoleDashboardComponent, tải lười), hàng chờ duyệt,
  * và cột phải (hồ sơ + thống kê đơn hàng). Mọi con số đến từ backend và đã thu hẹp theo phạm vi của người dùng.
  *
- * Bảng màu tối của vùng này nằm ở đây dưới dạng biến --dash-*; các thành phần con chỉ dùng biến, không tự đặt màu.
- * Chế độ sáng (prefers-color-scheme: light) dùng bảng sáng cùng biến.
+ * Màu lấy từ token chung --xnk-* (có bản tối và sáng ở _theme.scss); vùng này chỉ ánh xạ sang biến --dash-*.
  */
 @Component({
   selector: 'xnk-overview-page',
@@ -19,20 +18,20 @@ import { RoleDashboardComponent } from '../dashboard/role-dashboard.component';
       display: block;
     }
     .dash {
-      --dash-bg: #0d0d14;
-      --dash-card: #15151f;
-      --dash-card-hi: #1b1a2b;
-      --dash-rule: #26263a;
-      --dash-text: #f4f4f8;
-      --dash-muted: #8b8ca3;
-      --dash-accent: #8b5cf6;
-      --dash-accent-glow: rgba(139, 92, 246, 0.45);
-      --dash-green: #4ade80;
-      --dash-amber: #f59e0b;
-      --dash-red: #f87171;
-      --dash-gray: #6b7280;
-      --dash-track: #22223a;
-      --dash-hover: #1f1e33;
+      --dash-bg: var(--xnk-mist);
+      --dash-card: var(--xnk-paper);
+      --dash-card-hi: var(--xnk-hover);
+      --dash-rule: var(--xnk-rule);
+      --dash-text: var(--xnk-text);
+      --dash-muted: var(--xnk-text-muted);
+      --dash-accent: var(--xnk-focus);
+      --dash-accent-glow: color-mix(in srgb, var(--xnk-focus) 45%, transparent);
+      --dash-green: var(--xnk-status-approved-fg);
+      --dash-amber: var(--xnk-status-pending-fg);
+      --dash-red: var(--xnk-status-rejected-fg);
+      --dash-gray: var(--xnk-status-cancelled-fg);
+      --dash-track: var(--xnk-selected);
+      --dash-hover: var(--xnk-hover);
 
       display: grid;
       grid-template-columns: minmax(0, 1fr) 320px;
@@ -41,24 +40,6 @@ import { RoleDashboardComponent } from '../dashboard/role-dashboard.component';
       border-radius: 14px;
       background: var(--dash-bg);
       color: var(--dash-text);
-    }
-    @media (prefers-color-scheme: light) {
-      .dash {
-        --dash-bg: #f5f6f8;
-        --dash-card: #ffffff;
-        --dash-card-hi: #f3f0ff;
-        --dash-rule: #e5e7eb;
-        --dash-text: #1d2329;
-        --dash-muted: #6b7280;
-        --dash-accent: #6d4aff;
-        --dash-accent-glow: rgba(109, 74, 255, 0.25);
-        --dash-green: #15803d;
-        --dash-amber: #b45309;
-        --dash-red: #b42318;
-        --dash-gray: #6b7280;
-        --dash-track: #eceef1;
-        --dash-hover: #f3f4f6;
-      }
     }
     .greeting {
       margin: 0 0 var(--xnk-space-1);
@@ -80,7 +61,7 @@ import { RoleDashboardComponent } from '../dashboard/role-dashboard.component';
     }
   `,
   template: `
-    <xnk-topbar [breadcrumb]="[i18n.t('Tổng quan')]" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Tổng quan')]" />
 
     <div class="dash">
       <div class="main">

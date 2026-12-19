@@ -27,7 +27,7 @@ const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
   imports: [NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, PartnerDocumentDownloadComponent],
   styles: [PARTNER_LIST_STYLES, `.files { display: grid; gap: 4px; }`],
   template: `
-    <xnk-topbar [breadcrumb]="[i18n.t('Chứng từ')]" />
+    <xnk-topbar [breadcrumb]="[i18n.t('Tài khoản của tôi'), i18n.t('Chứng từ')]" />
 
     <h1 class="page-title">{{ i18n.t('Chứng từ') }}</h1>
     <p class="sub">{{ i18n.t('Chứng từ lập cho các đơn hàng của bạn. Tệp được tải xuống sau khi hệ thống kiểm tra an toàn xong.') }}</p>

@@ -16,7 +16,7 @@ export interface TopbarTab {
 
 /**
  * Thanh tiêu đề trang: đường dẫn, nhãn trạng thái, tab (tùy chọn) và vùng hành động bên phải.
- * Dính trên cùng, nền trắng, có vạch dưới. Tab dùng role="tab"; tab đang chọn có vạch mực 2px.
+ * Dính trên cùng, cùng nền với vùng nội dung, có vạch kẻ mảnh phía dưới. Tab dùng role="tab"; tab đang chọn có vạch mực 2px.
  * Hành động đặt trong phần tử có thuộc tính xnkActions.
  */
 @Component({
@@ -31,7 +31,7 @@ export interface TopbarTab {
               <li [class.is-last]="last" [attr.aria-current]="last ? 'page' : null">
                 <span>{{ i18n.t(crumb) }}</span>
                 @if (!last) {
-                  <span class="xnk-topbar__sep" aria-hidden="true">/</span>
+                  <svg class="xnk-topbar__sep" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m9 6 6 6-6 6" /></svg>
                 }
               </li>
             }
@@ -79,9 +79,10 @@ export interface TopbarTab {
       align-items: stretch;
       column-gap: 16px;
       row-gap: 8px;
-      min-height: 56px;
-      padding: 0 24px;
-      background: var(--xnk-paper);
+      min-height: 48px;
+      padding: 6px 0;
+      /* Cùng nền với vùng nội dung (không còn thẻ trắng riêng), chỉ có vạch kẻ mảnh phía dưới */
+      background: var(--xnk-mist);
       border-bottom: 1px solid var(--xnk-rule);
     }
 
@@ -94,29 +95,38 @@ export interface TopbarTab {
         display: flex;
         align-items: center;
         flex-wrap: wrap;
-        gap: 8px;
+        gap: 4px;
         margin: 0;
         padding: 0;
         list-style: none;
-        font-size: var(--xnk-text-base);
+        font-size: var(--xnk-text-sm, 0.8125rem);
         color: var(--xnk-text-muted);
       }
 
       li {
         display: inline-flex;
         align-items: center;
-        gap: 8px;
+        gap: 4px;
         white-space: nowrap;
       }
 
-      .is-last {
+      li > span:first-child {
+        padding: 4px 10px;
+        border-radius: 999px;
+      }
+
+      /* Mục hiện tại: viên thuốc cùng màu với mục đang chọn ở thanh bên */
+      .is-last > span:first-child {
+        background: var(--xnk-selected);
         color: var(--xnk-text);
         font-weight: 600;
       }
     }
 
     .xnk-topbar__sep {
+      flex: none;
       color: var(--xnk-text-muted);
+      opacity: 0.7;
     }
 
     .xnk-topbar__status {
@@ -183,12 +193,6 @@ export interface TopbarTab {
       gap: 8px;
       margin-left: auto;
       padding: 10px 0;
-    }
-
-    @media (max-width: 900px) {
-      .xnk-topbar {
-        padding: 0 16px;
-      }
     }
 
     @media (prefers-reduced-motion: reduce) {

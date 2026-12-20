@@ -1,3 +1,4 @@
+import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { DatePipe, NgClass } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -129,6 +130,7 @@ const STYLES = `
   selector: 'xnk-ai-approval-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgbTooltip,
     DatePipe,
     NgClass,
     FormsModule,
@@ -223,7 +225,7 @@ const STYLES = `
             <div class="card-head">
               <span class="card-title">
                 {{ t('Chi nhánh') }}
-                <span class="mono" [title]="b.branchId">{{ shortId(b.branchId) }}</span>
+                <span class="mono" [ngbTooltip]="b.branchId">{{ shortId(b.branchId) }}</span>
               </span>
               <nz-switch
                 [ngModel]="draftOf(b).enabled"
@@ -367,7 +369,7 @@ const STYLES = `
             </span>
             <span class="cell-order" role="cell">
               <span class="mono">{{ d.orderNo }}</span>
-              <span class="muted mono" [title]="d.branchId">{{ shortId(d.branchId) }}</span>
+              <span class="muted mono" [ngbTooltip]="d.branchId">{{ shortId(d.branchId) }}</span>
             </span>
             <span class="cell-outcome" role="cell">
               <span class="xnk-status" [ngClass]="'xnk-status--' + outcomeTone(d.outcome)">{{
@@ -380,7 +382,7 @@ const STYLES = `
                   <span
                     class="chip"
                     [class.chip--bad]="!c.ok"
-                    [title]="t(checkLabel(c.code)) + (c.detail ? ': ' + c.detail : '')"
+                    [ngbTooltip]="t(checkLabel(c.code)) + (c.detail ? ': ' + c.detail : '')"
                     >{{ c.ok ? '✓' : '✗' }} {{ t(checkLabel(c.code)) }}</span
                   >
                 }
@@ -437,7 +439,7 @@ const STYLES = `
         @for (b of bands(); track b.productId + b.currency) {
           <article class="card">
             <div class="card-head">
-              <span class="card-title" [title]="b.productId">{{ productLabel(b.productId) }}</span>
+              <span class="card-title" [ngbTooltip]="b.productId">{{ productLabel(b.productId) }}</span>
               <span class="xnk-status xnk-status--approved">{{ b.currency }}</span>
             </div>
             <div class="fields">

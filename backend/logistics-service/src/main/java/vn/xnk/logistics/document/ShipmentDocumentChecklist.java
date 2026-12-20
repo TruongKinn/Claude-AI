@@ -43,9 +43,15 @@ public final class ShipmentDocumentChecklist {
 
     public static Result evaluate(ShipmentMode mode, ShipmentStatus status,
             List<DocInput> docs) {
+        return evaluate(mode, status, docs, false);
+    }
+
+    /** {@code customsRequiredOverride}: tờ khai bắt buộc bất kể trạng thái (dùng cho nhắc trước thông quan). */
+    public static Result evaluate(ShipmentMode mode, ShipmentStatus status,
+            List<DocInput> docs, boolean customsRequiredOverride) {
         List<DocumentType> required = new ArrayList<>(List.of(DocumentType.COMMERCIAL_INVOICE, DocumentType.PACKING_LIST,
                 mode == ShipmentMode.AIR ? DocumentType.AIR_WAYBILL : DocumentType.BILL_OF_LADING));
-        if (CUSTOMS_REQUIRED.contains(status)) {
+        if (customsRequiredOverride || CUSTOMS_REQUIRED.contains(status)) {
             required.add(DocumentType.CUSTOMS_DECLARATION);
         }
         List<DocumentType> all = new ArrayList<>(required);

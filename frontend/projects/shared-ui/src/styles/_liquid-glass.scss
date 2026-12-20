@@ -1,0 +1,110 @@
+// Liquid Glass: bật khi <html data-liquid-glass="on"> (LiquidGlassService).
+//
+// Theo hướng dẫn của Apple, kính chỉ dùng cho lớp điều khiển/điều hướng NỔI trên nội dung: thanh bên,
+// thanh tiêu đề, menu, dropdown, hộp thoại. Thẻ, bảng, ô nhập giữ nền đặc để dễ đọc.
+// Khúc xạ của thanh tiêu đề do liquid-gl vẽ (XnkLensDirective); các bề mặt còn lại dùng kính CSS.
+
+$on: "html:root[data-liquid-glass='on']"; // html:root để thắng :root[data-theme='dark']
+
+#{$on} {
+  --xnk-glass-bg: rgba(255, 255, 255, 0.72);
+  --xnk-glass-edge: rgba(255, 255, 255, 0.9);
+  --xnk-glass-line: rgba(20, 28, 48, 0.08);
+  --xnk-glass-shadow: 0 10px 30px -8px rgba(20, 28, 48, 0.18), 0 1px 3px rgba(20, 28, 48, 0.06);
+  --xnk-mist: #eef0f4;
+  --xnk-radius: 14px;
+  --xnk-radius-sm: 9px;
+}
+
+#{$on}[data-theme='dark'] {
+  --xnk-glass-bg: rgba(30, 30, 44, 0.72);
+  --xnk-glass-edge: rgba(255, 255, 255, 0.16);
+  --xnk-glass-line: rgba(255, 255, 255, 0.1);
+  --xnk-glass-shadow: 0 14px 36px -8px rgba(0, 0, 0, 0.6), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --xnk-mist: #0d0d14;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  #{$on},
+  #{$on}[data-theme='dark'] {
+    --xnk-glass-bg: var(--xnk-paper);
+  }
+}
+
+@mixin glass {
+  background: var(--xnk-glass-bg);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 var(--xnk-glass-edge),
+    0 0 0 0.5px var(--xnk-glass-line),
+    var(--xnk-glass-shadow);
+}
+
+// Lớp nền kính, nằm sau nội dung của thanh tiêu đề.
+.xnk-lens {
+  display: none;
+}
+
+#{$on} {
+  .xnk-shell__flyout,
+  .xnk-branch__menu,
+  .ant-dropdown-menu,
+  .ant-select-dropdown,
+  .ant-picker-dropdown .ant-picker-panel-container,
+  .ant-popover-inner,
+  .ant-modal-content,
+  .ant-message-notice-content,
+  .ant-notification-notice,
+  .xnk-glass {
+    @include glass;
+    border-radius: var(--xnk-radius);
+  }
+  .ant-modal-content {
+    border-radius: 22px;
+  }
+  .ant-modal-header,
+  .ant-modal-footer,
+  .ant-drawer-header {
+    background: transparent;
+  }
+
+  // Thanh bên tách khỏi mép, chỉ khi đủ rộng (dưới 900px nó là thanh trên cùng, giữ nguyên).
+  @media (min-width: 901px) {
+    .xnk-shell__rail {
+      @include glass;
+      top: 12px;
+      height: calc(100vh - 24px);
+      margin: 12px 0 12px 12px;
+      border: 0;
+      border-radius: 22px;
+    }
+    .xnk-shell__content {
+      padding-top: 12px;
+    }
+  }
+
+  // Thanh tiêu đề dạng viên nổi; nội dung cuộn phía dưới. Trong modal thì giữ thiết kế cũ.
+  .xnk-shell__content .xnk-topbar {
+    @include glass;
+    top: 12px;
+    margin-bottom: 16px;
+    padding: 6px 18px;
+    border: 0;
+    border-radius: 24px;
+
+    // liquid-gl đã vẽ xong nền: bỏ nền CSS để không che khúc xạ.
+    &:has(> .xnk-lens--on) {
+      background: transparent;
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+  .xnk-shell__content .xnk-topbar > .xnk-lens {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+  }
+}

@@ -1,3 +1,4 @@
+import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -78,6 +79,7 @@ interface TableGroup {
 @Component({
   selector: 'xnk-crypto-admin-page',
   imports: [
+    NgbTooltip,
     FormsModule,
     TopbarComponent,
     NzAlertModule,
@@ -160,7 +162,7 @@ interface TableGroup {
                       <div class="table-name mono">{{ g.table }}</div>
                       @for (f of g.fields; track f.column) {
                         <div class="field-row">
-                          <span class="mono" [title]="f.table + '.' + f.column">{{ f.column }}</span>
+                          <span class="mono" [ngbTooltip]="f.table + '.' + f.column">{{ f.column }}</span>
                           @if (f.withValue === 0) {
                             <span class="muted">{{ i18n.t('trống') }}</span>
                           } @else {

@@ -1,3 +1,4 @@
+import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -10,7 +11,6 @@ import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
 import { XnkIconComponent, XnkI18n } from 'shared-ui';
 import { COMMON_API_ADMIN_API } from './common-api.api';
 import type {
@@ -115,6 +115,7 @@ const STYLES = `
 @Component({
   selector: 'xnk-api-builder',
   imports: [
+    NgbTooltip,
     FormsModule,
     NzSelectModule,
     NzButtonModule,
@@ -124,7 +125,6 @@ const STYLES = `
     NzTableModule,
     NzTabsModule,
     NzTagModule,
-    NzTooltipDirective,
     XnkIconComponent,
   ],
   styles: [STYLES],
@@ -166,8 +166,7 @@ const STYLES = `
                     nzType="text"
                     nzSize="small"
                     class="icon-btn"
-                    nz-tooltip
-                    [nzTooltipTitle]="i18n.t('Sao chép UUID')"
+                    [ngbTooltip]="i18n.t('Sao chép UUID')"
                     [attr.aria-label]="i18n.t('Sao chép UUID')"
                     (click)="copy(e.id)"
                   >
@@ -188,8 +187,7 @@ const STYLES = `
                     nzType="text"
                     nzSize="small"
                     class="icon-btn"
-                    nz-tooltip
-                    [nzTooltipTitle]="i18n.t('Sửa')"
+                    [ngbTooltip]="i18n.t('Sửa')"
                     [attr.aria-label]="i18n.t('Sửa')"
                     (click)="edit(e)"
                   >
@@ -200,8 +198,7 @@ const STYLES = `
                     nzType="text"
                     nzSize="small"
                     class="icon-btn danger"
-                    nz-tooltip
-                    [nzTooltipTitle]="i18n.t('Xóa')"
+                    [ngbTooltip]="i18n.t('Xóa')"
                     [attr.aria-label]="i18n.t('Xóa')"
                     [disabled]="busy()"
                     (click)="remove(e)"
@@ -363,7 +360,7 @@ const STYLES = `
                       {{ i18n.t('Chèn SELECT mẫu') }}
                     </button>
                     @for (c of t.columns; track c.name) {
-                      <span class="chip mono" [title]="c.type" (click)="insertText(c.name)"
+                      <span class="chip mono" [ngbTooltip]="c.type" (click)="insertText(c.name)"
                         >{{ c.name }}<small>{{ c.type }}</small></span
                       >
                     }

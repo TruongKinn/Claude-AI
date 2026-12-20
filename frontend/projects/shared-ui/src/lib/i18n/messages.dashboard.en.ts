@@ -15,6 +15,7 @@ export const EN_DASHBOARD_MESSAGES: Readonly<Record<string, string>> = {
   'Thử lại': 'Retry',
   'Hồ sơ người dùng': 'User profile',
   'Đổi giao diện sáng/tối': 'Switch light/dark theme',
+  'Hiệu ứng kính lỏng': 'Liquid glass effect',
   'Chưa có dữ liệu trong phạm vi của bạn.': 'No data in your scope yet.',
   'Loại công nợ': 'Balance type',
   'Không có công nợ còn số dư trong phạm vi của bạn.': 'No open balances in your scope.',

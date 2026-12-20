@@ -1,3 +1,4 @@
+import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { DatePipe, NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, TemplateRef, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -10,7 +11,6 @@ import { NzPaginationModule } from 'ng-zorro-antd/pagination';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
 import {
   HasPermissionDirective,
   TopbarComponent,
@@ -88,6 +88,7 @@ const JOB_STYLES = `
 @Component({
   selector: 'xnk-job-list-page',
   imports: [
+    NgbTooltip,
     DatePipe,
     NgClass,
     FormsModule,
@@ -95,7 +96,6 @@ const JOB_STYLES = `
     HasPermissionDirective,
     XnkIconComponent,
     XnkDatePickerComponent,
-    NzTooltipDirective,
     NzButtonModule,
     NzCheckboxModule,
     NzInputModule,
@@ -197,15 +197,15 @@ const JOB_STYLES = `
                 }
               </td>
               <td class="actions">
-                <button nz-button nzType="default" type="button" class="icon-only" nz-tooltip [nzTooltipTitle]="t('Lịch sử')"
+                <button nz-button nzType="default" type="button" class="icon-only" [ngbTooltip]="t('Lịch sử')"
                   [attr.aria-label]="t('Lịch sử')" [attr.aria-pressed]="selected()?.name === job.name"
                   (click)="showHistory(job)"><xnk-icon class="btn-icon" name="clock" /></button>
-                <button nz-button nzType="default" *xnkHasPermission="'user:manage'" type="button" class="icon-only" nz-tooltip
-                  [nzTooltipTitle]="t('Sửa lịch')" [attr.aria-label]="t('Sửa lịch')"
+                <button nz-button nzType="default" *xnkHasPermission="'user:manage'" type="button" class="icon-only"
+                  [ngbTooltip]="t('Sửa lịch')" [attr.aria-label]="t('Sửa lịch')"
                   [attr.aria-pressed]="editing()?.name === job.name" (click)="openEditor(job)"><xnk-icon class="btn-icon" name="edit" /></button>
                 @if (job.manualRunnable) {
-                  <button nz-button nzType="primary" *xnkHasPermission="'user:manage'" type="button" class="icon-only" nz-tooltip
-                    [nzTooltipTitle]="busyJob() === job.name ? t('Đang chạy…') : t('Chạy ngay')"
+                  <button nz-button nzType="primary" *xnkHasPermission="'user:manage'" type="button" class="icon-only"
+                    [ngbTooltip]="busyJob() === job.name ? t('Đang chạy…') : t('Chạy ngay')"
                     [attr.aria-label]="busyJob() === job.name ? t('Đang chạy…') : t('Chạy ngay')"
                     [disabled]="!canRunNow(job, true) || busyJob() === job.name"
                     (click)="confirmRun(job)">
@@ -237,7 +237,7 @@ const JOB_STYLES = `
             }
             <div class="chips" role="group" [attr.aria-label]="t('Mẫu cron')">
               @for (ex of cronExamples; track ex.expression) {
-                <nz-tag nzColor="default" [title]="ex.expression" (click)="draftCron.set(ex.expression)">{{ t(ex.label) }}</nz-tag>
+                <nz-tag nzColor="default" [ngbTooltip]="ex.expression" (click)="draftCron.set(ex.expression)">{{ t(ex.label) }}</nz-tag>
               }
             </div>
           </div>
@@ -340,7 +340,7 @@ const JOB_STYLES = `
               </td>
               <td class="num">{{ formatCount(r.processed) }}</td>
               <td class="num">{{ formatCount(r.failed) }}</td>
-              <td><span [title]="r.errorMessage ?? ''">{{ shortError(r.errorMessage) }}</span></td>
+              <td><span [ngbTooltip]="r.errorMessage ?? ''">{{ shortError(r.errorMessage) }}</span></td>
               <td>{{ r.triggeredBy ? r.triggeredBy.slice(0, 8) : '—' }}</td>
             </tr>
           }

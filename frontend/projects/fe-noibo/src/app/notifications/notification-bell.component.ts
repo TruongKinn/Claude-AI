@@ -1,3 +1,4 @@
+import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { Component, ElementRef, HostListener, ViewChild, computed, inject, signal } from '@angular/core';
 import { OverlayModule, type ConnectedPosition } from '@angular/cdk/overlay';
 import { Router } from '@angular/router';
@@ -12,7 +13,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
  */
 @Component({
   selector: 'xnk-notification-bell',
-  imports: [NzButtonModule, XnkIconComponent, OverlayModule],
+  imports: [NgbTooltip, NzButtonModule, XnkIconComponent, OverlayModule],
   styles: `
     :host {
       position: relative;
@@ -168,7 +169,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
       aria-haspopup="dialog"
       [attr.aria-expanded]="open()"
       [attr.aria-label]="label()"
-      [title]="i18n.t('Thông báo')"
+      [ngbTooltip]="i18n.t('Thông báo')"
      i18n-title
       (click)="toggle($event)"
     >

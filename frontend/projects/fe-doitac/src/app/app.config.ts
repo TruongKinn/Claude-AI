@@ -1,4 +1,11 @@
-import { ApplicationConfig, LOCALE_ID, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  LOCALE_ID,
+  inject,
+  provideAppInitializer,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
+import { NgbTooltipConfig } from '@ng-bootstrap/ng-bootstrap';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { provideNzNativeDateAdapter } from 'ng-zorro-antd/core/time';
@@ -17,6 +24,10 @@ import { routes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Tooltip gắn vào <body> để không bị cắt bởi vùng overflow.
+    provideAppInitializer(() => {
+      inject(NgbTooltipConfig).container = 'body';
+    }),
     provideNzNativeDateAdapter(),
     provideNzI18n(() => (inject(LOCALE_ID).startsWith('vi') ? vi_VN : en_US)),
     provideRouter(routes),
@@ -30,7 +41,10 @@ export const appConfig: ApplicationConfig = {
       ]),
     ),
     // OIDC Authorization Code + PKCE, realm xnk-partner, client fe-doitac.
-    { provide: AUTH_CONFIG, useFactory: () => buildPartnerAuthConfig(document, window.location.origin) },
+    {
+      provide: AUTH_CONFIG,
+      useFactory: () => buildPartnerAuthConfig(document, window.location.origin),
+    },
     providePartnerApi(resolvePartnerDataSource(document)),
   ],
 };

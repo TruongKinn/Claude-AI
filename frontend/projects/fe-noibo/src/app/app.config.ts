@@ -2,8 +2,10 @@ import {
   ApplicationConfig,
   LOCALE_ID,
   inject,
+  provideAppInitializer,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
+import { NgbTooltipConfig } from '@ng-bootstrap/ng-bootstrap';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideNzNativeDateAdapter } from 'ng-zorro-antd/core/time';
@@ -28,6 +30,10 @@ import { routes } from './app.routes';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // Tooltip gắn vào <body> để không bị cắt bởi vùng overflow (thanh bên, bảng).
+    provideAppInitializer(() => {
+      inject(NgbTooltipConfig).container = 'body';
+    }),
     provideNzNativeDateAdapter(),
     // NzModalService không providedIn root; các trang chi tiết (hợp đồng, đơn hàng, lô hàng, chứng từ) inject trực tiếp.
     NzModalService,

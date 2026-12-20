@@ -1,6 +1,7 @@
 import { NgClass } from '@angular/common';
 import { Component, inject, input, output } from '@angular/core';
 import { XnkI18n } from '../i18n/xnk-i18n';
+import { XnkLensDirective } from '../liquid/xnk-lens.directive';
 
 export type TopbarStatusTone = 'pending' | 'approved' | 'rejected' | 'cancelled';
 
@@ -21,9 +22,10 @@ export interface TopbarTab {
  */
 @Component({
   selector: 'xnk-topbar',
-  imports: [NgClass],
+  imports: [NgClass, XnkLensDirective],
   template: `
-    <header class="xnk-topbar">
+    <header class="xnk-topbar" data-liquid-ignore>
+      <div class="xnk-lens" xnkLens aria-hidden="true"></div>
       @if (breadcrumb().length) {
         <nav class="xnk-topbar__crumbs" [attr.aria-label]="i18n.t('Đường dẫn')">
           <ol>

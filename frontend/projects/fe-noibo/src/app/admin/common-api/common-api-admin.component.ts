@@ -1,3 +1,4 @@
+import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -13,7 +14,6 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
-import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
 import { TopbarComponent, XnkIconComponent, XnkI18n } from 'shared-ui';
 import { ApiBuilderComponent } from './api-builder.component';
 import { showSecret } from './secret-dialog';
@@ -110,6 +110,7 @@ const COMMON_API_STYLES = `
 @Component({
   selector: 'xnk-common-api-admin-page',
   imports: [
+    NgbTooltip,
     DatePipe,
     FormsModule,
     TopbarComponent,
@@ -122,7 +123,6 @@ const COMMON_API_STYLES = `
     NzSwitchModule,
     NzTableModule,
     NzTabsModule,
-    NzTooltipDirective,
     XnkIconComponent,
   ],
   providers: [{ provide: COMMON_API_ADMIN_API, useClass: HttpCommonApiAdminApi }],
@@ -234,8 +234,7 @@ const COMMON_API_STYLES = `
                         nzType="text"
                         nzSize="small"
                         class="icon-btn"
-                        nz-tooltip
-                        [nzTooltipTitle]="i18n.t('Xem khóa')"
+                        [ngbTooltip]="i18n.t('Xem khóa')"
                         [attr.aria-label]="i18n.t('Xem khóa')"
                         [disabled]="busy()"
                         (click)="viewClientKey(c)"
@@ -247,8 +246,7 @@ const COMMON_API_STYLES = `
                         nzType="text"
                         nzSize="small"
                         class="icon-btn"
-                        nz-tooltip
-                        [nzTooltipTitle]="c.hasKey ? 'Xoay khóa' : 'Tạo khóa'"
+                        [ngbTooltip]="c.hasKey ? 'Xoay khóa' : 'Tạo khóa'"
                         [attr.aria-label]="c.hasKey ? 'Xoay khóa' : 'Tạo khóa'"
                         [disabled]="busy()"
                         (click)="requestRotate(c)"
@@ -318,14 +316,13 @@ const COMMON_API_STYLES = `
                   <td>
                     <span class="path">
                       <span class="method" [class.post]="e.method === 'POST'">{{ e.method }}</span>
-                      <code class="mono path-code" [title]="e.path">{{ e.path }}</code>
+                      <code class="mono path-code" [ngbTooltip]="e.path">{{ e.path }}</code>
                       <button
                         nz-button
                         nzType="text"
                         nzSize="small"
                         class="icon-btn"
-                        nz-tooltip
-                        [nzTooltipTitle]="i18n.t('Sao chép đường dẫn')"
+                        [ngbTooltip]="i18n.t('Sao chép đường dẫn')"
                         [attr.aria-label]="i18n.t('Sao chép đường dẫn')"
                         (click)="copy(e.path)"
                       >
@@ -351,8 +348,7 @@ const COMMON_API_STYLES = `
                         nzType="text"
                         nzSize="small"
                         class="icon-btn"
-                        nz-tooltip
-                        [nzTooltipTitle]="i18n.t('Xem khóa')"
+                        [ngbTooltip]="i18n.t('Xem khóa')"
                         [attr.aria-label]="i18n.t('Xem khóa')"
                         [disabled]="busy() || !e.hasAccessKey"
                         (click)="viewAccessKey(e)"
@@ -364,8 +360,7 @@ const COMMON_API_STYLES = `
                         nzType="text"
                         nzSize="small"
                         class="icon-btn"
-                        nz-tooltip
-                        [nzTooltipTitle]="e.hasAccessKey ? 'Tạo lại khóa' : 'Cấp khóa'"
+                        [ngbTooltip]="e.hasAccessKey ? 'Tạo lại khóa' : 'Cấp khóa'"
                         [attr.aria-label]="e.hasAccessKey ? 'Tạo lại khóa' : 'Cấp khóa'"
                         [disabled]="busy()"
                         (click)="requestRotateAccessKey(e)"
@@ -391,8 +386,7 @@ const COMMON_API_STYLES = `
                         nzType="text"
                         nzSize="small"
                         class="icon-btn"
-                        nz-tooltip
-                        [nzTooltipTitle]="i18n.t('Lưu giới hạn')"
+                        [ngbTooltip]="i18n.t('Lưu giới hạn')"
                         [attr.aria-label]="i18n.t('Lưu giới hạn')"
                         [disabled]="busy() || !rateChanged(e)"
                         (click)="saveRate(e)"
@@ -462,8 +456,7 @@ const COMMON_API_STYLES = `
                         nzType="text"
                         nzSize="small"
                         class="icon-btn"
-                        nz-tooltip
-                        [nzTooltipTitle]="i18n.t('Xem nhật ký của API')"
+                        [ngbTooltip]="i18n.t('Xem nhật ký của API')"
                         [attr.aria-label]="i18n.t('Xem nhật ký của API')"
                         (click)="filterApi(s.apiCode)"
                       >
@@ -474,8 +467,7 @@ const COMMON_API_STYLES = `
                         nzType="text"
                         nzSize="small"
                         class="icon-btn danger"
-                        nz-tooltip
-                        [nzTooltipTitle]="i18n.t('Xóa nhật ký')"
+                        [ngbTooltip]="i18n.t('Xóa nhật ký')"
                         [attr.aria-label]="i18n.t('Xóa nhật ký')"
                         [disabled]="busy()"
                         (click)="requestPurge(s)"
@@ -562,7 +554,7 @@ const COMMON_API_STYLES = `
                   <td>
                     <span class="path">
                       <span class="method" [class.post]="l.method === 'POST'">{{ l.method }}</span>
-                      <code class="mono" [title]="callLabel(l)">{{ l.path }}</code>
+                      <code class="mono" [ngbTooltip]="callLabel(l)">{{ l.path }}</code>
                     </span>
                   </td>
                   <td>

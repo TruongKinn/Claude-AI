@@ -3,6 +3,7 @@ package vn.xnk.logistics.shipment;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -37,14 +38,17 @@ public class ShipmentService {
     static final String EVENT_STATUS_CHANGED = "shipment.status_changed";
 
     private final ShipmentRepository shipments;
+    private final ShipmentEtaHistoryRepository etaHistory;
     private final ContainerRepository containers;
     private final ShipmentStatusHistoryRepository history;
     private final RefOrderRepository orders;
     private final LogisticsEventPublisher events;
 
     public ShipmentService(ShipmentRepository shipments, ContainerRepository containers,
-            ShipmentStatusHistoryRepository history, RefOrderRepository orders, LogisticsEventPublisher events) {
+            ShipmentStatusHistoryRepository history, ShipmentEtaHistoryRepository etaHistory,
+            RefOrderRepository orders, LogisticsEventPublisher events) {
         this.shipments = shipments;
+        this.etaHistory = etaHistory;
         this.containers = containers;
         this.history = history;
         this.orders = orders;
@@ -97,13 +101,22 @@ public class ShipmentService {
     public View update(AccessContext ctx, UUID id, long expectedVersion, Write cmd) {
         Shipment shipment = findScoped(ctx, id);
         checkVersion(shipment, expectedVersion);
-        if (!ShipmentStateMachine.isDetailsEditable(shipment.getStatus())) {
+        if (!ShipmentStateMachine.isEtaEditable(shipment.getStatus())) {
             throw new ApiException(ErrorCode.INVALID_STATE_TRANSITION,
-                    "Chỉ sửa lô hàng khi còn PLANNED hoặc BOOKED, hiện tại: " + shipment.getStatus());
+                    "Không sửa lô hàng khi đã " + shipment.getStatus());
         }
         if (!shipment.getOrderId().equals(cmd.orderId())) {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Dữ liệu không hợp lệ")
                     .withFieldError("orderId", "Không được đổi đơn hàng của lô hàng");
+        }
+        boolean departed = !ShipmentStateMachine.isDetailsEditable(shipment.getStatus());
+        if (departed && !onlyEtaChanges(shipment, cmd)) {
+            throw new ApiException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Sau khi lô hàng đã đi chỉ được sửa ETA, hiện tại: " + shipment.getStatus());
+        }
+        if (!Objects.equals(shipment.getEta(), cmd.eta())) {
+            etaHistory.save(new ShipmentEtaHistory(Ids.newUuidV7(), id, shipment.getEta(), cmd.eta(), ctx.userId(),
+                    Instant.now()));
         }
         shipment.updateDetails(cmd.mode(), trim(cmd.carrier()), trim(cmd.blNo()), trim(cmd.awbNo()), cmd.etd(),
                 cmd.eta());
@@ -182,6 +195,15 @@ public class ShipmentService {
                     .withFieldError("orderId", "Chỉ tạo lô hàng từ đơn đã duyệt");
         }
         return order;
+    }
+
+    /** Sau khi đi, mọi trường ngoài ETA phải giữ nguyên. */
+    private static boolean onlyEtaChanges(Shipment shipment, Write cmd) {
+        return shipment.getMode() == cmd.mode()
+                && Objects.equals(shipment.getCarrier(), trim(cmd.carrier()))
+                && Objects.equals(shipment.getBlNo(), trim(cmd.blNo()))
+                && Objects.equals(shipment.getAwbNo(), trim(cmd.awbNo()))
+                && Objects.equals(shipment.getEtd(), cmd.etd());
     }
 
     private static void checkVersion(Shipment shipment, long expectedVersion) {

@@ -48,6 +48,12 @@ public final class ShipmentStateMachine {
     }
 
     /** Sửa thông tin vận chuyển chỉ khi lô hàng còn PLANNED hoặc BOOKED. */
+    /** ETA sửa được từ PLANNED đến ARRIVED; sau khi đi chỉ ETA được đổi (xem ShipmentService.update). */
+    public static boolean isEtaEditable(ShipmentStatus status) {
+        return status == ShipmentStatus.PLANNED || status == ShipmentStatus.BOOKED
+                || status == ShipmentStatus.IN_TRANSIT || status == ShipmentStatus.ARRIVED;
+    }
+
     public static boolean isDetailsEditable(ShipmentStatus status) {
         return status == ShipmentStatus.PLANNED || status == ShipmentStatus.BOOKED;
     }

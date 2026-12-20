@@ -246,6 +246,7 @@ function priceValidator(control: AbstractControl) {
                   nz-input
                   formControlName="unitPrice"
                   xnkMoney
+                  [xnkMoneyScale]="moneyScale()"
                   class="xnk-num"
                   [attr.aria-label]="i18n.t('Đơn giá dòng') + ' ' + (i + 1)"
                 />
@@ -294,7 +295,14 @@ function priceValidator(control: AbstractControl) {
       <div class="actions">
         <a nz-button nzType="default" [routerLink]="cancelLink()" i18n>{{ i18n.t('Hủy') }}</a>
         @if (!readOnly()) {
-          <button nz-button nzType="primary" type="button" [disabled]="saving()" (click)="save()" i18n>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [disabled]="saving()"
+            (click)="save()"
+            i18n
+          >
             {{ i18n.t('Lưu nháp') }}
           </button>
         }
@@ -368,6 +376,11 @@ export class OrderFormComponent implements OnInit {
     const info = id ? this.contracts().get(id) : undefined;
     return info ? info : null;
   });
+
+  /** Số lẻ của đồng tiền hợp đồng (VND = 0). Null khi chưa chọn hợp đồng: ô không giới hạn. */
+  readonly moneyScale = computed(() =>
+    this.contract() ? (this.currencyScales().get(this.contract()?.currency ?? '') ?? null) : null,
+  );
 
   private readonly scale = computed(
     () => this.currencyScales().get(this.contract()?.currency ?? '') ?? 2,

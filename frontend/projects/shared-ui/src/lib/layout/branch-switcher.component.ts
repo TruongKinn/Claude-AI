@@ -1,3 +1,4 @@
+import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { Component, ElementRef, computed, inject, input, output, signal } from '@angular/core';
 import { XnkI18n } from '../i18n/xnk-i18n';
 import { XnkIconComponent } from './xnk-icon.component';
@@ -19,7 +20,7 @@ export interface BranchOption {
  */
 @Component({
   selector: 'xnk-branch-switcher',
-  imports: [XnkIconComponent],
+  imports: [NgbTooltip, XnkIconComponent],
   host: {
     class: 'xnk-branch',
     '[class.is-static]': 'isStatic()',
@@ -35,7 +36,7 @@ export interface BranchOption {
         }
 
         @if (isStatic()) {
-          <div class="xnk-branch__card" [title]="current.name" [attr.aria-label]="i18n.t('Chi nhánh làm việc') + ': ' + current.name">
+          <div class="xnk-branch__card" [ngbTooltip]="current.name" [attr.aria-label]="i18n.t('Chi nhánh làm việc') + ': ' + current.name">
             @if (compact()) {
               <span class="xnk-branch__code" aria-hidden="true">{{ codeOf(current) }}</span>
             } @else {
@@ -50,7 +51,7 @@ export interface BranchOption {
             aria-haspopup="listbox"
             [attr.aria-expanded]="open()"
             [attr.aria-label]="i18n.t('Chi nhánh làm việc') + ': ' + current.name"
-            [title]="current.name"
+            [ngbTooltip]="current.name"
             (click)="toggle()"
           >
             @if (compact()) {
@@ -72,7 +73,7 @@ export interface BranchOption {
                     class="xnk-branch__option"
                     [class.is-selected]="option.value === current.id"
                     [attr.aria-selected]="option.value === current.id"
-                    [title]="option.label"
+                    [ngbTooltip]="option.label"
                     (click)="choose(option.value)"
                   >
                     <span class="xnk-branch__chip" aria-hidden="true">{{ option.code }}</span>

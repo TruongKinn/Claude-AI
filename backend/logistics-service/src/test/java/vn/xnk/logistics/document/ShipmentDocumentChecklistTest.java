@@ -66,4 +66,17 @@ class ShipmentDocumentChecklistTest {
         assertThat(r.ready()).isFalse();
         assertThat(codes(r)).contains("REQUIRED_MISSING:CUSTOMS_DECLARATION");
     }
+
+    @Test
+    void customsOverrideRequiresDeclarationBeforeClearance() {
+        List<DocInput> docs = List.of(
+                d(DocumentType.COMMERCIAL_INVOICE, DocumentStatus.APPROVED, "CI1"),
+                d(DocumentType.PACKING_LIST, DocumentStatus.APPROVED, "PL1"),
+                d(DocumentType.BILL_OF_LADING, DocumentStatus.APPROVED, "BL1"));
+        Result r = ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.PLANNED, docs, true);
+        assertThat(r.ready()).isFalse();
+        assertThat(codes(r)).contains("REQUIRED_MISSING:CUSTOMS_DECLARATION");
+        assertThat(ShipmentDocumentChecklist.evaluate(ShipmentMode.SEA, ShipmentStatus.PLANNED, docs, false).ready())
+                .isTrue();
+    }
 }

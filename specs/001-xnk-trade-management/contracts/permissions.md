@@ -19,6 +19,7 @@ Tệp này là **nguồn** của bộ test phân quyền: mỗi dòng của ma t
 | Tài chính | `finance:view`, `payment:record`, `rate:manage`, `finance:revalue` | |
 | Kiểm toán | `audit:view` | Xem nhật ký thay đổi và truy cập |
 | Báo cáo | `report:view`, `report:export` | |
+| AI tự duyệt | `ai_approval:read`, `ai_approval:manage` | Xem quyết định, cấu hình, khung giá của AI tự duyệt đơn; bật/tắt theo chi nhánh, nhập khung giá, hủy duyệt đơn do AI duyệt. AI không có role hay permission nào |
 | Thông báo | `notification:read` | Của chính mình; mặc định mọi người dùng đã đăng nhập |
 
 ## 2. Vai trò
@@ -79,6 +80,8 @@ Tệp này là **nguồn** của bộ test phân quyền: mỗi dòng của ma t
 | `audit:view` | ● | | | | | | | ● | |
 | `report:view` | ● | ● | ● | ● | ● | ● | | | |
 | `report:export` | ● | | | | | ● | | | |
+| `ai_approval:read` | ● | | | | | | | | |
+| `ai_approval:manage` | ● | | | | | | | | |
 
 Ghi chú:
 

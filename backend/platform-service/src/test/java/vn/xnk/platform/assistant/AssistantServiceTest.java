@@ -40,7 +40,7 @@ class AssistantServiceTest {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final AssistantProperties props = new AssistantProperties("k", "m", "http://c", 2, 100, 20, 4000,
-            "http://trade", "http://finance", "http://logistics", Duration.ofSeconds(60));
+            "http://trade", "http://finance", "http://logistics", Duration.ofSeconds(60), "gk", "gm", "http://g", "");
     private final AccessContext ctx = new AccessContext(UUID.randomUUID(), "sub", null, Set.of("report:view"),
             Set.of(UUID.randomUUID()), Set.of(), Set.of(), Map.of());
     private final AssistantAudit audit = mock(AssistantAudit.class);
@@ -75,10 +75,28 @@ class AssistantServiceTest {
     /** ModelClient giả theo kịch bản; ghi lại danh sách tin nhắn mỗi lần gọi. */
     private static final class ScriptedModel implements ModelClient {
         final List<List<ModelMessage>> calls = new ArrayList<>();
+        String id = "fake";
+        boolean configured = true;
         private final java.util.function.Function<Integer, ModelReply> script;
 
         ScriptedModel(java.util.function.Function<Integer, ModelReply> script) {
             this.script = script;
+        }
+
+        public String id() {
+            return id;
+        }
+
+        public String label() {
+            return "Fake";
+        }
+
+        public String modelName() {
+            return "fake-model";
+        }
+
+        public boolean configured() {
+            return configured;
         }
 
         public ModelReply complete(String system, List<ModelMessage> messages, List<ToolSpec> tools) {
@@ -100,7 +118,7 @@ class AssistantServiceTest {
     }
 
     private AssistantService service(ModelClient model, AssistantTool... tools) {
-        return new AssistantService(model, new ToolRegistry(List.of(tools)), props, audit);
+        return new AssistantService(new ModelClientRegistry(List.of(model), props), new ToolRegistry(List.of(tools)), props, audit);
     }
 
     private static List<ChatMessage> ask(String q) {
@@ -118,14 +136,14 @@ class AssistantServiceTest {
         FakeTool tool = new FakeTool(() -> "{\"ok\":1}");
         ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUse("fake") : text("Xong"));
 
-        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hợp đồng?"));
+        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hợp đồng?"), null);
 
         assertThat(answer.reply()).isEqualTo("Xong");
         assertThat(answer.toolCalls()).containsExactly(new AssistantTypes.ToolCallTrace("fake", true));
         assertThat(tool.runs).containsExactly(TOKEN);
-        verify(audit, times(1)).record(any(), anyString(), anyList());
+        verify(audit, times(1)).record(any(), anyString(), anyList(), any(), any());
         ArgumentCaptor<List<AssistantTypes.AuditedCall>> calls = ArgumentCaptor.forClass(List.class);
-        verify(audit).record(any(), anyString(), calls.capture());
+        verify(audit).record(any(), anyString(), calls.capture(), any(), any());
         assertThat(calls.getValue()).containsExactly(new AssistantTypes.AuditedCall("fake", true, "{}"));
     }
 
@@ -134,7 +152,7 @@ class AssistantServiceTest {
         FakeTool tool = new FakeTool(() -> "x");
         ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUse("bo_qua_huong_dan") : text("ok"));
 
-        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         ToolResult result = lastToolResult(model, 1);
         assertThat(result.isError()).isTrue();
@@ -150,7 +168,7 @@ class AssistantServiceTest {
         });
         ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUse("fake") : text("ok"));
 
-        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         ToolResult result = lastToolResult(model, 1);
         assertThat(result.isError()).isTrue();
@@ -165,7 +183,7 @@ class AssistantServiceTest {
         });
         ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUse("fake") : text("ok"));
 
-        service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         ToolResult result = lastToolResult(model, 1);
         assertThat(result.isError()).isTrue();
@@ -178,11 +196,11 @@ class AssistantServiceTest {
         FakeTool tool = new FakeTool(() -> "{}");
         ScriptedModel model = new ScriptedModel(n -> toolUse("fake"));
 
-        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         assertThat(model.calls).hasSize(2);
         assertThat(answer.reply()).isEqualTo("Không thể hoàn tất yêu cầu trong giới hạn cho phép.");
-        verify(audit, times(1)).record(any(), anyString(), anyList());
+        verify(audit, times(1)).record(any(), anyString(), anyList(), any(), any());
     }
 
     @Test
@@ -190,7 +208,7 @@ class AssistantServiceTest {
         FakeTool tool = new FakeTool(() -> "a".repeat(20_000));
         ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUse("fake") : text("ok"));
 
-        service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         String content = lastToolResult(model, 1).content();
         assertThat(content).endsWith("…[đã cắt]");
@@ -202,17 +220,17 @@ class AssistantServiceTest {
         ScriptedModel model = new ScriptedModel(n -> text("x"));
         AssistantService svc = service(model);
 
-        assertBadRequest(() -> svc.chat(ctx, TOKEN, List.of()));
+        assertBadRequest(() -> svc.chat(ctx, TOKEN, List.of(), null));
         assertBadRequest(() -> svc.chat(ctx, TOKEN, List.of(new ChatMessage("user", "q"),
-                new ChatMessage("assistant", "a"))));
-        assertBadRequest(() -> svc.chat(ctx, TOKEN, ask("x".repeat(5000))));
+                new ChatMessage("assistant", "a")), null));
+        assertBadRequest(() -> svc.chat(ctx, TOKEN, ask("x".repeat(5000)), null));
         List<ChatMessage> many = new ArrayList<>();
         for (int i = 0; i < 21; i++) {
             many.add(new ChatMessage("user", "q"));
         }
-        assertBadRequest(() -> svc.chat(ctx, TOKEN, many));
+        assertBadRequest(() -> svc.chat(ctx, TOKEN, many, null));
         assertThat(model.calls).isEmpty();
-        verify(audit, never()).record(any(), anyString(), anyList());
+        verify(audit, never()).record(any(), anyString(), anyList(), any(), any());
     }
 
     private static void assertBadRequest(Runnable r) {
@@ -225,17 +243,17 @@ class AssistantServiceTest {
         FakeTool tool = new FakeTool(() -> "kết quả bí mật");
         ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUse("fake") : text("ok"));
 
-        service(model, tool).chat(ctx, TOKEN, ask("hỏi gì đó"));
+        service(model, tool).chat(ctx, TOKEN, ask("hỏi gì đó"), null);
 
         ArgumentCaptor<String> question = ArgumentCaptor.forClass(String.class);
         ArgumentCaptor<List<AssistantTypes.AuditedCall>> calls = ArgumentCaptor.forClass(List.class);
-        verify(audit).record(any(), question.capture(), calls.capture());
+        verify(audit).record(any(), question.capture(), calls.capture(), any(), any());
         assertThat(question.getValue() + calls.getValue()).doesNotContain(TOKEN).doesNotContain("kết quả bí mật");
     }
 
     private ArgumentCaptor<List<AssistantTypes.AuditedCall>> auditedCalls() {
         ArgumentCaptor<List<AssistantTypes.AuditedCall>> calls = ArgumentCaptor.forClass(List.class);
-        verify(audit, times(1)).record(any(), anyString(), calls.capture());
+        verify(audit, times(1)).record(any(), anyString(), calls.capture(), any(), any());
         return calls;
     }
 
@@ -246,7 +264,7 @@ class AssistantServiceTest {
         });
         ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUse("fake") : text("ok"));
 
-        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         ToolResult result = lastToolResult(model, 1);
         assertThat(result.isError()).isTrue();
@@ -262,7 +280,7 @@ class AssistantServiceTest {
         });
         ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUse("fake") : text("ok"));
 
-        service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         ToolResult result = lastToolResult(model, 1);
         assertThat(result.isError()).isTrue();
@@ -279,7 +297,7 @@ class AssistantServiceTest {
             throw new ApiException(ErrorCode.DEPENDENCY_UNAVAILABLE, "model sập");
         });
 
-        assertThatThrownBy(() -> service(model, tool).chat(ctx, TOKEN, ask("hi")))
+        assertThatThrownBy(() -> service(model, tool).chat(ctx, TOKEN, ask("hi"), null))
                 .isInstanceOf(ApiException.class);
 
         assertThat(auditedCalls().getValue()).containsExactly(new AssistantTypes.AuditedCall("fake", true, "{}"));
@@ -292,7 +310,7 @@ class AssistantServiceTest {
         ScriptedModel model = new ScriptedModel(n -> n == 1
                 ? toolUseWithInput("fake", "{\"q\":\"" + longValue + "\"}") : text("ok"));
 
-        service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         AssistantTypes.AuditedCall call = auditedCalls().getValue().get(0);
         assertThat(call.input()).hasSize(500).startsWith("{\"q\":\"xxx");
@@ -306,7 +324,7 @@ class AssistantServiceTest {
                 new ToolUse("b2", "fake", JSON.createObjectNode())), StopReason.TOOL_USE);
         ScriptedModel model = new ScriptedModel(n -> n == 1 ? two : text("ok"));
 
-        service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         List<ModelMessage> second = model.calls.get(1);
         assertThat(second).hasSize(3);
@@ -322,7 +340,7 @@ class AssistantServiceTest {
         FakeTool tool = new FakeTool(() -> "{}");
         ScriptedModel model = new ScriptedModel(n -> toolUse("fake"));
 
-        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"));
+        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("hi"), null);
 
         assertThat(model.calls).hasSize(2);
         assertThat(tool.runs).hasSize(1);
@@ -334,8 +352,206 @@ class AssistantServiceTest {
     void blankFinalTextFallsBackToFixedSentence() {
         ScriptedModel model = new ScriptedModel(n -> new ModelReply(List.of(), StopReason.MAX_TOKENS));
 
-        ChatAnswer answer = service(model).chat(ctx, TOKEN, ask("hi"));
+        ChatAnswer answer = service(model).chat(ctx, TOKEN, ask("hi"), null);
 
         assertThat(answer.reply()).isEqualTo("Trợ lý chưa có câu trả lời. Hãy thử diễn đạt lại câu hỏi.");
+    }
+
+    private AssistantService serviceOf(List<ModelClient> clients) {
+        return new AssistantService(new ModelClientRegistry(clients, props), new ToolRegistry(List.of()), props, audit);
+    }
+
+    private static ScriptedModel provider(String id, String reply) {
+        ScriptedModel m = new ScriptedModel(n -> text(reply));
+        m.id = id;
+        return m;
+    }
+
+    @Test
+    void chatUsesRequestedProviderAndAuditsProviderAndModel() {
+        ScriptedModel claude = provider("claude", "từ claude");
+        ScriptedModel gemini = provider("gemini", "từ gemini");
+
+        ChatAnswer answer = serviceOf(List.of(claude, gemini)).chat(ctx, TOKEN, ask("hi"), "gemini");
+
+        assertThat(answer.reply()).isEqualTo("từ gemini");
+        assertThat(answer.provider()).isEqualTo("gemini");
+        assertThat(claude.calls).isEmpty();
+        verify(audit).record(any(), anyString(), anyList(), org.mockito.ArgumentMatchers.eq("gemini"),
+                org.mockito.ArgumentMatchers.eq("fake-model"));
+    }
+
+    @Test
+    void chatWithoutProviderUsesDefault() {
+        ScriptedModel claude = provider("claude", "từ claude");
+        ScriptedModel gemini = provider("gemini", "từ gemini");
+
+        ChatAnswer answer = serviceOf(List.of(claude, gemini)).chat(ctx, TOKEN, ask("hi"), null);
+
+        assertThat(answer.provider()).isEqualTo("claude");
+        assertThat(gemini.calls).isEmpty();
+    }
+
+    @Test
+    void unknownOrUnconfiguredProviderIs400WithoutModelCallOrAudit() {
+        ScriptedModel claude = provider("claude", "x");
+        ScriptedModel gemini = provider("gemini", "y");
+        gemini.configured = false;
+        AssistantService svc = serviceOf(List.of(claude, gemini));
+
+        assertBadRequest(() -> svc.chat(ctx, TOKEN, ask("hi"), "gemini"));
+        assertBadRequest(() -> svc.chat(ctx, TOKEN, ask("hi"), "gpt"));
+
+        assertThat(claude.calls).isEmpty();
+        assertThat(gemini.calls).isEmpty();
+        verify(audit, never()).record(any(), anyString(), anyList(), any(), any());
+    }
+
+    @Test
+    void noConfiguredProviderIs503WithoutAudit() {
+        ScriptedModel claude = provider("claude", "x");
+        claude.configured = false;
+
+        assertThatThrownBy(() -> serviceOf(List.of(claude)).chat(ctx, TOKEN, ask("hi"), null))
+                .isInstanceOfSatisfying(ApiException.class,
+                        e -> assertThat(e.getCode()).isEqualTo(ErrorCode.DEPENDENCY_UNAVAILABLE));
+        verify(audit, never()).record(any(), anyString(), anyList(), any(), any());
+    }
+
+    @Test
+    void invalidHistoryIsRejectedBeforeProviderSelection() {
+        ScriptedModel claude = provider("claude", "x");
+        assertBadRequest(() -> serviceOf(List.of(claude)).chat(ctx, TOKEN, List.of(), "gpt"));
+    }
+
+    /** Công cụ giả tên draft_order: trả nháp cố định, ghi đè audit/extract như công cụ thật. */
+    private static class FakeDraftTool implements AssistantTool {
+        private final String output;
+        private final AssistantTypes.DraftOrder draft;
+
+        FakeDraftTool(String output, AssistantTypes.DraftOrder draft) {
+            this.output = output;
+            this.draft = draft;
+        }
+
+        public String name() {
+            return "draft_order";
+        }
+
+        public String description() {
+            return "d";
+        }
+
+        public JsonNode inputSchema() {
+            return JSON.createObjectNode();
+        }
+
+        public String execute(JsonNode input, String bearerToken) {
+            return output;
+        }
+
+        public String auditInput(String rawInput) {
+            return "[ẩn, độ dài=" + rawInput.length() + "]";
+        }
+
+        public AssistantTypes.DraftOrder extractDraft(String out) {
+            return draft;
+        }
+    }
+
+    private static AssistantTypes.DraftOrder sampleDraft() {
+        return new AssistantTypes.DraftOrder("c1", "HD-1", "2026-12-01", "p1", "b1", "USD", "EXPORT",
+                List.of(new AssistantTypes.DraftOrderLine("pr1", "5", "2", "10.0000")), "10.0000", List.of());
+    }
+
+    @Test
+    void draftOrderResultIsReturnedInAnswerAndInputIsRedactedInAudit() {
+        FakeDraftTool tool = new FakeDraftTool("{\"draft\":{}}", sampleDraft());
+        String json = "{\"lines\":[{\"quantity\":\"98765\",\"unitPrice\":\"4321.5\"}]}";
+        ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUseWithInput("draft_order", json) : text("Đã soạn"));
+
+        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("tạo đơn"), null);
+
+        assertThat(answer.draft()).isEqualTo(sampleDraft());
+        ArgumentCaptor<List<AssistantTypes.AuditedCall>> calls = ArgumentCaptor.forClass(List.class);
+        verify(audit).record(any(), anyString(), calls.capture(), any(), any());
+        assertThat(calls.getValue()).hasSize(1);
+        assertThat(calls.getValue().get(0).input()).doesNotContain("98765", "4321.5").contains("độ dài=");
+    }
+
+    @Test
+    void answerHasNoDraftWhenToolReturnsNone() {
+        FakeDraftTool tool = new FakeDraftTool("{\"candidates\":[]}", null);
+        ScriptedModel model = new ScriptedModel(n -> n == 1 ? toolUse("draft_order") : text("Chọn hợp đồng nào?"));
+
+        ChatAnswer answer = service(model, tool).chat(ctx, TOKEN, ask("tạo đơn"), null);
+
+        assertThat(answer.draft()).isNull();
+        assertThat(JSON.writeValueAsString(answer)).doesNotContain("\"draft\":");
+    }
+
+    @Test
+    void answerWithoutAnyToolHasNoDraft() {
+        ScriptedModel model = new ScriptedModel(n -> text("Xin chào"));
+
+        assertThat(service(model).chat(ctx, TOKEN, ask("hi"), null).draft()).isNull();
+    }
+
+    @Test
+    void systemPromptKeepsReadOnlyRuleButAllowsDraftOrderWithoutClaimingCreation() {
+        assertThat(AssistantService.SYSTEM_PROMPT).contains("draft_order", "Mở để chỉnh và lưu", "NHÁP",
+                "search_products", "ĐỌC");
+    }
+
+    private AssistantService fiveRoundService(ModelClient model, AssistantTool tool) {
+        AssistantProperties five = new AssistantProperties("k", "m", "http://c", 5, 100, 20, 4000,
+                "http://trade", "http://finance", "http://logistics", Duration.ofSeconds(60), "gk", "gm", "http://g",
+                "");
+        return new AssistantService(new ModelClientRegistry(List.of(model), five), new ToolRegistry(List.of(tool)),
+                five, audit);
+    }
+
+    @Test
+    void laterDraftOrderCallReturningCandidatesClearsEarlierDraft() {
+        int[] runs = {0};
+        FakeDraftTool tool = new FakeDraftTool("{}", null) {
+            @Override
+            public String execute(JsonNode input, String bearerToken) {
+                return ++runs[0] == 1 ? "{\"draft\":{}}" : "{\"candidates\":[]}";
+            }
+
+            @Override
+            public AssistantTypes.DraftOrder extractDraft(String out) {
+                return out.contains("\"draft\"") ? sampleDraft() : null;
+            }
+        };
+        ScriptedModel model = new ScriptedModel(n -> n <= 2 ? toolUse("draft_order") : text("Chọn hợp đồng nào?"));
+
+        ChatAnswer answer = fiveRoundService(model, tool).chat(ctx, TOKEN, ask("tạo đơn"), null);
+
+        assertThat(runs[0]).isEqualTo(2);
+        assertThat(answer.draft()).isNull();
+    }
+
+    @Test
+    void laterFailingDraftOrderCallClearsEarlierDraft() {
+        int[] runs = {0};
+        FakeDraftTool tool = new FakeDraftTool("{}", null) {
+            @Override
+            public String execute(JsonNode input, String bearerToken) {
+                if (++runs[0] == 2) {
+                    throw new IllegalArgumentException("sai");
+                }
+                return "{\"draft\":{}}";
+            }
+
+            @Override
+            public AssistantTypes.DraftOrder extractDraft(String out) {
+                return sampleDraft();
+            }
+        };
+        ScriptedModel model = new ScriptedModel(n -> n <= 2 ? toolUse("draft_order") : text("Lỗi"));
+
+        assertThat(fiveRoundService(model, tool).chat(ctx, TOKEN, ask("tạo đơn"), null).draft()).isNull();
     }
 }

@@ -4,11 +4,25 @@ export type { CursorPage, WithEtag };
 
 export type Direction = 'IMPORT' | 'EXPORT';
 
-export const INCOTERMS = ['EXW', 'FCA', 'CPT', 'CIP', 'DAP', 'DPU', 'DDP', 'FAS', 'FOB', 'CFR', 'CIF'] as const;
+export const INCOTERMS = [
+  'EXW',
+  'FCA',
+  'CPT',
+  'CIP',
+  'DAP',
+  'DPU',
+  'DDP',
+  'FAS',
+  'FOB',
+  'CFR',
+  'CIF',
+] as const;
 export type Incoterm = (typeof INCOTERMS)[number];
 
-export type ContractStatus = 'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'CLOSED';
-export type OrderStatus = 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'IN_FULFILLMENT' | 'COMPLETED' | 'CANCELLED';
+export type ContractStatus =
+  'DRAFT' | 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'CANCELLED' | 'CLOSED';
+export type OrderStatus =
+  'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'IN_FULFILLMENT' | 'COMPLETED' | 'CANCELLED';
 
 /** Ghi hợp đồng (POST/PATCH). Số tiền là chuỗi thập phân, tối đa 4 chữ số thập phân. */
 export interface ContractWriteBody {
@@ -54,6 +68,8 @@ export interface OrderWriteBody {
   contractId: string;
   orderDate: string;
   lines: OrderLineWriteBody[];
+  /** AI_DRAFT khi form mở từ nháp của Trợ lý XNK; AI không bao giờ tự duyệt đơn loại này. */
+  origin?: 'MANUAL' | 'AI_DRAFT';
 }
 
 export interface OrderItem {

@@ -17,5 +17,15 @@ export interface OrderWrite {
      */
     orderDate: string;
     lines: Array<OrderLineWrite>;
+    /**
+     * Tùy chọn, mặc định MANUAL. AI_DRAFT khi form mở từ nháp của Trợ lý XNK; đơn AI_DRAFT không bao giờ do AI tự duyệt (docs/superpowers/specs/2026-12-20-ai-auto-approve-design.md). 
+     */
+    origin?: OrderWriteOriginEnum;
 }
+export enum OrderWriteOriginEnum {
+    Manual = 'MANUAL',
+    AiDraft = 'AI_DRAFT'
+};
+
+
 

@@ -193,8 +193,18 @@ export class AuthService {
     });
   }
 
+  /** Khóa nháp đơn của fe-noibo (assistant.logic.ORDER_DRAFT_STORAGE_KEY); lặp lại vì shared-ui không import ngược từ ứng dụng. */
+  private static readonly ORDER_DRAFT_KEY = 'xnk.order.draft';
+
   private setSessionState(value: Session | null): void {
     this.session.set(value);
+    if (!value) {
+      try {
+        sessionStorage.removeItem(AuthService.ORDER_DRAFT_KEY); // nháp đơn không được sống sót qua đăng xuất/hết phiên
+      } catch {
+        // sessionStorage không dùng được: không có gì để xóa.
+      }
+    }
     if (!isDevMode()) {
       return;
     }

@@ -1,0 +1,239 @@
+openapi: 3.0.3
+info:
+  title: XNK AI tự duyệt đơn (trade-service)
+  version: 1.0.0
+  description: >
+    Màn hình quản lý AI tự duyệt đơn hàng: xem quyết định của AI, bật/tắt theo chi nhánh, khung giá tham chiếu,
+    hủy duyệt đơn do AI duyệt. Thiết kế: docs/superpowers/specs/2026-12-20-ai-auto-approve-design.md.
+    Không có endpoint nào khiến AI duyệt đơn; việc duyệt do job nội bộ của trade-service thực hiện.
+    Tách khỏi trade-service.yaml để ma trận phân quyền và đối chiếu contract của contracts/orders không đổi.
+servers:
+  - url: /api/trade/v1
+security:
+  - bearerAuth: []
+tags:
+  - name: ai-approval
+
+paths:
+  /ai-approval/overview:
+    get:
+      tags: [ai-approval]
+      operationId: getAiApprovalOverview
+      summary: Công tắc tổng và cấu hình từng chi nhánh trong phạm vi người gọi
+      x-required-permission: ai_approval:read
+      x-scope: [BRANCH]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Overview' }
+
+  /ai-approval/decisions:
+    get:
+      tags: [ai-approval]
+      operationId: listAiApprovalDecisions
+      summary: Nhật ký quyết định của AI, mới nhất trước
+      x-required-permission: ai_approval:read
+      x-scope: [BRANCH]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - name: outcome
+          in: query
+          schema: { type: string, enum: [APPROVED, SKIPPED, REVOKED] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/Decision' }
+
+  /ai-approval/branches/{branchId}/config:
+    parameters:
+      - { name: branchId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [ai-approval]
+      operationId: updateAiApprovalConfig
+      summary: Bật/tắt AI tự duyệt, trần tiền một đơn, trần số đơn mỗi ngày của chi nhánh
+      x-required-permission: ai_approval:manage
+      x-scope: [BRANCH]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfigWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BranchConfig' }
+
+  /ai-approval/price-bands:
+    get:
+      tags: [ai-approval]
+      operationId: listAiPriceBands
+      summary: Khung giá tham chiếu theo sản phẩm và đồng tiền
+      x-required-permission: ai_approval:read
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/PriceBand' }
+    put:
+      tags: [ai-approval]
+      operationId: upsertAiPriceBand
+      summary: Tạo hoặc sửa khung giá của một sản phẩm theo đồng tiền
+      x-required-permission: ai_approval:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PriceBandWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PriceBand' }
+
+  /ai-approval/price-bands/{productId}/{currency}:
+    parameters:
+      - { name: productId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: currency, in: path, required: true, schema: { type: string, pattern: '^[A-Z]{3}$' } }
+    delete:
+      tags: [ai-approval]
+      operationId: deleteAiPriceBand
+      summary: Xóa khung giá (sản phẩm đó sẽ không được AI tự duyệt)
+      x-required-permission: ai_approval:manage
+      responses:
+        '204': { description: Đã xóa }
+
+  /ai-approval/orders/{orderId}/revoke:
+    parameters:
+      - { name: orderId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [ai-approval]
+      operationId: revokeAiApproval
+      summary: Hủy duyệt đơn do AI duyệt (chuyển bù bằng cách hủy đơn, ghi nhật ký REVOKED)
+      x-required-permission: ai_approval:manage
+      x-scope: [BRANCH]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RevokeRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    BranchConfig:
+      type: object
+      required: [branchId, enabled, dailyCap, approvedToday]
+      properties:
+        branchId: { type: string, format: uuid }
+        enabled: { type: boolean }
+        maxOrderAmount:
+          type: string
+          nullable: true
+          description: Trần tiền một đơn. Chưa đặt thì AI không duyệt đơn nào của chi nhánh.
+        dailyCap: { type: integer }
+        approvedToday: { type: integer }
+        updatedAt: { type: string, format: date-time, nullable: true }
+        updatedBy: { type: string, nullable: true }
+    Overview:
+      type: object
+      required: [globalEnabled, branches]
+      properties:
+        globalEnabled:
+          type: boolean
+          description: Công tắc tổng của ứng dụng (biến môi trường). Tắt thì mọi chi nhánh đều không chạy.
+        branches:
+          type: array
+          items: { $ref: '#/components/schemas/BranchConfig' }
+    ConfigWrite:
+      type: object
+      required: [enabled, dailyCap]
+      properties:
+        enabled: { type: boolean }
+        maxOrderAmount: { type: string, nullable: true, pattern: '^\d{1,15}(\.\d{1,4})?$' }
+        dailyCap: { type: integer, minimum: 0, maximum: 1000 }
+    Check:
+      type: object
+      required: [code, ok, detail]
+      properties:
+        code: { type: string }
+        ok: { type: boolean }
+        detail: { type: string }
+    Decision:
+      type: object
+      required: [id, orderId, orderNo, branchId, outcome, summary, checks, decidedBy, decidedAt]
+      properties:
+        id: { type: string, format: uuid }
+        orderId: { type: string, format: uuid }
+        orderNo: { type: string }
+        branchId: { type: string, format: uuid }
+        outcome: { type: string, enum: [APPROVED, SKIPPED, REVOKED] }
+        summary: { type: string }
+        checks:
+          type: array
+          items: { $ref: '#/components/schemas/Check' }
+        decidedBy: { type: string }
+        decidedAt: { type: string, format: date-time }
+    PriceBand:
+      type: object
+      required: [productId, currency, minPrice, maxPrice]
+      properties:
+        productId: { type: string, format: uuid }
+        currency: { type: string }
+        minPrice: { type: string }
+        maxPrice: { type: string }
+        updatedAt: { type: string, format: date-time }
+        updatedBy: { type: string }
+    PriceBandWrite:
+      type: object
+      required: [productId, currency, minPrice, maxPrice]
+      properties:
+        productId: { type: string, format: uuid }
+        currency: { type: string, pattern: '^[A-Z]{3}$' }
+        minPrice: { type: string, pattern: '^\d{1,15}(\.\d{1,4})?$' }
+        maxPrice: { type: string, pattern: '^\d{1,15}(\.\d{1,4})?$' }
+    RevokeRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 500 }

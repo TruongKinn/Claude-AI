@@ -55,19 +55,23 @@ Hợp đồng sự kiện: [specs/001-xnk-trade-management/contracts/events.md](
 
 ### Trợ lý AI "Trợ lý XNK"
 
-Khung chat cho nhân viên nội bộ hỏi đáp bằng ngôn ngữ tự nhiên về hợp đồng, đơn hàng, công nợ, lô hàng và tỷ giá. Màn hình ở route `/tro-ly` của fe-noibo, API `POST /api/platform/v1/assistant/chat` (platform-service), gọi Claude Messages API bằng `RestClient`.
+Khung chat cho nhân viên nội bộ hỏi đáp bằng ngôn ngữ tự nhiên về hợp đồng, đơn hàng, công nợ, lô hàng và tỷ giá. Màn hình ở route `/tro-ly` của fe-noibo, API `POST /api/platform/v1/assistant/chat` (platform-service), gọi Claude Messages API hoặc Gemini `generateContent` bằng `RestClient`. Nhà cung cấp nào có khóa API (biến môi trường) thì khả dụng; người dùng chọn trên màn hình, danh sách lấy từ `GET /api/platform/v1/assistant/providers`, `POST /assistant/chat` nhận thêm `provider` tùy chọn (rỗng = mặc định).
 
 - Công cụ chỉ đọc (HTTP GET), 8 công cụ: `search_contracts`, `get_contract`, `search_orders`, `get_order`, `search_shipments`, `get_shipment`, `get_account_summary`, `lookup_exchange_rate`. Không có công cụ ghi.
 - Các công cụ gọi trade/finance/logistics bằng chính JWT của người dùng, nên quyền và phạm vi chi nhánh do các service đó quyết định. Bị từ chối thì model chỉ nhận thông báo lỗi ngắn.
 - Chỉ realm nội bộ và quyền `report:view`; tài khoản đối tác nhận 403.
-- Mỗi lần hỏi ghi một bản ghi `audit_log` (hành động `assistant.chat`, loại ACCESS) gồm câu hỏi (cắt 500 ký tự) và từng lần gọi công cụ (tên công cụ, tham số, kết quả thành công/lỗi), không ghi token hay nội dung kết quả. Không lưu lịch sử hội thoại.
+- Mỗi lần hỏi ghi một bản ghi `audit_log` (hành động `assistant.chat`, loại ACCESS) gồm câu hỏi (cắt 500 ký tự), nhà cung cấp, model và từng lần gọi công cụ (tên công cụ, tham số, kết quả thành công/lỗi), không ghi token hay nội dung kết quả. Không lưu lịch sử hội thoại.
 - Giới hạn 20 yêu cầu mỗi phút cho mỗi người dùng (quá mức trả 429).
 
 | Biến môi trường | Mặc định | Ghi chú |
 |-----------------|----------|---------|
-| `ANTHROPIC_API_KEY` | rỗng | Bí mật. Để trống thì API trả 503 |
+| `ANTHROPIC_API_KEY` | rỗng | Bí mật. Có khóa thì Claude khả dụng; không nhà cung cấp nào có khóa thì chat trả 503 |
 | `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Model Claude dùng cho trợ lý |
+| `GEMINI_API_KEY` | rỗng | Bí mật. Có khóa thì Gemini khả dụng |
+| `GEMINI_MODEL` | `gemini-3.6-flash` | Model Gemini; tự kiểm tra model còn dùng được/có gói miễn phí trong AI Studio |
+| `ASSISTANT_DEFAULT_PROVIDER` | rỗng | `claude` hoặc `gemini`; rỗng hoặc chưa có khóa thì lấy nhà cung cấp khả dụng đầu tiên (`claude`, rồi `gemini`) |
 | `TRADE_SERVICE_URL`, `FINANCE_SERVICE_URL`, `LOGISTICS_SERVICE_URL` | `http://localhost:8082`, `:8084`, `:8083` | Địa chỉ các service mà công cụ gọi tới |
+| `MASTER_SERVICE_URL` | `http://localhost:8081` | Địa chỉ master-service; công cụ `search_products` (tra sản phẩm lấy `productId` khi soạn nháp đơn) gọi tới đây, chỉ đọc |
 
 Vận hành: [docs/runbook.md](docs/runbook.md) mục 5. Thiết kế: [docs/superpowers/specs/2026-12-20-ai-agent-design.md](docs/superpowers/specs/2026-12-20-ai-agent-design.md).
 
@@ -248,6 +252,15 @@ Invoke-RestMethod http://localhost:8081/actuator/health
 ```
 
 Kết quả `status = UP` là sẵn sàng.
+
+Cách nhanh: script `scripts\dev-backend.ps1` nạp `deploy\.env`, build jar nếu thiếu, chỉ chạy service nào chưa lắng nghe cổng và chờ `UP`. Chạy lại bất cứ lúc nào khi một service sập.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\dev-backend.ps1
+powershell -ExecutionPolicy Bypass -File scripts\dev-backend.ps1 platform
+```
+
+Dev server hiện `ECONNREFUSED` ở `/api/<service>` hoặc `ws proxy error` nghĩa là service ở cổng đích chưa chạy (`/api/platform` và `/api/common` là 8085). Chạy lại script trên, không cần sửa frontend.
 
 **5. Chạy giao diện**
 

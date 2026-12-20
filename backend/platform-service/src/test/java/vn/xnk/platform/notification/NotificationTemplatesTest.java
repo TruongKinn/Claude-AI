@@ -26,6 +26,16 @@ class NotificationTemplatesTest {
     }
 
     @Test
+    void aiTựDuyệtĐơnCóMẫuViVàEn() {
+        assertThat(NotificationTemplates.supports("order.auto_approved")).isTrue();
+        var vi = NotificationTemplates.render("order.auto_approved", "vi", Map.of("no", "DH-2026-000001"));
+        var en = NotificationTemplates.render("order.auto_approved", "en", Map.of("no", "DH-2026-000001"));
+        assertThat(vi.title()).isEqualTo("AI đã tự duyệt đơn hàng");
+        assertThat(vi.body()).contains("DH-2026-000001");
+        assertThat(en.body()).contains("DH-2026-000001");
+    }
+
+    @Test
     void ngônNgữKhôngHỗTrợDùngTiếngViệt() {
         var msg = NotificationTemplates.render("order.submitted", "fr",
                 Map.of("no", "DH-1", "totalAmount", "10", "currency", "USD"));

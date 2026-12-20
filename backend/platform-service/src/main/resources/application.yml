@@ -129,6 +129,9 @@ xnk:
     api-key: ${ANTHROPIC_API_KEY:}
     model: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
     base-url: https://api.anthropic.com
+    gemini-api-key: ${GEMINI_API_KEY:}
+    gemini-model: ${GEMINI_MODEL:gemini-3.6-flash}
+    default-provider: ${ASSISTANT_DEFAULT_PROVIDER:}
     max-tool-rounds: 5
     max-result-chars: 8000
     max-messages: 20
@@ -137,6 +140,7 @@ xnk:
     trade-base-url: ${TRADE_SERVICE_URL:http://localhost:8082}
     finance-base-url: ${FINANCE_SERVICE_URL:http://localhost:8084}
     logistics-base-url: ${LOGISTICS_SERVICE_URL:http://localhost:8083}
+    master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
 
 management:
   endpoints:

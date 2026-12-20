@@ -15,7 +15,7 @@ class ToolRegistryTest {
 
     private static ToolRegistry registry() {
         AssistantProperties props = new AssistantProperties("k", "m", "http://c", 5, 8000, 20, 4000,
-                "http://trade", "http://finance", "http://logistics", Duration.ofSeconds(60));
+                "http://trade", "http://finance", "http://logistics", Duration.ofSeconds(60), "gk", "gm", "http://g", "");
         return new ToolRegistry(AssistantTools.all(Mockito.mock(DownstreamClient.class), props, new ObjectMapper()));
     }
 
@@ -25,10 +25,10 @@ class ToolRegistryTest {
     }
 
     @Test
-    void hasEightUniquelyNamedTools() {
+    void hasTenUniquelyNamedTools() {
         List<ToolSpec> specs = registry().specs();
-        assertThat(specs).hasSize(8);
-        assertThat(new HashSet<>(specs.stream().map(ToolSpec::name).toList())).hasSize(8);
+        assertThat(specs).hasSize(10);
+        assertThat(new HashSet<>(specs.stream().map(ToolSpec::name).toList())).hasSize(10);
         assertThat(registry().find("search_orders")).isPresent();
     }
 }

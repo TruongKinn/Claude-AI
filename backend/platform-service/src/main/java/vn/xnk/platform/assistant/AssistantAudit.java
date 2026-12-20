@@ -23,11 +23,14 @@ public class AssistantAudit {
         this.publisher = publisher;
     }
 
-    /** Ghi câu hỏi (cắt 500 ký tự) và từng lần gọi công cụ (tên, tham số đã cắt, thành công/lỗi); không ghi token hay nội dung kết quả công cụ. */
+    /** Ghi câu hỏi (cắt 500 ký tự) nhà cung cấp, model và từng lần gọi công cụ (tên, tham số đã cắt, thành công/lỗi); không ghi token hay nội dung kết quả công cụ. */
     @Transactional
-    public void record(AccessContext ctx, String question, List<AuditedCall> calls) {
+    public void record(AccessContext ctx, String question, List<AuditedCall> calls, String provider,
+            String model) {
         Map<String, Object> after = new LinkedHashMap<>();
         after.put("question", question.length() > MAX_QUESTION_CHARS ? question.substring(0, MAX_QUESTION_CHARS) : question);
+        after.put("provider", provider);
+        after.put("model", model);
         after.put("tools", calls.stream()
                 .map(c -> Map.of("tool", c.tool(), "ok", c.ok(), "input", c.input() == null ? "" : c.input()))
                 .toList());

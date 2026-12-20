@@ -6,10 +6,11 @@ import { WorkingBranchStore } from './branch/working-branch.store';
 import { NotificationBellComponent } from './notifications/notification-bell.component';
 import { NotificationService } from './notifications/notification.service';
 import { GlobalSearchComponent } from './search/global-search.component';
+import { AssistantWidgetComponent } from './assistant/assistant-widget.component';
 
 @Component({
   selector: 'app-root',
-  imports: [AppShellComponent, BranchSwitcherComponent, NotificationBellComponent, GlobalSearchComponent],
+  imports: [AppShellComponent, BranchSwitcherComponent, NotificationBellComponent, GlobalSearchComponent, AssistantWidgetComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })

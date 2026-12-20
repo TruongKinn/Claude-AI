@@ -4,6 +4,7 @@
  * Mã trong lib/ do scripts/generate-api-client.mjs sinh ra, không sửa tay.
  */
 
+export * as AiApprovalService from './lib/ai-approval';
 export * as FinanceService from './lib/finance-service';
 export * as LogisticsService from './lib/logistics-service';
 export * as MasterService from './lib/master-service';

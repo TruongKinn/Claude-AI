@@ -154,6 +154,14 @@ permissions:
     group: "Báo cáo"
     implicit: false
     description: ""
+  - code: ai_approval:read
+    group: "AI tự duyệt"
+    implicit: false
+    description: "Xem quyết định, cấu hình và khung giá của AI tự duyệt đơn"
+  - code: ai_approval:manage
+    group: "AI tự duyệt"
+    implicit: false
+    description: "Bật/tắt AI tự duyệt theo chi nhánh, nhập khung giá, hủy duyệt đơn do AI duyệt"
   - code: notification:read
     group: "Thông báo"
     implicit: true
@@ -182,6 +190,8 @@ roles:
       - audit:view
       - report:view
       - report:export
+      - ai_approval:read
+      - ai_approval:manage
   - code: NV_KINH_DOANH
     realm: INTERNAL
     proposed: false

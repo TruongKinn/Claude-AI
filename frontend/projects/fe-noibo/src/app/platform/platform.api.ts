@@ -2,7 +2,7 @@ import { InjectionToken } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type { PlatformService } from 'api-client';
 import type { CursorPage } from '../master-data/master-data.api';
-import type { ChatMessage } from '../assistant/assistant.logic';
+import type { ChatMessage, OrderDraft, ProviderInfo } from '../assistant/assistant.logic';
 
 /** Kiểu dữ liệu của platform-service (contracts/openapi/platform-service.yaml), đặt tên ngắn cho fe-noibo. */
 export type NotificationItem = PlatformService.Notification;
@@ -15,6 +15,16 @@ export type DashboardSummary = PlatformService.DashboardSummary;
 export interface AssistantAnswer {
   reply: string;
   toolCalls: { tool: string; ok: boolean }[];
+  /** Mã nhà cung cấp đã trả lời. */
+  provider: string;
+  /** Nháp đơn hàng (chỉ có khi trợ lý gọi draft_order thành công). */
+  draft?: OrderDraft;
+}
+
+/** Danh sách nhà cung cấp model của trợ lý và mã mặc định (null khi chưa có khóa nào). */
+export interface AssistantProviders {
+  providers: ProviderInfo[];
+  defaultProvider: string | null;
 }
 
 /** Kết quả tìm kiếm: loại dùng chuỗi cố định của fe-noibo (enum sinh ra không gán trực tiếp được từ chuỗi). */
@@ -65,8 +75,10 @@ export interface PlatformApi {
 
   getDashboardSummary(): Observable<DashboardSummary>;
 
-  /** Hỏi trợ lý XNK (chỉ đọc). Gửi toàn bộ lịch sử hội thoại, tối đa 20 tin. */
-  assistantChat(messages: ChatMessage[]): Observable<AssistantAnswer>;
+  /** Hỏi trợ lý XNK (chỉ đọc). Gửi toàn bộ lịch sử hội thoại, tối đa 20 tin; provider bỏ trống = mặc định của server. */
+  assistantChat(messages: ChatMessage[], provider?: string): Observable<AssistantAnswer>;
+  /** Các nhà cung cấp model (kèm trạng thái đã có khóa API) và mã mặc định. */
+  assistantProviders(): Observable<AssistantProviders>;
 }
 
 export const PLATFORM_API = new InjectionToken<PlatformApi>('PLATFORM_API');

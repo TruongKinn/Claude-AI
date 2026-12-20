@@ -41,6 +41,8 @@ export const PERMISSION_CODES = [
   'audit:view',
   'report:view',
   'report:export',
+  'ai_approval:read',
+  'ai_approval:manage',
   'notification:read',
 ] as const;
 

@@ -67,6 +67,26 @@ public class AnthropicModelClient implements ModelClient {
     }
 
     @Override
+    public String id() {
+        return "claude";
+    }
+
+    @Override
+    public String label() {
+        return "Claude";
+    }
+
+    @Override
+    public String modelName() {
+        return properties.model();
+    }
+
+    @Override
+    public boolean configured() {
+        return properties.apiKey() != null && !properties.apiKey().isBlank();
+    }
+
+    @Override
     public ModelReply complete(String system, List<ModelMessage> messages, List<ToolSpec> tools) {
         String apiKey = properties.apiKey();
         if (apiKey == null || apiKey.isBlank()) {

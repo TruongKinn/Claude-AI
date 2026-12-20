@@ -6,7 +6,7 @@ import vn.xnk.platform.assistant.AssistantProperties;
 import vn.xnk.platform.assistant.AssistantTool;
 import vn.xnk.platform.assistant.DownstreamClient;
 
-/** Fixture kiểm thử: tạo đủ tám công cụ chỉ đọc mà không cần Spring. */
+/** Fixture kiểm thử: tạo đủ mười công cụ chỉ đọc mà không cần Spring. */
 public final class AssistantTools {
 
     private AssistantTools() {
@@ -21,6 +21,8 @@ public final class AssistantTools {
                 new GetAccountSummaryTool(client, props, mapper),
                 new LookupExchangeRateTool(client, props, mapper),
                 new SearchShipmentsTool(client, props, mapper),
-                new GetShipmentTool(client, props, mapper));
+                new GetShipmentTool(client, props, mapper),
+                new SearchProductsTool(client, props, mapper),
+                new DraftOrderTool(client, props, mapper));
     }
 }

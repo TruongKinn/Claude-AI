@@ -104,6 +104,7 @@ public class OrderService {
         TradeOrder order = new TradeOrder(id, nextNo(), contract.getId(), contract.getPartnerId(),
                 contract.getBranchId(), contract.getDirection(), contract.getCurrency(), cmd.orderDate());
         applyLines(order, cmd.lines(), contract.getCurrency());
+        order.markOrigin(cmd.origin());
         orders.saveAndFlush(order);
         events.publish("order.created", "Order", order.getId(), Map.of(
                 "orderId", order.getId().toString(),
@@ -173,6 +174,31 @@ public class OrderService {
         orders.saveAndFlush(order);
         events.publish("order.approved", "Order", order.getId(), approvedPayload(order));
         return view(order);
+    }
+
+    /**
+     * AI tự duyệt đơn đã qua kiểm tra điều kiện (xem {@code AiAutoApprovalService}). Không có người dùng trong
+     * ngữ cảnh nên không dùng {@code @Audited}; quyết định được ghi ở {@code ai_approval_log}. Người gọi phải đã
+     * khóa đơn và xác nhận mọi điều kiện. Phát cả {@code order.approved} (để logistics, finance xử lý như thường) và
+     * {@code order.auto_approved} (để thông báo cho quản lý).
+     */
+    @Transactional
+    public void approveByAi(TradeOrder order, UUID aiApproverId) {
+        OrderStatus next = OrderStateMachine.approve(order.getStatus());
+        if (aiApproverId.equals(order.getSubmittedBy())) {
+            throw new ApiException(ErrorCode.SELF_APPROVAL_FORBIDDEN, "AI không được duyệt đơn do chính AI nộp");
+        }
+        order.changeStatus(next);
+        order.markApprovedByAi(aiApproverId);
+        orders.saveAndFlush(order);
+        events.publish("order.approved", "Order", order.getId(), approvedPayload(order));
+        events.publish("order.auto_approved", "Order", order.getId(), Map.of(
+                "orderId", order.getId().toString(),
+                "no", order.getNo(),
+                "partnerId", order.getPartnerId().toString(),
+                "branchId", order.getBranchId().toString(),
+                "currency", order.getCurrency(),
+                "totalAmount", money(order.getTotalAmount(), order.getCurrency())));
     }
 
     @Transactional

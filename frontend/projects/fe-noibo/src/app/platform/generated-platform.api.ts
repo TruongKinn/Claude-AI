@@ -4,7 +4,7 @@ import type { Observable } from 'rxjs';
 import { PlatformService } from 'api-client';
 import type { CursorPage } from '../master-data/master-data.api';
 import type { ChatMessage } from '../assistant/assistant.logic';
-import type { AssistantAnswer, DashboardSummary, NotificationPage, PlatformApi, ReportJob, ReportJobRequest, SearchHit, SearchQuery } from './platform.api';
+import type { AssistantAnswer, AssistantProviders, DashboardSummary, NotificationPage, PlatformApi, ReportJob, ReportJobRequest, SearchHit, SearchQuery } from './platform.api';
 
 /**
  * Cài đặt thật: gọi client sinh từ contracts/openapi/platform-service.yaml.
@@ -67,13 +67,18 @@ export class GeneratedPlatformApi implements PlatformApi {
     return this.reports.getDashboardSummary();
   }
 
-  assistantChat(messages: ChatMessage[]): Observable<AssistantAnswer> {
+  assistantChat(messages: ChatMessage[], provider?: string): Observable<AssistantAnswer> {
     return this.assistant
       .assistantChat({
         assistantChatRequest: {
           messages: messages.map((m) => ({ role: m.role as unknown as PlatformService.AssistantChatRequestMessagesInnerRoleEnum, content: m.content })),
+          ...(provider ? { provider } : {}),
         },
       })
-      .pipe(map((res) => ({ reply: res.reply, toolCalls: res.toolCalls })));
+      .pipe(map((res) => ({ reply: res.reply, toolCalls: res.toolCalls, provider: res.provider, ...(res.draft ? { draft: res.draft } : {}) })));
+  }
+
+  assistantProviders(): Observable<AssistantProviders> {
+    return this.assistant.assistantProviders().pipe(map((res) => ({ providers: res.providers, defaultProvider: res.defaultProvider })));
   }
 }

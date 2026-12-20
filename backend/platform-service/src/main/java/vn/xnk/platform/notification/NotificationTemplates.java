@@ -33,6 +33,9 @@ public final class NotificationTemplates {
             Map.entry("order.approved", new Template(
                     "Đơn hàng đã được duyệt", "Đơn hàng {no} đã được duyệt.",
                     "Order approved", "Order {no} was approved.")),
+            Map.entry("order.auto_approved", new Template(
+                    "AI đã tự duyệt đơn hàng", "AI đã tự duyệt đơn hàng {no}. Vào màn hình AI tự duyệt để xem lý do hoặc hủy duyệt.",
+                    "AI auto-approved an order", "The AI auto-approved order {no}. Open the AI auto-approval screen to review it or revoke.")),
             Map.entry("order.cancelled", new Template(
                     "Đơn hàng bị hủy", "Đơn hàng {orderId} đã bị hủy: {reason}",
                     "Order cancelled", "Order {orderId} was cancelled: {reason}")),

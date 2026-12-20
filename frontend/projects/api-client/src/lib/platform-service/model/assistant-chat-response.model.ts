@@ -7,11 +7,17 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { AssistantDraftOrder } from './assistant-draft-order.model';
 import { AssistantChatResponseToolCallsInner } from './assistant-chat-response-tool-calls-inner.model';
 
 
 export interface AssistantChatResponse { 
+    /**
+     * Mã nhà cung cấp đã trả lời
+     */
+    provider: string;
     reply: string;
     toolCalls: Array<AssistantChatResponseToolCallsInner>;
+    draft?: AssistantDraftOrder;
 }
 

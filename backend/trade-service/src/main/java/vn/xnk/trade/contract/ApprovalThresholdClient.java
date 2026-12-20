@@ -16,23 +16,36 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import vn.xnk.common.security.ServiceTokenProvider;
 import vn.xnk.common.security.XnkSecurityProperties;
 
 /**
- * Lấy ngưỡng duyệt hợp đồng từ {@code GET /api/master/v1/approval-thresholds} (master-service.yaml), có circuit
- * breaker. Gọi bằng chính token của người dùng đang thao tác, vì endpoint này yêu cầu {@code contract:read}.
+ * Lấy ngưỡng duyệt hợp đồng từ master-service, có circuit breaker.
+ * <ul>
+ *   <li>Có người dùng đang thao tác: gọi {@code GET /api/master/v1/approval-thresholds} bằng token của họ
+ *       (endpoint đòi {@code contract:read}).</li>
+ *   <li>Không có người dùng (job AI tự duyệt chạy nền): gọi {@code GET /internal/approval-thresholds} bằng token
+ *       dịch vụ, không đòi quyền người dùng.</li>
+ * </ul>
  * Lỗi hoặc circuit mở thì ném ngoại lệ; {@link ApprovalPolicy} đổi thành 503.
  */
 @Component
 public class ApprovalThresholdClient {
 
     static final String PATH = "/api/master/v1/approval-thresholds";
+    static final String INTERNAL_PATH = "/internal/approval-thresholds";
+
+    private static final ParameterizedTypeReference<List<ThresholdView>> TYPE = new ParameterizedTypeReference<>() {
+    };
 
     private final RestClient restClient;
+    private final ServiceTokenProvider tokens;
     private final CircuitBreaker circuitBreaker;
 
-    public ApprovalThresholdClient(RestClient.Builder builder, XnkSecurityProperties props) {
+    public ApprovalThresholdClient(RestClient.Builder builder, XnkSecurityProperties props,
+            ServiceTokenProvider tokens) {
         this.restClient = builder.baseUrl(props.masterBaseUrl()).build();
+        this.tokens = tokens;
         this.circuitBreaker = CircuitBreakerRegistry.of(CircuitBreakerConfig.custom()
                         .slidingWindowSize(20)
                         .minimumNumberOfCalls(5)
@@ -44,12 +57,10 @@ public class ApprovalThresholdClient {
 
     /** Ngưỡng có hiệu lực của đồng tiền vào ngày đó: {@code effectiveFrom} muộn nhất không vượt quá ngày. */
     public Optional<BigDecimal> effectiveThreshold(String currency, LocalDate day) {
-        Supplier<List<ThresholdView>> call = () -> restClient.get()
-                .uri(PATH)
-                .headers(h -> currentBearer().ifPresent(h::setBearerAuth))
-                .retrieve()
-                .body(new ParameterizedTypeReference<List<ThresholdView>>() {
-                });
+        Optional<String> bearer = currentBearer();
+        Supplier<List<ThresholdView>> call = () -> bearer.isPresent()
+                ? fetch(PATH, bearer.get())
+                : fetch(INTERNAL_PATH, tokens.token());
         List<ThresholdView> all = CircuitBreaker.decorateSupplier(circuitBreaker, call).get();
         if (all == null) {
             return Optional.empty();
@@ -58,6 +69,14 @@ public class ApprovalThresholdClient {
                 .filter(t -> currency.equals(t.currency()) && !t.effectiveFrom().isAfter(day))
                 .max(Comparator.comparing(ThresholdView::effectiveFrom))
                 .map(ThresholdView::amount);
+    }
+
+    private List<ThresholdView> fetch(String path, String token) {
+        return restClient.get()
+                .uri(path)
+                .headers(h -> h.setBearerAuth(token))
+                .retrieve()
+                .body(TYPE);
     }
 
     private static Optional<String> currentBearer() {

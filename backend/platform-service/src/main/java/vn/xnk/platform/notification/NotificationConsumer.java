@@ -56,6 +56,8 @@ public class NotificationConsumer {
             "exchange_rate.updated", new Rule("finance:view", null, false),
             "contract.submitted", new Rule("contract:approve", null, true),
             "order.submitted", new Rule("order:approve", null, true),
+            // AI tự duyệt đơn: báo cho người có quyền xem AI tự duyệt (Giám đốc XNK) trong chi nhánh của đơn.
+            "order.auto_approved", new Rule("ai_approval:read", null, true),
             DOCUMENT_SUBMITTED, new Rule("document:approve", null, true));
 
     private final ObjectMapper json;

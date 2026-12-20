@@ -1,4 +1,9 @@
-import { ApplicationConfig, LOCALE_ID, inject, provideBrowserGlobalErrorListeners } from '@angular/core';
+import {
+  ApplicationConfig,
+  LOCALE_ID,
+  inject,
+  provideBrowserGlobalErrorListeners,
+} from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { provideNzNativeDateAdapter } from 'ng-zorro-antd/core/time';
@@ -16,6 +21,7 @@ import { provideMasterData, resolveMasterDataSource } from './master-data/provid
 import { provideTrade } from './trade/provide-trade';
 import { providePlatform } from './platform/provide-platform';
 import { provideJobs } from './admin/jobs/provide-jobs';
+import { provideAiApproval } from './admin/ai-approval/provide-ai-approval';
 import { provideDashboardData } from './dashboard/provide-dashboard-data';
 import { routes } from './app.routes';
 
@@ -37,11 +43,15 @@ export const appConfig: ApplicationConfig = {
       ]),
     ),
     // OIDC Authorization Code + PKCE, realm xnk-internal, client fe-noibo.
-    { provide: AUTH_CONFIG, useFactory: () => buildNoiboAuthConfig(document, window.location.origin) },
+    {
+      provide: AUTH_CONFIG,
+      useFactory: () => buildNoiboAuthConfig(document, window.location.origin),
+    },
     provideMasterData(resolveMasterDataSource(document)),
     provideTrade(resolveMasterDataSource(document)),
     providePlatform(resolveMasterDataSource(document)),
     provideJobs(resolveMasterDataSource(document)),
+    provideAiApproval(resolveMasterDataSource(document)),
     provideDashboardData(resolveMasterDataSource(document)),
   ],
 };

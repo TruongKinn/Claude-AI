@@ -18,4 +18,17 @@ public interface AssistantTool {
      * @throws IllegalArgumentException khi tham số sai (không gọi service đích)
      */
     String execute(JsonNode input, String bearerToken);
+
+    /**
+     * Chuỗi ghi vào audit thay cho tham số thô (chưa cắt). Mặc định ghi nguyên; công cụ có dữ liệu nhạy cảm
+     * (dòng hàng, giá) ghi đè để chỉ giữ độ dài.
+     */
+    default String auditInput(String rawInput) {
+        return rawInput;
+    }
+
+    /** Nháp đơn hàng nằm trong kết quả công cụ (nếu có); mặc định không có. */
+    default AssistantTypes.DraftOrder extractDraft(String output) {
+        return null;
+    }
 }

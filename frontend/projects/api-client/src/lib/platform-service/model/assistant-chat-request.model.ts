@@ -12,6 +12,10 @@ import { AssistantChatRequestMessagesInner } from './assistant-chat-request-mess
 
 export interface AssistantChatRequest { 
     /**
+     * Mã nhà cung cấp (claude, gemini). Bỏ trống thì dùng mặc định của máy chủ; mã lạ hoặc chưa có khóa trả 400.
+     */
+    provider?: string;
+    /**
      * Lịch sử hội thoại; tin cuối phải của người dùng.
      */
     messages: Array<AssistantChatRequestMessagesInner>;

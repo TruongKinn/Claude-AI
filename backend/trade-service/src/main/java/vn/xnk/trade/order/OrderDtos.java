@@ -20,7 +20,9 @@ public final class OrderDtos {
     public record OrderWrite(
             @NotNull UUID contractId,
             @NotNull LocalDate orderDate,
-            @NotEmpty @Valid List<OrderLineWrite> lines) {
+            @NotEmpty @Valid List<OrderLineWrite> lines,
+            /** Tùy chọn. {@code AI_DRAFT} khi form mở từ nháp của Trợ lý; vắng thì là {@code MANUAL}. */
+            OrderOrigin origin) {
     }
 
     public record OrderLineWrite(

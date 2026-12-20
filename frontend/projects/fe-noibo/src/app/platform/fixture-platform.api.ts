@@ -5,6 +5,7 @@ import type { CursorPage } from '../master-data/master-data.api';
 import type { ChatMessage } from '../assistant/assistant.logic';
 import type {
   AssistantAnswer,
+  AssistantProviders,
   DashboardSummary,
   NotificationItem,
   NotificationPage,
@@ -152,13 +153,25 @@ export class FixturePlatformApi implements PlatformApi {
     );
   }
 
-  assistantChat(messages: ChatMessage[]): Observable<AssistantAnswer> {
+  assistantProviders(): Observable<AssistantProviders> {
+    return of({
+      providers: [
+        { id: 'claude', label: 'Claude', model: 'claude-mau', available: true },
+        { id: 'gemini', label: 'Gemini', model: 'gemini-mau', available: false },
+      ],
+      defaultProvider: 'claude',
+    });
+  }
+
+  assistantChat(messages: ChatMessage[], provider?: string): Observable<AssistantAnswer> {
     return defer(() => {
       const last = [...messages].reverse().find((m) => m.role === 'user');
       if (!last) return throwError(() => problem(400, 'VALIDATION_FAILED', 'Cần ít nhất một tin nhắn'));
+      if (provider === 'gemini') return throwError(() => problem(400, 'VALIDATION_FAILED', 'Nhà cung cấp chưa có khóa API'));
       return of({
         reply: `Đây là câu trả lời mẫu (chế độ dữ liệu mẫu, chưa có trợ lý thật) cho: "${last.content}"`,
         toolCalls: [{ tool: 'search_orders', ok: true }],
+        provider: provider ?? 'claude',
       });
     });
   }

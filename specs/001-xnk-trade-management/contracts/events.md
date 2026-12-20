@@ -59,6 +59,7 @@ Số phân vùng khởi điểm: 6 cho mỗi topic nghiệp vụ, 12 cho `xnk.au
 | `order.created` | trade | Tạo đơn | `orderId`, `no`, `contractId`, `partnerId`, `branchId`, `currency`, `direction`, `totalAmount` |
 | `order.approved` | trade | Đơn được duyệt | `orderId`, `no`, `partnerId`, `branchId`, `currency`, `direction`, `totalAmount`, `orderDate`, `lines[]` (`productId`, `hsCode`, `quantity`, `lineTotal`) |
 | `order.cancelled` | trade | Hủy đơn | `orderId`, `reason` |
+| `order.auto_approved` | trade | AI tự duyệt đơn (phát kèm `order.approved`) | `orderId`, `no`, `partnerId`, `branchId`, `currency`, `totalAmount` |
 | `document.submitted` | logistics | Nộp chứng từ | `documentId`, `no`, `type`, `orderId`, `partnerId`, `branchId`, `submittedBy` |
 | `document.approved` | logistics | Duyệt chứng từ | `documentId`, `type`, `orderId`, `partnerId`, `approvedBy` |
 | `document.rejected` | logistics | Từ chối chứng từ | `documentId`, `type`, `orderId`, `rejectedBy`, `reason` |
@@ -72,7 +73,7 @@ Số phân vùng khởi điểm: 6 cho mỗi topic nghiệp vụ, 12 cho `xnk.au
 
 | Consumer (group) | Tiêu thụ | Hành động |
 |------------------|----------|-----------|
-| `platform.notification` | `contract.submitted`, `order.submitted`, `document.submitted`, `contract.approved`, `order.approved`, `order.cancelled`, `document.*`, `shipment.status_changed`, `payment.received`, `exchange_rate.updated` | Tạo `notification`, đẩy WebSocket, gửi email theo `notification_preference` (FR-027) |
+| `platform.notification` | `contract.submitted`, `order.submitted`, `document.submitted`, `contract.approved`, `order.approved`, `order.auto_approved`, `order.cancelled`, `document.*`, `shipment.status_changed`, `payment.received`, `exchange_rate.updated` | Tạo `notification`, đẩy WebSocket, gửi email theo `notification_preference` (FR-027) |
 | `platform.search` | `order.*`, `document.*`, `partner.changed` | Cập nhật chỉ mục OpenSearch (FR-026) |
 | `platform.audit` | `xnk.audit.v1` | Ghi `audit_log` (FR-030, FR-031) |
 | `finance.orders` | `order.approved`, `order.cancelled` | Tạo hoặc hủy `account_item`, tính thuế ước tính |

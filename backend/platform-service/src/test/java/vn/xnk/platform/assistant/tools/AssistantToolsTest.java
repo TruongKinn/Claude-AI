@@ -25,7 +25,7 @@ class AssistantToolsTest {
     private static final String TOKEN = "tok";
     private final DownstreamClient client = mock(DownstreamClient.class);
     private final AssistantProperties props = new AssistantProperties("k", "m", "http://c", 5, 8000, 20, 4000,
-            "http://trade", "http://finance", "http://logistics", Duration.ofSeconds(60));
+            "http://trade", "http://finance", "http://logistics", Duration.ofSeconds(60), "gk", "gm", "http://g", "");
     private final List<AssistantTool> tools = AssistantTools.all(client, props, JSON);
 
     private AssistantTool tool(String name) {

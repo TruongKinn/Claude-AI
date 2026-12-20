@@ -585,6 +585,25 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ApprovalThreshold' }
 
+  /internal/approval-thresholds:
+    servers:
+      - url: /
+    get:
+      tags: [internal]
+      operationId: listApprovalThresholdsForServices
+      summary: Ngưỡng duyệt hợp đồng cho job nền của service khác (không có người dùng). Không mở ra ngoài Nginx
+      x-required-permission: service-account
+      security:
+        - serviceToken: []
+      responses:
+        '200':
+          description: Danh sách ngưỡng duyệt
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/ApprovalThreshold' }
+
   /internal/users/{sub}/access-context:
     servers:
       - url: /

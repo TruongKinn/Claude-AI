@@ -65,6 +65,14 @@ public class TradeOrder extends BaseEntity {
     @Column(name = "approved_by")
     private UUID approvedBy;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "origin", nullable = false, length = 20)
+    private OrderOrigin origin = OrderOrigin.MANUAL;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "approval_mode", length = 10)
+    private ApprovalMode approvalMode;
+
     @Column(name = "reject_reason", length = 1000)
     private String rejectReason;
 
@@ -112,6 +120,17 @@ public class TradeOrder extends BaseEntity {
 
     public void markApprovedBy(UUID userId) {
         this.approvedBy = userId;
+        this.approvalMode = ApprovalMode.HUMAN;
+    }
+
+    /** AI tự duyệt: {@code approvedBy} là danh tính AI, khác người nộp (ràng buộc ck_order_no_self_approval). */
+    public void markApprovedByAi(UUID aiApproverId) {
+        this.approvedBy = aiApproverId;
+        this.approvalMode = ApprovalMode.AI;
+    }
+
+    public void markOrigin(OrderOrigin origin) {
+        this.origin = origin == null ? OrderOrigin.MANUAL : origin;
     }
 
     public void rejectWith(String reason) {
@@ -160,6 +179,14 @@ public class TradeOrder extends BaseEntity {
 
     public UUID getSubmittedBy() {
         return submittedBy;
+    }
+
+    public OrderOrigin getOrigin() {
+        return origin;
+    }
+
+    public ApprovalMode getApprovalMode() {
+        return approvalMode;
     }
 
     public UUID getApprovedBy() {

@@ -171,6 +171,7 @@ class MasterAuthorizationMatrixIT extends MasterIntegrationTest {
                     .queryParam("date", "2025-06-01");
             case "getAccessContext" -> get("/internal/users/" + f.target().sub() + "/access-context")
                     .queryParam("realm", "INTERNAL");
+            case "listApprovalThresholdsForServices" -> get("/internal/approval-thresholds");
             default -> throw new IllegalStateException("Chưa dựng yêu cầu cho thao tác " + op.operationId());
         };
         return builder.header("Authorization", "Bearer " + token);

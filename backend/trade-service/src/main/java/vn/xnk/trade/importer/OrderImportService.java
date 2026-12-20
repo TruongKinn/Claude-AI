@@ -235,7 +235,7 @@ public class OrderImportService {
             }
             Line line = validate(row);
             OrderWrite write = new OrderWrite(line.contractId(), line.orderDate(),
-                    List.of(new OrderLineWrite(line.productId(), line.quantity(), line.unitPrice())));
+                    List.of(new OrderLineWrite(line.productId(), line.quantity(), line.unitPrice())), null);
             tx.executeWithoutResult(status -> orders.create(ctx, orderId, write));
         } catch (RowRejected ex) {
             recordError(jobId, row.rowNo(), ex.field, ex.getMessage());

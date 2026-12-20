@@ -35,7 +35,7 @@ class AnthropicModelClientTest {
 
     private static AssistantProperties props(String apiKey) {
         return new AssistantProperties(apiKey, "claude-sonnet-5-5", BASE, 5, 8000, 20, 4000,
-                "http://trade", "http://finance", "http://logistics", Duration.ofSeconds(60));
+                "http://trade", "http://finance", "http://logistics", Duration.ofSeconds(60), "gk", "gm", "http://g", "");
     }
 
     private static List<ToolSpec> tools() {

@@ -17,6 +17,10 @@ model/assistant-chat-request-messages-inner.model.ts
 model/assistant-chat-request.model.ts
 model/assistant-chat-response-tool-calls-inner.model.ts
 model/assistant-chat-response.model.ts
+model/assistant-draft-order-lines-inner.model.ts
+model/assistant-draft-order.model.ts
+model/assistant-providers-providers-inner.model.ts
+model/assistant-providers.model.ts
 model/audit-log-entry.model.ts
 model/cursor-page-info.model.ts
 model/dashboard-summary-counters-inner.model.ts

@@ -13,6 +13,7 @@ import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
 import type { OrderWriteBody } from '../models';
 import { lineTotal, parseDecimal, sumDecimal, todayInVietnam } from '../trade.logic';
+import { ORDER_DRAFT_STORAGE_KEY, parseStoredOrderPrefill, type OrderPrefill } from '../../assistant/assistant.logic';
 import { formatMoney, tradeErrorMessage } from '../trade-labels';
 
 type LineGroup = FormGroup<{
@@ -329,7 +330,17 @@ export class OrderFormComponent implements OnInit {
         if (preset) {
           this.form.controls.contractId.setValue(preset);
         }
-        this.lines.push(this.lineGroup());
+        const prefill = this.takeOrderDraft();
+        if (prefill) {
+          this.fromAiDraft = true;
+          this.form.patchValue({ contractId: prefill.contractId, orderDate: prefill.orderDate });
+          for (const line of prefill.lines) {
+            this.lines.push(this.lineGroup(line));
+          }
+        }
+        if (this.lines.length === 0) {
+          this.lines.push(this.lineGroup());
+        }
       }
       this.loading.set(false);
     } catch {
@@ -372,6 +383,7 @@ export class OrderFormComponent implements OnInit {
         contractId: raw.contractId,
         orderDate: raw.orderDate,
         lines: raw.lines.map((l) => ({ productId: l.productId, quantity: l.quantity.trim(), unitPrice: l.unitPrice.trim() })),
+        ...(this.fromAiDraft && !this.isEdit() ? { origin: 'AI_DRAFT' as const } : {}),
       };
       let savedId: string;
       if (this.isEdit()) {
@@ -391,6 +403,20 @@ export class OrderFormComponent implements OnInit {
       this.message.error(tradeErrorMessage(err));
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  /** Đọc nháp từ khung chat đúng một lần rồi xóa khóa; sai hình dạng thì bỏ qua. Không ghi nội dung ra log. */
+  /** Đặt khi form được nạp từ nháp của Trợ lý XNK; gửi origin=AI_DRAFT để AI không tự duyệt đơn này. */
+  private fromAiDraft = false;
+
+  private takeOrderDraft(): OrderPrefill | null {
+    try {
+      const raw = sessionStorage.getItem(ORDER_DRAFT_STORAGE_KEY);
+      sessionStorage.removeItem(ORDER_DRAFT_STORAGE_KEY);
+      return parseStoredOrderPrefill(raw);
+    } catch {
+      return null;
     }
   }
 

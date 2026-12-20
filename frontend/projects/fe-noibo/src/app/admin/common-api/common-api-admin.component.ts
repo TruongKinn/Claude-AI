@@ -13,7 +13,8 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
-import { TopbarComponent } from 'shared-ui';
+import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
+import { TopbarComponent, XnkIconComponent } from 'shared-ui';
 import { ApiBuilderComponent } from './api-builder.component';
 import { showSecret } from './secret-dialog';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -74,9 +75,6 @@ const COMMON_API_STYLES = `
   .method.post { background: var(--xnk-status-approved-bg); color: var(--xnk-status-approved-fg); }
   .path { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
   .path code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 360px; }
-  .copy { border: 0; background: transparent; color: var(--xnk-harbor); cursor: pointer; font: inherit; font-size: var(--xnk-text-sm); padding: 0 4px; }
-  .copy:hover { text-decoration: underline; }
-  .copy:focus-visible { outline: 2px solid var(--xnk-focus); outline-offset: 2px; border-radius: 3px; }
   .empty { padding: 28px 16px; text-align: center; color: var(--xnk-text-muted); }
   .empty b { display: block; color: var(--xnk-text); margin-bottom: 2px; }
   .keybox { background: var(--xnk-ink); color: #fff; border-radius: var(--xnk-radius); padding: 16px 18px; margin-bottom: var(--xnk-space-4); display: grid; gap: 10px; }
@@ -91,6 +89,16 @@ const COMMON_API_STYLES = `
   :host ::ng-deep .panel .ant-table { background: transparent; }
   :host ::ng-deep .panel .ant-table-thead > tr > th { background: var(--xnk-paper); color: var(--xnk-text-muted); font-weight: 500; font-size: var(--xnk-text-sm); }
   :host ::ng-deep .panel .ant-table-tbody > tr > td { vertical-align: middle; }
+  .icon-btn { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--xnk-text-muted); }
+  .icon-btn { border-radius: var(--xnk-radius-sm); }
+  .icon-btn:hover:not(:disabled) { color: var(--xnk-text); background: var(--xnk-mist); }
+  .icon-btn:disabled { opacity: 0.35; }
+  .center { text-align: center; }
+  .path-code { color: var(--xnk-text-muted); font-size: 12.5px; }
+  .rate-input { width: 110px; }
+  .icon-btn.danger:hover:not(:disabled) { color: var(--xnk-badge); }
+  .icon-btn xnk-icon { display: inline-flex; width: 16px; height: 16px; }
+  .path .icon-btn { width: 24px; height: 24px; }
   :host ::ng-deep .ant-tabs-nav { margin-bottom: var(--xnk-space-4); }
   @media (max-width: 720px) { .form-row { grid-template-columns: 1fr; } }
 `;
@@ -114,6 +122,8 @@ const COMMON_API_STYLES = `
     NzSwitchModule,
     NzTableModule,
     NzTabsModule,
+    NzTooltipDirective,
+    XnkIconComponent,
   ],
   providers: [{ provide: COMMON_API_ADMIN_API, useClass: HttpCommonApiAdminApi }],
   styles: [LIST_PAGE_STYLES, COMMON_API_STYLES],
@@ -122,7 +132,12 @@ const COMMON_API_STYLES = `
 
     <div class="head">
       <h1 class="page-title">API common</h1>
-      <p class="sub">Mỗi API có UUID và khóa truy cập riêng: đối tác gọi POST tới <code class="mono">/api/common/v1/&#123;uuid&#125;</code> kèm x-api-key hoặc Basic (mật khẩu là khóa của API). "Khóa mã hóa" là tùy chọn: API nào chọn khóa thì phản hồi được mã hóa và đối tác phải dùng đúng khóa đó để giải mã. Mỗi lần gọi đều được ghi nhật ký.</p>
+      <p class="sub">
+        Mỗi API có UUID và khóa truy cập riêng: đối tác gọi POST tới
+        <code class="mono">/api/common/v1/&#123;uuid&#125;</code> kèm x-api-key hoặc Basic (mật khẩu
+        là khóa của API). "Khóa mã hóa" là tùy chọn: API nào chọn khóa thì phản hồi được mã hóa và
+        đối tác phải dùng đúng khóa đó để giải mã. Mỗi lần gọi đều được ghi nhật ký.
+      </p>
     </div>
 
     @if (loadError(); as e) {
@@ -139,20 +154,49 @@ const COMMON_API_STYLES = `
           </span>
         </div>
         <code>{{ k.key }}</code>
-        <p class="keybox-note">Gửi khóa này cho đối tác để giải mã phản hồi. Bạn có thể xem lại bất cứ lúc nào bằng nút "Xem khóa".</p>
+        <p class="keybox-note">
+          Gửi khóa này cho đối tác để giải mã phản hồi. Bạn có thể xem lại bất cứ lúc nào bằng nút
+          "Xem khóa".
+        </p>
       </section>
     }
 
     <nz-tabs [nzSelectedIndex]="tabIndex()" (nzSelectedIndexChange)="tabIndex.set($event)">
       <nz-tab [nzTitle]="tClients">
-        <ng-template #tClients>Khóa mã hóa <span class="count">{{ clients().length }}</span></ng-template>
+        <ng-template #tClients
+          >Khóa mã hóa <span class="count">{{ clients().length }}</span></ng-template
+        >
         <div class="panel">
           <div class="form-row">
-            <input nz-input name="newCode" maxlength="64" placeholder="Mã khóa, vd: doi-tac-abc" [ngModel]="newCode()" (ngModelChange)="newCode.set($event)" />
-            <input nz-input name="newName" maxlength="255" placeholder="Tên đối tác / mô tả" [ngModel]="newName()" (ngModelChange)="newName.set($event)" />
-            <button nz-button nzType="primary" [disabled]="busy() || !canCreate()" (click)="createClient()">Tạo khóa mã hóa</button>
+            <input
+              nz-input
+              name="newCode"
+              maxlength="64"
+              placeholder="Mã khóa, vd: doi-tac-abc"
+              [ngModel]="newCode()"
+              (ngModelChange)="newCode.set($event)"
+            />
+            <input
+              nz-input
+              name="newName"
+              maxlength="255"
+              placeholder="Tên đối tác / mô tả"
+              [ngModel]="newName()"
+              (ngModelChange)="newName.set($event)"
+            />
+            <button
+              nz-button
+              nzType="primary"
+              [disabled]="busy() || !canCreate()"
+              (click)="createClient()"
+            >
+              Tạo khóa mã hóa
+            </button>
           </div>
-          <p class="panel-note" style="padding: 8px 16px 0">Mã gồm chữ thường, số và dấu gạch ngang, từ 3 đến 64 ký tự. Khóa là 32 byte ngẫu nhiên (AES-256-GCM), chọn khóa trong cấu hình từng API nếu muốn mã hóa phản hồi.</p>
+          <p class="panel-note" style="padding: 8px 16px 0">
+            Mã gồm chữ thường, số và dấu gạch ngang, từ 3 đến 64 ký tự. Khóa là 32 byte ngẫu nhiên
+            (AES-256-GCM), chọn khóa trong cấu hình từng API nếu muốn mã hóa phản hồi.
+          </p>
           <nz-table [nzData]="clients()" [nzShowPagination]="false" nzSize="middle">
             <thead>
               <tr>
@@ -168,18 +212,57 @@ const COMMON_API_STYLES = `
                 <tr>
                   <td class="mono">{{ c.code }}</td>
                   <td>{{ c.name }}</td>
-                  <td><span class="dot" [class.ok]="c.enabled"></span>{{ c.enabled ? 'Đang bật' : 'Đã tắt' }}</td>
+                  <td>
+                    <span class="dot" [class.ok]="c.enabled"></span
+                    >{{ c.enabled ? 'Đang bật' : 'Đã tắt' }}
+                  </td>
                   <td class="muted">{{ c.rotatedAt | date: 'dd/MM/yyyy HH:mm' }}</td>
                   <td>
                     <div class="actions">
-                      <button nz-button nzSize="small" [disabled]="busy()" (click)="toggleClient(c)">{{ c.enabled ? 'Tắt' : 'Bật' }}</button>
-                      <button nz-button nzSize="small" [disabled]="busy()" (click)="viewClientKey(c)">Xem khóa</button>
-                      <button nz-button nzSize="small" [disabled]="busy()" (click)="requestRotate(c)">{{ c.hasKey ? 'Xoay khóa' : 'Tạo khóa' }}</button>
+                      <nz-switch
+                        [ngModel]="c.enabled"
+                        [nzDisabled]="busy()"
+                        (ngModelChange)="toggleClient(c)"
+                        [attr.aria-label]="'Bật ' + c.code"
+                      />
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        class="icon-btn"
+                        nz-tooltip
+                        nzTooltipTitle="Xem khóa"
+                        aria-label="Xem khóa"
+                        [disabled]="busy()"
+                        (click)="viewClientKey(c)"
+                      >
+                        <xnk-icon name="eye" />
+                      </button>
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        class="icon-btn"
+                        nz-tooltip
+                        [nzTooltipTitle]="c.hasKey ? 'Xoay khóa' : 'Tạo khóa'"
+                        [attr.aria-label]="c.hasKey ? 'Xoay khóa' : 'Tạo khóa'"
+                        [disabled]="busy()"
+                        (click)="requestRotate(c)"
+                      >
+                        <xnk-icon name="refresh" />
+                      </button>
                     </div>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="5"><div class="empty"><b>Chưa có khóa mã hóa nào</b>Không bắt buộc. Nhập mã và tên ở trên rồi bấm "Tạo khóa mã hóa" nếu muốn mã hóa phản hồi của một API.</div></td></tr>
+                <tr>
+                  <td colspan="5">
+                    <div class="empty">
+                      <b>Chưa có khóa mã hóa nào</b>Không bắt buộc. Nhập mã và tên ở trên rồi bấm
+                      "Tạo khóa mã hóa" nếu muốn mã hóa phản hồi của một API.
+                    </div>
+                  </td>
+                </tr>
               }
             </tbody>
           </nz-table>
@@ -187,27 +270,41 @@ const COMMON_API_STYLES = `
       </nz-tab>
 
       <nz-tab nzTitle="Cấu hình API (SQL)">
-        <xnk-api-builder [endpoints]="endpoints()" [clients]="clients()" (changed)="loadEndpoints()" />
+        <xnk-api-builder
+          [endpoints]="endpoints()"
+          [clients]="clients()"
+          (changed)="loadEndpoints()"
+        />
       </nz-tab>
 
       <nz-tab [nzTitle]="tApis">
-        <ng-template #tApis>API và giới hạn <span class="count">{{ endpoints().length }}</span></ng-template>
+        <ng-template #tApis
+          >API và giới hạn <span class="count">{{ endpoints().length }}</span></ng-template
+        >
         <div class="panel">
           <div class="panel-head">
             <div>
               <div class="panel-title">API đang mở ra ngoài</div>
-              <p class="panel-note">Chỉ API trong danh sách này mới gọi được. Giới hạn tính theo từng API và từng địa chỉ IP gọi tới, mỗi 60 giây. Mỗi API có khóa truy cập riêng.</p>
+              <p class="panel-note">
+                Chỉ API trong danh sách này mới gọi được. Giới hạn tính theo từng API và từng địa
+                chỉ IP gọi tới, mỗi 60 giây. Mỗi API có khóa truy cập riêng.
+              </p>
             </div>
           </div>
-          <nz-table [nzData]="endpoints()" [nzShowPagination]="false" nzSize="middle">
+          <nz-table
+            [nzData]="endpoints()"
+            [nzShowPagination]="false"
+            nzSize="middle"
+            [nzScroll]="{ x: '1120px' }"
+          >
             <thead>
               <tr>
-                <th>API</th>
+                <th nzWidth="160px">API</th>
                 <th>Đường dẫn</th>
-                <th>Mô tả</th>
-                <th nzWidth="90px">Bật</th>
-                <th nzWidth="190px">Khóa truy cập</th>
-                <th nzWidth="240px">Giới hạn / phút</th>
+                <th nzWidth="240px">Mô tả</th>
+                <th nzWidth="80px" nzAlign="center">Bật</th>
+                <th nzWidth="140px">Khóa truy cập</th>
+                <th nzWidth="200px">Giới hạn / phút</th>
               </tr>
             </thead>
             <tbody>
@@ -217,27 +314,98 @@ const COMMON_API_STYLES = `
                   <td>
                     <span class="path">
                       <span class="method" [class.post]="e.method === 'POST'">{{ e.method }}</span>
-                      <code class="mono" [title]="e.path">{{ e.path }}</code>
-                      <button type="button" class="copy" (click)="copy(e.path)">Sao chép</button>
+                      <code class="mono path-code" [title]="e.path">{{ e.path }}</code>
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        class="icon-btn"
+                        nz-tooltip
+                        nzTooltipTitle="Sao chép đường dẫn"
+                        aria-label="Sao chép đường dẫn"
+                        (click)="copy(e.path)"
+                      >
+                        <xnk-icon name="link" />
+                      </button>
                     </span>
                   </td>
-                  <td>{{ e.description }}</td>
-                  <td><nz-switch [ngModel]="e.enabled" [nzDisabled]="busy()" (ngModelChange)="toggleEndpoint(e)" [attr.aria-label]="'Bật ' + e.code" /></td>
+                  <td>
+                    <span [class.muted]="!e.description">{{ e.description || '—' }}</span>
+                  </td>
+                  <td class="center">
+                    <nz-switch
+                      [ngModel]="e.enabled"
+                      [nzDisabled]="busy()"
+                      (ngModelChange)="toggleEndpoint(e)"
+                      [attr.aria-label]="'Bật ' + e.code"
+                    />
+                  </td>
                   <td>
                     <div class="actions">
-                      <button nz-button nzSize="small" [disabled]="busy() || !e.hasAccessKey" (click)="viewAccessKey(e)">Xem khóa</button>
-                      <button nz-button nzSize="small" [disabled]="busy()" (click)="requestRotateAccessKey(e)">{{ e.hasAccessKey ? 'Tạo lại' : 'Cấp khóa' }}</button>
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        class="icon-btn"
+                        nz-tooltip
+                        nzTooltipTitle="Xem khóa"
+                        aria-label="Xem khóa"
+                        [disabled]="busy() || !e.hasAccessKey"
+                        (click)="viewAccessKey(e)"
+                      >
+                        <xnk-icon name="eye" />
+                      </button>
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        class="icon-btn"
+                        nz-tooltip
+                        [nzTooltipTitle]="e.hasAccessKey ? 'Tạo lại khóa' : 'Cấp khóa'"
+                        [attr.aria-label]="e.hasAccessKey ? 'Tạo lại khóa' : 'Cấp khóa'"
+                        [disabled]="busy()"
+                        (click)="requestRotateAccessKey(e)"
+                      >
+                        <xnk-icon name="refresh" />
+                      </button>
                     </div>
                   </td>
                   <td>
                     <div class="actions">
-                      <nz-input-number [ngModel]="rateDraft(e)" (ngModelChange)="setRateDraft(e.code, $event)" [nzMin]="1" [nzMax]="10000" [nzStep]="10" [nzPrecision]="0" name="rate-{{ e.code }}" />
-                      <button nz-button nzSize="small" [disabled]="busy() || !rateChanged(e)" (click)="saveRate(e)">Lưu</button>
+                      <nz-input-number
+                        class="rate-input"
+                        [ngModel]="rateDraft(e)"
+                        (ngModelChange)="setRateDraft(e.code, $event)"
+                        [nzMin]="1"
+                        [nzMax]="10000"
+                        [nzStep]="10"
+                        [nzPrecision]="0"
+                        name="rate-{{ e.code }}"
+                      />
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        class="icon-btn"
+                        nz-tooltip
+                        nzTooltipTitle="Lưu giới hạn"
+                        aria-label="Lưu giới hạn"
+                        [disabled]="busy() || !rateChanged(e)"
+                        (click)="saveRate(e)"
+                      >
+                        <xnk-icon name="check" />
+                      </button>
                     </div>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="6"><div class="empty"><b>Chưa có API nào</b>Tạo API ở tab "Cấu hình API (SQL)".</div></td></tr>
+                <tr>
+                  <td colspan="6">
+                    <div class="empty">
+                      <b>Chưa có API nào</b>Tạo API ở tab "Cấu hình API (SQL)".
+                    </div>
+                  </td>
+                </tr>
               }
             </tbody>
           </nz-table>
@@ -246,9 +414,15 @@ const COMMON_API_STYLES = `
 
       <nz-tab nzTitle="Nhật ký">
         <div class="stats">
-          <div class="stat"><span>Tổng số lần gọi</span><b>{{ totalCalls() }}</b></div>
-          <div class="stat"><span>Không thành công</span><b [class.bad]="totalFailed() > 0">{{ totalFailed() }}</b></div>
-          <div class="stat"><span>Tỷ lệ thành công</span><b>{{ successRate() }}</b></div>
+          <div class="stat">
+            <span>Tổng số lần gọi</span><b>{{ totalCalls() }}</b>
+          </div>
+          <div class="stat">
+            <span>Không thành công</span><b [class.bad]="totalFailed() > 0">{{ totalFailed() }}</b>
+          </div>
+          <div class="stat">
+            <span>Tỷ lệ thành công</span><b>{{ successRate() }}</b>
+          </div>
         </div>
         <div class="panel">
           <div class="panel-head">
@@ -270,16 +444,51 @@ const COMMON_API_STYLES = `
                   <td class="mono">{{ s.apiCode }}</td>
                   <td class="num">{{ s.total }}</td>
                   <td class="num" [class.num-bad]="s.failed > 0">{{ s.failed }}</td>
-                  <td class="muted time">{{ s.lastCalledAt ? (s.lastCalledAt | date: 'dd/MM/yyyy HH:mm:ss') : 'Chưa có lần gọi' }}</td>
+                  <td class="muted time">
+                    {{
+                      s.lastCalledAt
+                        ? (s.lastCalledAt | date: 'dd/MM/yyyy HH:mm:ss')
+                        : 'Chưa có lần gọi'
+                    }}
+                  </td>
                   <td>
                     <div class="actions">
-                      <button nz-button nzSize="small" (click)="filterApi(s.apiCode)">Xem</button>
-                      <button nz-button nzSize="small" nzDanger [disabled]="busy()" (click)="requestPurge(s)">Xóa nhật ký</button>
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        class="icon-btn"
+                        nz-tooltip
+                        nzTooltipTitle="Xem nhật ký của API"
+                        aria-label="Xem nhật ký của API"
+                        (click)="filterApi(s.apiCode)"
+                      >
+                        <xnk-icon name="search" />
+                      </button>
+                      <button
+                        nz-button
+                        nzType="text"
+                        nzSize="small"
+                        class="icon-btn danger"
+                        nz-tooltip
+                        nzTooltipTitle="Xóa nhật ký"
+                        aria-label="Xóa nhật ký"
+                        [disabled]="busy()"
+                        (click)="requestPurge(s)"
+                      >
+                        <xnk-icon name="trash" />
+                      </button>
                     </div>
                   </td>
                 </tr>
               } @empty {
-                <tr><td colspan="5"><div class="empty"><b>Chưa có dữ liệu</b>Nhật ký xuất hiện sau lần gọi API đầu tiên.</div></td></tr>
+                <tr>
+                  <td colspan="5">
+                    <div class="empty">
+                      <b>Chưa có dữ liệu</b>Nhật ký xuất hiện sau lần gọi API đầu tiên.
+                    </div>
+                  </td>
+                </tr>
               }
             </tbody>
           </nz-table>
@@ -287,7 +496,9 @@ const COMMON_API_STYLES = `
 
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Nhật ký gọi API <span class="count">{{ logs().length }}</span></div>
+            <div class="panel-title">
+              Nhật ký gọi API <span class="count">{{ logs().length }}</span>
+            </div>
           </div>
           <div class="filters">
             <nz-select [ngModel]="fApi()" (ngModelChange)="fApi.set($event)" name="fApi">
@@ -296,8 +507,19 @@ const COMMON_API_STYLES = `
                 <nz-option [nzValue]="e.code" [nzLabel]="e.code" />
               }
             </nz-select>
-            <input nz-input name="fClient" maxlength="64" placeholder="Mã client" [ngModel]="fClient()" (ngModelChange)="fClient.set($event)" />
-            <nz-select [ngModel]="fOutcome()" (ngModelChange)="fOutcome.set($event)" name="fOutcome">
+            <input
+              nz-input
+              name="fClient"
+              maxlength="64"
+              placeholder="Mã client"
+              [ngModel]="fClient()"
+              (ngModelChange)="fClient.set($event)"
+            />
+            <nz-select
+              [ngModel]="fOutcome()"
+              (ngModelChange)="fOutcome.set($event)"
+              name="fOutcome"
+            >
               @for (o of outcomes; track o.value) {
                 <nz-option [nzValue]="o.value" [nzLabel]="o.label" />
               }
@@ -306,7 +528,12 @@ const COMMON_API_STYLES = `
             <span class="spacer"></span>
             <span class="muted">{{ logs().length }} bản ghi gần nhất</span>
           </div>
-          <nz-table [nzData]="logs()" [nzShowPagination]="false" nzSize="small" [nzScroll]="{ x: '1100px' }">
+          <nz-table
+            [nzData]="logs()"
+            [nzShowPagination]="false"
+            nzSize="small"
+            [nzScroll]="{ x: '1100px' }"
+          >
             <thead>
               <tr>
                 <th nzWidth="170px">Thời điểm</th>
@@ -322,7 +549,10 @@ const COMMON_API_STYLES = `
             <tbody>
               @for (l of logs(); track l.id) {
                 <tr>
-                  <td class="time">{{ l.occurredAt | date: 'dd/MM/yyyy' }}<small>{{ l.occurredAt | date: 'HH:mm:ss' }}</small></td>
+                  <td class="time">
+                    {{ l.occurredAt | date: 'dd/MM/yyyy'
+                    }}<small>{{ l.occurredAt | date: 'HH:mm:ss' }}</small>
+                  </td>
                   <td class="mono col-api">{{ l.apiCode ?? '—' }}</td>
                   <td class="mono">{{ l.clientCode ?? '—' }}</td>
                   <td>
@@ -331,13 +561,31 @@ const COMMON_API_STYLES = `
                       <code class="mono" [title]="callLabel(l)">{{ l.path }}</code>
                     </span>
                   </td>
-                  <td><span class="http" [class.bad]="l.status >= 500 || l.status === 401 || l.status === 403" [class.warn]="l.status >= 400 && l.status < 500 && l.status !== 401 && l.status !== 403">{{ l.status }}</span></td>
-                  <td class="result"><span class="dot" [class]="'dot ' + toneOf(l.outcome)"></span>{{ outcomeText(l.outcome) }}</td>
+                  <td>
+                    <span
+                      class="http"
+                      [class.bad]="l.status >= 500 || l.status === 401 || l.status === 403"
+                      [class.warn]="
+                        l.status >= 400 && l.status < 500 && l.status !== 401 && l.status !== 403
+                      "
+                      >{{ l.status }}</span
+                    >
+                  </td>
+                  <td class="result">
+                    <span class="dot" [class]="'dot ' + toneOf(l.outcome)"></span
+                    >{{ outcomeText(l.outcome) }}
+                  </td>
                   <td class="num muted">{{ l.durationMs }}</td>
                   <td class="mono">{{ l.remoteIp ?? '—' }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="8"><div class="empty"><b>Không có lần gọi nào khớp</b>Đổi bộ lọc hoặc bấm "Tìm" để tải lại.</div></td></tr>
+                <tr>
+                  <td colspan="8">
+                    <div class="empty">
+                      <b>Không có lần gọi nào khớp</b>Đổi bộ lọc hoặc bấm "Tìm" để tải lại.
+                    </div>
+                  </td>
+                </tr>
               }
             </tbody>
           </nz-table>
@@ -385,8 +633,14 @@ export class CommonApiAdminPageComponent implements OnInit {
   viewClientKey(client: CommonApiClient): void {
     this.run(
       this.api.clientKey(client.id),
-      (r) => showSecret(this.modal, this.message, `Khóa mã hóa của "${client.code}"`, r.key,
-        'Client này chưa có khóa mã hóa. Bấm "Tạo khóa" để sinh khóa.'),
+      (r) =>
+        showSecret(
+          this.modal,
+          this.message,
+          `Khóa mã hóa của "${client.code}"`,
+          r.key,
+          'Client này chưa có khóa mã hóa. Bấm "Tạo khóa" để sinh khóa.',
+        ),
       'Không lấy được khóa.',
     );
   }
@@ -394,8 +648,14 @@ export class CommonApiAdminPageComponent implements OnInit {
   viewAccessKey(endpoint: CommonApiEndpoint): void {
     this.run(
       this.api.endpointAccessKey(endpoint.code),
-      (r) => showSecret(this.modal, this.message, `Khóa truy cập của API "${endpoint.code}"`, r.accessKey,
-        'API này chưa có khóa truy cập. Bấm "Cấp khóa" để sinh khóa.'),
+      (r) =>
+        showSecret(
+          this.modal,
+          this.message,
+          `Khóa truy cập của API "${endpoint.code}"`,
+          r.accessKey,
+          'API này chưa có khóa truy cập. Bấm "Cấp khóa" để sinh khóa.',
+        ),
       'Không lấy được khóa.',
     );
   }
@@ -403,7 +663,9 @@ export class CommonApiAdminPageComponent implements OnInit {
   requestRotateAccessKey(endpoint: CommonApiEndpoint): void {
     const create = !endpoint.hasAccessKey;
     this.modal.confirm({
-      nzTitle: create ? `Cấp khóa truy cập cho "${endpoint.code}"?` : `Tạo lại khóa truy cập của "${endpoint.code}"?`,
+      nzTitle: create
+        ? `Cấp khóa truy cập cho "${endpoint.code}"?`
+        : `Tạo lại khóa truy cập của "${endpoint.code}"?`,
       nzContent: create
         ? 'API chưa có khóa nên mọi lời gọi đang bị từ chối. Khóa mới có thể xem lại bất cứ lúc nào.'
         : 'Khóa cũ hết hiệu lực ngay. Đối tác phải dùng khóa mới trước khi gọi tiếp.',
@@ -414,7 +676,13 @@ export class CommonApiAdminPageComponent implements OnInit {
           this.api.rotateAccessKey(endpoint.code),
           (r) => {
             this.loadEndpoints();
-            showSecret(this.modal, this.message, `Khóa truy cập mới của "${endpoint.code}"`, r.accessKey, '');
+            showSecret(
+              this.modal,
+              this.message,
+              `Khóa truy cập mới của "${endpoint.code}"`,
+              r.accessKey,
+              '',
+            );
           },
           'Không tạo được khóa.',
         ),
@@ -544,7 +812,8 @@ export class CommonApiAdminPageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (rows) => this.logs.set(rows),
-        error: (err: unknown) => this.message.error(commonApiErrorDetail(err) ?? 'Không tải được nhật ký.'),
+        error: (err: unknown) =>
+          this.message.error(commonApiErrorDetail(err) ?? 'Không tải được nhật ký.'),
       });
   }
 

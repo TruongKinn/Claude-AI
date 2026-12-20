@@ -10,10 +10,24 @@ import { NzModalModule, NzModalService } from 'ng-zorro-antd/modal';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
+import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
+import { XnkIconComponent } from 'shared-ui';
 import { COMMON_API_ADMIN_API } from './common-api.api';
-import type { CommonApiClient, CommonApiEndpoint, CommonApiTable, CommonApiTestResult } from './common-api.logic';
+import type {
+  CommonApiClient,
+  CommonApiEndpoint,
+  CommonApiTable,
+  CommonApiTestResult,
+} from './common-api.logic';
 import { showSecret } from './secret-dialog';
-import { commonApiErrorDetail, isSelectSql, isValidApiCode, postmanGuide, selectTemplate, sqlParamNames } from './common-api.logic';
+import {
+  commonApiErrorDetail,
+  isSelectSql,
+  isValidApiCode,
+  postmanGuide,
+  selectTemplate,
+  sqlParamNames,
+} from './common-api.logic';
 
 const STYLES = `
   .panel { background: var(--xnk-paper); border: 1px solid var(--xnk-rule); border-radius: var(--xnk-radius); overflow: hidden; }
@@ -27,6 +41,12 @@ const STYLES = `
   .copy { border: 0; background: transparent; color: var(--xnk-harbor); cursor: pointer; font: inherit; font-size: var(--xnk-text-sm); padding: 0 4px; }
   .copy:hover { text-decoration: underline; }
   .copy:focus-visible { outline: 2px solid var(--xnk-focus); outline-offset: 2px; border-radius: 3px; }
+  .icon-btn { width: 28px; height: 28px; padding: 0; display: inline-flex; align-items: center; justify-content: center; color: var(--xnk-text-muted); border-radius: var(--xnk-radius-sm); }
+  .icon-btn:hover:not(:disabled) { color: var(--xnk-text); background: var(--xnk-mist); }
+  .icon-btn.danger:hover:not(:disabled) { color: var(--xnk-badge); }
+  .icon-btn:disabled { opacity: 0.35; }
+  .icon-btn xnk-icon { display: inline-flex; width: 16px; height: 16px; }
+  .path .icon-btn { width: 24px; height: 24px; }
   .empty { padding: 28px 16px; text-align: center; color: var(--xnk-text-muted); }
   .empty b { display: block; color: var(--xnk-text); margin-bottom: 2px; }
   :host ::ng-deep .panel .ant-table { background: transparent; }
@@ -94,14 +114,31 @@ const STYLES = `
  */
 @Component({
   selector: 'xnk-api-builder',
-  imports: [FormsModule, NzSelectModule, NzButtonModule, NzInputModule, NzInputNumberModule, NzModalModule, NzTableModule, NzTabsModule, NzTagModule],
+  imports: [
+    FormsModule,
+    NzSelectModule,
+    NzButtonModule,
+    NzInputModule,
+    NzInputNumberModule,
+    NzModalModule,
+    NzTableModule,
+    NzTabsModule,
+    NzTagModule,
+    NzTooltipDirective,
+    XnkIconComponent,
+  ],
   styles: [STYLES],
   template: `
     <div class="panel">
       <div class="panel-head">
         <div>
-          <div class="panel-title">API động <span class="count">{{ customs().length }}</span></div>
-          <p class="panel-note">Mỗi API chạy một câu SELECT và gọi bằng <b>POST</b> tới <code class="mono">/api/common/v1/&#123;uuid&#125;</code>. UUID là khóa của API.</p>
+          <div class="panel-title">
+            API động <span class="count">{{ customs().length }}</span>
+          </div>
+          <p class="panel-note">
+            Mỗi API chạy một câu SELECT và gọi bằng <b>POST</b> tới
+            <code class="mono">/api/common/v1/&#123;uuid&#125;</code>. UUID là khóa của API.
+          </p>
         </div>
         <button nz-button nzType="primary" (click)="startNew()">Thêm API</button>
       </div>
@@ -114,7 +151,7 @@ const STYLES = `
             <th>Mô tả</th>
             <th nzWidth="110px">Mã hóa</th>
             <th nzWidth="100px">Trạng thái</th>
-            <th nzWidth="150px">Thao tác</th>
+            <th nzWidth="110px">Thao tác</th>
           </tr>
         </thead>
         <tbody>
@@ -124,22 +161,64 @@ const STYLES = `
               <td>
                 <span class="path">
                   <code class="mono">{{ e.id }}</code>
-                  <button type="button" class="copy" (click)="copy(e.id)">Sao chép</button>
+                  <button
+                    nz-button
+                    nzType="text"
+                    nzSize="small"
+                    class="icon-btn"
+                    nz-tooltip
+                    nzTooltipTitle="Sao chép UUID"
+                    aria-label="Sao chép UUID"
+                    (click)="copy(e.id)"
+                  >
+                    <xnk-icon name="link" />
+                  </button>
                 </span>
               </td>
               <td class="mono">{{ e.params.join(', ') || '—' }}</td>
               <td>{{ e.description }}</td>
               <td class="mono">{{ e.encryptionClientCode ?? '—' }}</td>
-              <td><span class="dot" [class.ok]="e.enabled"></span>{{ e.enabled ? 'Bật' : 'Tắt' }}</td>
+              <td>
+                <span class="dot" [class.ok]="e.enabled"></span>{{ e.enabled ? 'Bật' : 'Tắt' }}
+              </td>
               <td>
                 <div class="actions">
-                  <button nz-button nzSize="small" (click)="edit(e)">Sửa</button>
-                  <button nz-button nzSize="small" nzDanger [disabled]="busy()" (click)="remove(e)">Xóa</button>
+                  <button
+                    nz-button
+                    nzType="text"
+                    nzSize="small"
+                    class="icon-btn"
+                    nz-tooltip
+                    nzTooltipTitle="Sửa"
+                    aria-label="Sửa"
+                    (click)="edit(e)"
+                  >
+                    <xnk-icon name="edit" />
+                  </button>
+                  <button
+                    nz-button
+                    nzType="text"
+                    nzSize="small"
+                    class="icon-btn danger"
+                    nz-tooltip
+                    nzTooltipTitle="Xóa"
+                    aria-label="Xóa"
+                    [disabled]="busy()"
+                    (click)="remove(e)"
+                  >
+                    <xnk-icon name="trash" />
+                  </button>
                 </div>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="7"><div class="empty"><b>Chưa có API động nào</b>Bấm "Thêm API", chọn bảng, viết SELECT rồi chạy thử.</div></td></tr>
+            <tr>
+              <td colspan="7">
+                <div class="empty">
+                  <b>Chưa có API động nào</b>Bấm "Thêm API", chọn bảng, viết SELECT rồi chạy thử.
+                </div>
+              </td>
+            </tr>
           }
         </tbody>
       </nz-table>
@@ -159,27 +238,60 @@ const STYLES = `
       <ng-template #titleTpl>
         <div class="m-title">
           <span>{{ isNew() && !savedId() ? 'Thêm API động' : 'Sửa API' }}</span>
-          @if (code()) { <span class="m-code mono">{{ code() }}</span> }
-          @if (savedId()) { <nz-tag nzColor="green">Đã lưu</nz-tag> }
+          @if (code()) {
+            <span class="m-code mono">{{ code() }}</span>
+          }
+          @if (savedId()) {
+            <nz-tag nzColor="green">Đã lưu</nz-tag>
+          }
         </div>
       </ng-template>
 
       <ng-container *nzModalContent>
-        <nz-tabs class="m-tabs" [nzSelectedIndex]="tab()" (nzSelectedIndexChange)="tab.set($event)" nzSize="large">
+        <nz-tabs
+          class="m-tabs"
+          [nzSelectedIndex]="tab()"
+          (nzSelectedIndexChange)="tab.set($event)"
+          nzSize="large"
+        >
           <nz-tab nzTitle="1. Cấu hình">
             <div class="pane">
               <div class="grid">
                 <div class="field">
                   <label for="b-code">Mã API</label>
-                  <input nz-input id="b-code" maxlength="64" placeholder="vd: danh-sach-hop-dong" [disabled]="!isNew() || !!savedId()" [ngModel]="code()" (ngModelChange)="code.set($event)" />
+                  <input
+                    nz-input
+                    id="b-code"
+                    maxlength="64"
+                    placeholder="vd: danh-sach-hop-dong"
+                    [disabled]="!isNew() || !!savedId()"
+                    [ngModel]="code()"
+                    (ngModelChange)="code.set($event)"
+                  />
                 </div>
                 <div class="field">
                   <label for="b-desc">Mô tả</label>
-                  <input nz-input id="b-desc" maxlength="500" placeholder="API này trả về gì" [ngModel]="description()" (ngModelChange)="description.set($event)" />
+                  <input
+                    nz-input
+                    id="b-desc"
+                    maxlength="500"
+                    placeholder="API này trả về gì"
+                    [ngModel]="description()"
+                    (ngModelChange)="description.set($event)"
+                  />
                 </div>
                 <div class="field">
                   <label for="b-rate">Giới hạn / phút</label>
-                  <nz-input-number id="b-rate" style="width: 100%" [nzMin]="1" [nzMax]="10000" [nzPrecision]="0" [disabled]="!isNew() || !!savedId()" [ngModel]="rate()" (ngModelChange)="rate.set($event ?? 60)" />
+                  <nz-input-number
+                    id="b-rate"
+                    style="width: 100%"
+                    [nzMin]="1"
+                    [nzMax]="10000"
+                    [nzPrecision]="0"
+                    [disabled]="!isNew() || !!savedId()"
+                    [ngModel]="rate()"
+                    (ngModelChange)="rate.set($event ?? 60)"
+                  />
                 </div>
               </div>
 
@@ -191,39 +303,69 @@ const STYLES = `
                     @if (savedId()) {
                       <div class="actions">
                         <button nz-button nzSize="small" (click)="viewAccessKey()">Xem khóa</button>
-                        <button nz-button nzSize="small" (click)="rotateAccessKey()">Tạo lại khóa</button>
+                        <button nz-button nzSize="small" (click)="rotateAccessKey()">
+                          Tạo lại khóa
+                        </button>
                       </div>
                     } @else {
-                      <div class="hint" style="margin-top: 0">Khóa tự sinh khi bạn bấm "Tạo API", xem lại được ở đây và ở tab Cách gọi.</div>
+                      <div class="hint" style="margin-top: 0">
+                        Khóa tự sinh khi bạn bấm "Tạo API", xem lại được ở đây và ở tab Cách gọi.
+                      </div>
                     }
-                    <div class="hint">Gửi kèm header <code>x-api-key</code>, hoặc Basic Auth với mật khẩu là khóa (tên người dùng tùy ý).</div>
+                    <div class="hint">
+                      Gửi kèm header <code>x-api-key</code>, hoặc Basic Auth với mật khẩu là khóa
+                      (tên người dùng tùy ý).
+                    </div>
                   </div>
                   <div class="field">
                     <label>Mã hóa phản hồi <span class="opt">(không bắt buộc)</span></label>
-                    <nz-select nzAllowClear style="width: 100%" nzPlaceHolder="Không mã hóa, trả JSON bản rõ"
-                      [ngModel]="encryptionClientId()" (ngModelChange)="encryptionClientId.set($event ?? null)" name="encClient">
+                    <nz-select
+                      nzAllowClear
+                      style="width: 100%"
+                      nzPlaceHolder="Không mã hóa, trả JSON bản rõ"
+                      [ngModel]="encryptionClientId()"
+                      (ngModelChange)="encryptionClientId.set($event ?? null)"
+                      name="encClient"
+                    >
                       @for (c of encryptionClients(); track c.id) {
                         <nz-option [nzValue]="c.id" [nzLabel]="c.code + ' · ' + c.name" />
                       }
                     </nz-select>
-                    <div class="hint">Chọn một khóa ở tab "Khóa mã hóa": phản hồi được mã hóa AES-256-GCM, đối tác phải dùng đúng khóa đó để giải mã.</div>
+                    <div class="hint">
+                      Chọn một khóa ở tab "Khóa mã hóa": phản hồi được mã hóa AES-256-GCM, đối tác
+                      phải dùng đúng khóa đó để giải mã.
+                    </div>
                   </div>
                 </div>
               </div>
 
               <div class="box">
                 <div class="box-title">Chọn nhanh bảng và cột</div>
-                <nz-select nzShowSearch nzAllowClear nzPlaceHolder="Gõ để tìm bảng, vd: trade.contract" style="width: 100%"
-                  [ngModel]="pickedTable()" (ngModelChange)="pickedTable.set($event)" name="pickTable">
+                <nz-select
+                  nzShowSearch
+                  nzAllowClear
+                  nzPlaceHolder="Gõ để tìm bảng, vd: trade.contract"
+                  style="width: 100%"
+                  [ngModel]="pickedTable()"
+                  (ngModelChange)="pickedTable.set($event)"
+                  name="pickTable"
+                >
                   @for (t of tables(); track t.schema + '.' + t.table) {
-                    <nz-option [nzValue]="t.schema + '.' + t.table" [nzLabel]="t.schema + '.' + t.table" />
+                    <nz-option
+                      [nzValue]="t.schema + '.' + t.table"
+                      [nzLabel]="t.schema + '.' + t.table"
+                    />
                   }
                 </nz-select>
                 @if (picked(); as t) {
                   <div class="chips">
-                    <button nz-button nzSize="small" nzType="primary" (click)="useTemplate(t)">Chèn SELECT mẫu</button>
+                    <button nz-button nzSize="small" nzType="primary" (click)="useTemplate(t)">
+                      Chèn SELECT mẫu
+                    </button>
                     @for (c of t.columns; track c.name) {
-                      <span class="chip mono" [title]="c.type" (click)="insertText(c.name)">{{ c.name }}<small>{{ c.type }}</small></span>
+                      <span class="chip mono" [title]="c.type" (click)="insertText(c.name)"
+                        >{{ c.name }}<small>{{ c.type }}</small></span
+                      >
                     }
                   </div>
                 }
@@ -231,40 +373,84 @@ const STYLES = `
 
               <div class="field">
                 <label for="b-sql">SQL dữ liệu</label>
-                <textarea nz-input class="sql" id="b-sql" spellcheck="false" rows="12" placeholder="SELECT id, code, status FROM logistics.shipment WHERE (:status::text IS NULL OR status = :status) ORDER BY created_at DESC" [ngModel]="sqlData()" (ngModelChange)="sqlData.set($event)"></textarea>
+                <textarea
+                  nz-input
+                  class="sql"
+                  id="b-sql"
+                  spellcheck="false"
+                  rows="12"
+                  placeholder="SELECT id, code, status FROM logistics.shipment WHERE (:status::text IS NULL OR status = :status) ORDER BY created_at DESC"
+                  [ngModel]="sqlData()"
+                  (ngModelChange)="sqlData.set($event)"
+                ></textarea>
                 @if (!sqlOk() && sqlData().trim() !== '') {
-                  <div class="err">SQL phải bắt đầu bằng SELECT hoặc WITH và chỉ có một câu lệnh.</div>
+                  <div class="err">
+                    SQL phải bắt đầu bằng SELECT hoặc WITH và chỉ có một câu lệnh.
+                  </div>
                 }
                 @if (paramNames().length > 0) {
-                  <div class="hint">Tham số phát hiện: @for (p of paramNames(); track p) { <code>{{ p }}</code> }</div>
+                  <div class="hint">
+                    Tham số phát hiện:
+                    @for (p of paramNames(); track p) {
+                      <code>{{ p }}</code>
+                    }
+                  </div>
                 }
               </div>
 
               <div class="two">
                 <div class="field">
                   <label for="b-count">SQL count <span class="opt">(không bắt buộc)</span></label>
-                  <textarea nz-input class="sql-count" id="b-count" spellcheck="false" rows="4" placeholder="Để trống để tự đếm từ SQL dữ liệu" [ngModel]="sqlCount()" (ngModelChange)="sqlCount.set($event)"></textarea>
-                  <div class="hint">Dùng chung tham số với SQL dữ liệu và phải trả đúng một số.</div>
+                  <textarea
+                    nz-input
+                    class="sql-count"
+                    id="b-count"
+                    spellcheck="false"
+                    rows="4"
+                    placeholder="Để trống để tự đếm từ SQL dữ liệu"
+                    [ngModel]="sqlCount()"
+                    (ngModelChange)="sqlCount.set($event)"
+                  ></textarea>
+                  <div class="hint">
+                    Dùng chung tham số với SQL dữ liệu và phải trả đúng một số.
+                  </div>
                 </div>
                 <div class="field">
                   <label>Cột cần giải mã</label>
-                  <nz-select nzMode="tags" nzAllowClear style="width: 100%" nzPlaceHolder="Gõ tên cột rồi Enter, vd: total_value"
-                    [ngModel]="decryptColumns()" (ngModelChange)="decryptColumns.set($event ?? [])" name="decryptColumns">
+                  <nz-select
+                    nzMode="tags"
+                    nzAllowClear
+                    style="width: 100%"
+                    nzPlaceHolder="Gõ tên cột rồi Enter, vd: total_value"
+                    [ngModel]="decryptColumns()"
+                    (ngModelChange)="decryptColumns.set($event ?? [])"
+                    name="decryptColumns"
+                  >
                     @for (c of columnSuggestions(); track c) {
                       <nz-option [nzValue]="c" [nzLabel]="c" />
                     }
                   </nz-select>
-                  <div class="hint">Dùng tên cột (alias) trong kết quả. Cột <code>enc:v1:...</code> được giải mã trước khi trả JSON; cột khác giữ nguyên.</div>
+                  <div class="hint">
+                    Dùng tên cột (alias) trong kết quả. Cột <code>enc:v1:...</code> được giải mã
+                    trước khi trả JSON; cột khác giữ nguyên.
+                  </div>
                 </div>
               </div>
 
               <details class="help">
                 <summary>Cách viết tham số và bộ lọc tùy chọn</summary>
-                <p>Mọi API động gọi bằng <b>POST</b> <code>/api/common/v1/&#123;uuid&#125;</code> với body <code>&#123; "page", "size", "params" &#125;</code>. Tham số không gửi sẽ là null.</p>
+                <p>
+                  Mọi API động gọi bằng <b>POST</b> <code>/api/common/v1/&#123;uuid&#125;</code> với
+                  body <code>&#123; "page", "size", "params" &#125;</code>. Tham số không gửi sẽ là
+                  null.
+                </p>
                 <ul>
                   <li>Lọc tùy chọn: <code>(:status::text IS NULL OR status = :status)</code></li>
                   <li>Tìm gần đúng: <code>name ILIKE :q</code>, gửi <code>"%abc%"</code></li>
-                  <li>Khoảng ngày: <code>created_at BETWEEN :from::timestamptz AND :to::timestamptz</code></li>
+                  <li>
+                    Khoảng ngày:
+                    <code>created_at BETWEEN :from::timestamptz AND :to::timestamptz</code>
+                  </li>
                 </ul>
               </details>
             </div>
@@ -279,7 +465,12 @@ const STYLES = `
                     @for (p of paramNames(); track p) {
                       <div class="field">
                         <label class="mono" [attr.for]="'tp-' + p">{{ p }}</label>
-                        <input nz-input [id]="'tp-' + p" [ngModel]="sample()[p] ?? ''" (ngModelChange)="setSample(p, $event)" />
+                        <input
+                          nz-input
+                          [id]="'tp-' + p"
+                          [ngModel]="sample()[p] ?? ''"
+                          (ngModelChange)="setSample(p, $event)"
+                        />
                       </div>
                     }
                   </div>
@@ -288,9 +479,18 @@ const STYLES = `
                 <div class="hint">SQL này không có tham số.</div>
               }
               <div class="run-bar">
-                <button nz-button nzType="primary" [disabled]="busy() || !sqlOk() || sqlData().trim() === ''" (click)="test()">Chạy thử</button>
+                <button
+                  nz-button
+                  nzType="primary"
+                  [disabled]="busy() || !sqlOk() || sqlData().trim() === ''"
+                  (click)="test()"
+                >
+                  Chạy thử
+                </button>
                 @if (result(); as r) {
-                  <span class="muted">Hiện tối đa 10 dòng đầu · tổng <b>{{ r.total }}</b> dòng</span>
+                  <span class="muted"
+                    >Hiện tối đa 10 dòng đầu · tổng <b>{{ r.total }}</b> dòng</span
+                  >
                 }
               </div>
               @if (testError(); as err) {
@@ -298,21 +498,51 @@ const STYLES = `
               }
               @if (result(); as r) {
                 @if (r.stillEncrypted?.length) {
-                  <div class="warn">Cột còn mã hóa, chưa khai báo giải mã: <b>{{ r.stillEncrypted!.join(', ') }}</b>. Thêm vào "Cột cần giải mã" ở tab Cấu hình.</div>
+                  <div class="warn">
+                    Cột còn mã hóa, chưa khai báo giải mã:
+                    <b>{{ r.stillEncrypted!.join(', ') }}</b>. Thêm vào "Cột cần giải mã" ở tab Cấu
+                    hình.
+                  </div>
                 }
                 <div class="view-switch">
-                  <button nz-button nzSize="small" [nzType]="view() === 'table' ? 'primary' : 'default'" (click)="view.set('table')">Bảng</button>
-                  <button nz-button nzSize="small" [nzType]="view() === 'json' ? 'primary' : 'default'" (click)="view.set('json')">JSON</button>
+                  <button
+                    nz-button
+                    nzSize="small"
+                    [nzType]="view() === 'table' ? 'primary' : 'default'"
+                    (click)="view.set('table')"
+                  >
+                    Bảng
+                  </button>
+                  <button
+                    nz-button
+                    nzSize="small"
+                    [nzType]="view() === 'json' ? 'primary' : 'default'"
+                    (click)="view.set('json')"
+                  >
+                    JSON
+                  </button>
                 </div>
                 @if (view() === 'table') {
                   <div class="result-wrap">
                     <table class="result">
-                      <thead><tr>@for (c of resultColumns(); track c) { <th>{{ c }}</th> }</tr></thead>
+                      <thead>
+                        <tr>
+                          @for (c of resultColumns(); track c) {
+                            <th>{{ c }}</th>
+                          }
+                        </tr>
+                      </thead>
                       <tbody>
                         @for (row of r.data; track $index) {
-                          <tr>@for (c of resultColumns(); track c) { <td [class.num]="isNum(row[c])">{{ cell(row[c]) }}</td> }</tr>
+                          <tr>
+                            @for (c of resultColumns(); track c) {
+                              <td [class.num]="isNum(row[c])">{{ cell(row[c]) }}</td>
+                            }
+                          </tr>
                         } @empty {
-                          <tr><td [attr.colspan]="1" class="muted">Không có dòng nào.</td></tr>
+                          <tr>
+                            <td [attr.colspan]="1" class="muted">Không có dòng nào.</td>
+                          </tr>
                         }
                       </tbody>
                     </table>
@@ -329,27 +559,56 @@ const STYLES = `
               @if (guide(); as g) {
                 <div class="hint">API phải đang bật. Khóa truy cập là khóa riêng của API này.</div>
                 <div class="steps">
-                  <div><b>1</b> Tạo request <b>POST</b>, dán URL bên dưới (UUID là khóa của API này).</div>
-                  <div><b>2</b> Headers: <code>x-api-key</code> = khóa truy cập bên dưới (hoặc Basic Auth: tên người dùng tùy ý, mật khẩu = khóa).</div>
-                  <div><b>3</b> Body: chọn raw, JSON, dán body bên dưới rồi sửa <code>params</code>. <code>size</code> tối đa 1000.</div>
+                  <div>
+                    <b>1</b> Tạo request <b>POST</b>, dán URL bên dưới (UUID là khóa của API này).
+                  </div>
+                  <div>
+                    <b>2</b> Headers: <code>x-api-key</code> = khóa truy cập bên dưới (hoặc Basic
+                    Auth: tên người dùng tùy ý, mật khẩu = khóa).
+                  </div>
+                  <div>
+                    <b>3</b> Body: chọn raw, JSON, dán body bên dưới rồi sửa <code>params</code>.
+                    <code>size</code> tối đa 1000.
+                  </div>
                   @if (encryptionClientId()) {
-                    <div><b>4</b> Phản hồi được mã hóa: giải mã trường <code>payload</code> bằng khóa mã hóa (xem ở tab "Khóa mã hóa").</div>
+                    <div>
+                      <b>4</b> Phản hồi được mã hóa: giải mã trường <code>payload</code> bằng khóa
+                      mã hóa (xem ở tab "Khóa mã hóa").
+                    </div>
                   }
                 </div>
                 <div class="copy-block">
-                  <div class="copy-head"><span>Khóa truy cập (x-api-key)</span>@if (accessKey()) { <button nz-button nzSize="small" (click)="copy(accessKey()!)">Sao chép</button> }</div>
-                  <pre class="out mono">{{ accessKey() ?? 'API chưa có khóa: bấm "Tạo lại khóa" ở tab Cấu hình.' }}</pre>
+                  <div class="copy-head">
+                    <span>Khóa truy cập (x-api-key)</span>
+                    @if (accessKey()) {
+                      <button nz-button nzSize="small" (click)="copy(accessKey()!)">
+                        Sao chép
+                      </button>
+                    }
+                  </div>
+                  <pre class="out mono">{{
+                    accessKey() ?? 'API chưa có khóa: bấm "Tạo lại khóa" ở tab Cấu hình.'
+                  }}</pre>
                 </div>
                 <div class="copy-block">
-                  <div class="copy-head"><span>URL</span><button nz-button nzSize="small" (click)="copy(g.url)">Sao chép</button></div>
+                  <div class="copy-head">
+                    <span>URL</span
+                    ><button nz-button nzSize="small" (click)="copy(g.url)">Sao chép</button>
+                  </div>
                   <pre class="out mono">{{ g.url }}</pre>
                 </div>
                 <div class="copy-block">
-                  <div class="copy-head"><span>Body (JSON)</span><button nz-button nzSize="small" (click)="copy(g.body)">Sao chép</button></div>
+                  <div class="copy-head">
+                    <span>Body (JSON)</span
+                    ><button nz-button nzSize="small" (click)="copy(g.body)">Sao chép</button>
+                  </div>
                   <pre class="out mono">{{ g.body }}</pre>
                 </div>
                 <div class="copy-block">
-                  <div class="copy-head"><span>curl tương đương</span><button nz-button nzSize="small" (click)="copy(g.curl)">Sao chép</button></div>
+                  <div class="copy-head">
+                    <span>curl tương đương</span
+                    ><button nz-button nzSize="small" (click)="copy(g.curl)">Sao chép</button>
+                  </div>
                   <pre class="out mono">{{ g.curl }}</pre>
                 </div>
                 <div class="copy-block">
@@ -358,11 +617,19 @@ const STYLES = `
                 </div>
                 @if (g.decryptNode; as node) {
                   <div class="copy-block">
-                    <div class="copy-head"><span>Giải mã phản hồi (Node.js)</span><button nz-button nzSize="small" (click)="copy(node)">Sao chép</button></div>
+                    <div class="copy-head">
+                      <span>Giải mã phản hồi (Node.js)</span
+                      ><button nz-button nzSize="small" (click)="copy(node)">Sao chép</button>
+                    </div>
                     <pre class="out mono">{{ node }}</pre>
                   </div>
                   <div class="copy-block">
-                    <div class="copy-head"><span>Giải mã phản hồi (Python)</span><button nz-button nzSize="small" (click)="copy(g.decryptPython!)">Sao chép</button></div>
+                    <div class="copy-head">
+                      <span>Giải mã phản hồi (Python)</span
+                      ><button nz-button nzSize="small" (click)="copy(g.decryptPython!)">
+                        Sao chép
+                      </button>
+                    </div>
                     <pre class="out mono">{{ g.decryptPython }}</pre>
                   </div>
                 }
@@ -374,10 +641,20 @@ const STYLES = `
 
       <ng-template #footerTpl>
         <div class="m-footer">
-          <span class="muted">{{ canSave() ? 'Sẵn sàng lưu.' : 'Cần mã API hợp lệ và SQL SELECT/WITH.' }}</span>
+          <span class="muted">{{
+            canSave() ? 'Sẵn sàng lưu.' : 'Cần mã API hợp lệ và SQL SELECT/WITH.'
+          }}</span>
           <div class="actions">
-            <button nz-button [disabled]="busy() || !sqlOk() || sqlData().trim() === ''" (click)="tab.set(1); test()">Chạy thử</button>
-            <button nz-button nzType="primary" [disabled]="busy() || !canSave()" (click)="save()">{{ savedId() ? 'Lưu thay đổi' : 'Tạo API' }}</button>
+            <button
+              nz-button
+              [disabled]="busy() || !sqlOk() || sqlData().trim() === ''"
+              (click)="tab.set(1); test()"
+            >
+              Chạy thử
+            </button>
+            <button nz-button nzType="primary" [disabled]="busy() || !canSave()" (click)="save()">
+              {{ savedId() ? 'Lưu thay đổi' : 'Tạo API' }}
+            </button>
             <button nz-button (click)="editing.set(false)">Đóng</button>
           </div>
         </div>
@@ -410,12 +687,20 @@ export class ApiBuilderComponent {
   readonly result = signal<CommonApiTestResult | null>(null);
   readonly tables = signal<CommonApiTable[]>([]);
   readonly pickedTable = signal<string | null>(null);
-  readonly picked = computed(() => this.tables().find((t) => `${t.schema}.${t.table}` === this.pickedTable()) ?? null);
+  readonly picked = computed(
+    () => this.tables().find((t) => `${t.schema}.${t.table}` === this.pickedTable()) ?? null,
+  );
   readonly testError = signal<string | null>(null);
 
   readonly paramNames = computed(() => sqlParamNames(this.sqlData(), this.sqlCount()));
-  readonly sqlOk = computed(() => isSelectSql(this.sqlData()) && (this.sqlCount().trim() === '' || isSelectSql(this.sqlCount())));
-  readonly canSave = computed(() => this.sqlOk() && isValidApiCode(this.code()) && this.sqlData().trim() !== '');
+  readonly sqlOk = computed(
+    () =>
+      isSelectSql(this.sqlData()) &&
+      (this.sqlCount().trim() === '' || isSelectSql(this.sqlCount())),
+  );
+  readonly canSave = computed(
+    () => this.sqlOk() && isValidApiCode(this.code()) && this.sqlData().trim() !== '',
+  );
   readonly tab = signal(0);
   readonly view = signal<'table' | 'json'>('table');
   readonly resultColumns = computed(() => Object.keys(this.result()?.data[0] ?? {}));
@@ -435,7 +720,14 @@ export class ApiBuilderComponent {
   readonly guide = computed(() => {
     const id = this.savedId();
     return id
-      ? postmanGuide(window.location.origin, id, this.paramNames(), this.sample(), this.accessKey(), this.encryptionClientId() !== null)
+      ? postmanGuide(
+          window.location.origin,
+          id,
+          this.paramNames(),
+          this.sample(),
+          this.accessKey(),
+          this.encryptionClientId() !== null,
+        )
       : null;
   });
 
@@ -445,7 +737,8 @@ export class ApiBuilderComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (rows) => this.tables.set(rows),
-        error: (err: unknown) => this.message.error(commonApiErrorDetail(err) ?? 'Không tải được danh sách bảng.'),
+        error: (err: unknown) =>
+          this.message.error(commonApiErrorDetail(err) ?? 'Không tải được danh sách bảng.'),
       });
   }
 
@@ -515,7 +808,12 @@ export class ApiBuilderComponent {
   test(): void {
     this.reset();
     this.run(
-      this.api.testEndpoint({ sqlData: this.sqlData(), sqlCount: this.sqlCount(), params: this.sample(), decryptColumns: this.decryptColumns() }),
+      this.api.testEndpoint({
+        sqlData: this.sqlData(),
+        sqlCount: this.sqlCount(),
+        params: this.sample(),
+        decryptColumns: this.decryptColumns(),
+      }),
       (r) => this.result.set(r),
       (msg) => this.testError.set(msg),
       'Chạy thử không thành công.',
@@ -550,12 +848,20 @@ export class ApiBuilderComponent {
     this.api
       .endpointAccessKey(code)
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: (r) => this.accessKey.set(r.accessKey), error: () => this.accessKey.set(null) });
+      .subscribe({
+        next: (r) => this.accessKey.set(r.accessKey),
+        error: () => this.accessKey.set(null),
+      });
   }
 
   viewAccessKey(): void {
-    showSecret(this.modal, this.message, `Khóa truy cập của API "${this.code()}"`, this.accessKey(),
-      'API này chưa có khóa truy cập. Bấm "Tạo lại khóa" để sinh khóa.');
+    showSecret(
+      this.modal,
+      this.message,
+      `Khóa truy cập của API "${this.code()}"`,
+      this.accessKey(),
+      'API này chưa có khóa truy cập. Bấm "Tạo lại khóa" để sinh khóa.',
+    );
   }
 
   rotateAccessKey(): void {

@@ -1,3 +1,7 @@
+export * from './assistant-chat-request.model';
+export * from './assistant-chat-request-messages-inner.model';
+export * from './assistant-chat-response.model';
+export * from './assistant-chat-response-tool-calls-inner.model';
 export * from './audit-log-entry.model';
 export * from './cursor-page-info.model';
 export * from './dashboard-summary.model';

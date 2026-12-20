@@ -103,6 +103,10 @@ class PlatformAuthorizationMatrixIT extends AbstractPlatformIT {
         if (path.endsWith("/report-jobs") && "POST".equals(op.method())) {
             builder.contentType(MediaType.APPLICATION_JSON).content("{\"type\":\"ORDERS\"}");
         }
+        if (path.endsWith("/assistant/chat") && "POST".equals(op.method())) {
+            builder.contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"messages\":[{\"role\":\"user\",\"content\":\"xin chào\"}]}");
+        }
         if (path.endsWith("/notification-preferences") && "PUT".equals(op.method())) {
             builder.contentType(MediaType.APPLICATION_JSON).content("[]");
         }

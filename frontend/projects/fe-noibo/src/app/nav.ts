@@ -10,6 +10,7 @@ export const NAV_ITEMS: readonly (NavItem & { permissions?: readonly PermissionC
   { label: 'Chứng từ', route: '/chung-tu', group: 'Nghiệp vụ', icon: 'doc', permissions: ['document:read'] },
   { label: 'Hợp đồng', route: '/hop-dong', group: 'Nghiệp vụ', icon: 'contract', badge: 'MỚI', permissions: ['contract:read'] },
   { label: 'Đơn hàng', route: '/don-hang', group: 'Nghiệp vụ', icon: 'send', permissions: ['order:read'] },
+  { label: 'Trợ lý XNK', route: '/tro-ly', group: 'Nghiệp vụ', icon: 'chart', permissions: ['report:view'] },
   { label: 'Lô hàng', route: '/lo-hang', group: 'Nghiệp vụ', icon: 'ship', permissions: ['shipment:read'] },
   { label: 'Tồn kho', route: '/ton-kho', group: 'Nghiệp vụ', icon: 'box', permissions: ['stock:read'] },
   { label: 'Công nợ', route: '/cong-no', group: 'Quản lý', icon: 'wallet', groupIcon: 'chart', permissions: ['finance:view'] },

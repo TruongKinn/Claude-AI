@@ -4,6 +4,7 @@ README.md
 api.base.service.ts
 api.module.ts
 api/api.ts
+api/assistant.service.ts
 api/audit.service.ts
 api/notifications.service.ts
 api/reports.service.ts
@@ -12,6 +13,10 @@ configuration.ts
 encoder.ts
 git_push.sh
 index.ts
+model/assistant-chat-request-messages-inner.model.ts
+model/assistant-chat-request.model.ts
+model/assistant-chat-response-tool-calls-inner.model.ts
+model/assistant-chat-response.model.ts
 model/audit-log-entry.model.ts
 model/cursor-page-info.model.ts
 model/dashboard-summary-counters-inner.model.ts

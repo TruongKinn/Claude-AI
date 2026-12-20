@@ -152,3 +152,23 @@ Lưu bản sao ra nơi khác máy chủ. Không lưu file `.env` cùng nơi vớ
 Chạy `deploy/backup/restore-drill.sh` với `DRILL_DB` là một cơ sở dữ liệu trống (mặc định `xnk_restore_drill`). Script từ chối chạy nếu `DRILL_DB` trùng `PGDATABASE` hoặc đã có bảng nghiệp vụ, và tự xóa DB sau khi xong trừ khi đặt `KEEP_DRILL_DB=1`. `RTO_BUDGET_SECONDS` mặc định 14400 (4 giờ) để so sánh.
 
 Ghi lại thời gian từng bước, số dòng đối chiếu và thời gian đạt trạng thái sẵn sàng. So sánh với RTO 4 giờ và cập nhật kết quả vào sổ vận hành.
+
+## 5. Trợ lý AI (platform-service)
+
+API `POST /api/platform/v1/assistant/chat`, gọi Claude Messages API (`anthropic-version: 2026-10-21`). Cấu hình ở khối `xnk.assistant` trong `application.yml`.
+
+**Đặt khóa.** Lấy `ANTHROPIC_API_KEY` từ kho secret và truyền cho platform-service qua biến môi trường. Không ghi khóa vào `application*.yml`, mã nguồn, log hay tệp `.env` được commit. Tùy chọn: `ANTHROPIC_MODEL` (mặc định `claude-sonnet-5-5`), `TRADE_SERVICE_URL`, `FINANCE_SERVICE_URL`, `LOGISTICS_SERVICE_URL`.
+
+**Xoay khóa.** Tạo khóa mới trên Claude Console, cập nhật trong kho secret, khởi động lại platform-service (khóa chỉ đọc lúc khởi động), kiểm tra bằng một câu hỏi thử, rồi thu hồi khóa cũ.
+
+**Mã lỗi.**
+
+| Mã | Ý nghĩa | Xử lý |
+|----|---------|-------|
+| 503 | Khóa thiếu hoặc rỗng, hoặc Claude không truy cập được. Service dữ liệu (trade/finance/logistics) lỗi hay quá hạn không gây 503: công cụ trả kết quả lỗi "Dịch vụ dữ liệu tạm thời không khả dụng" trong phản hồi 200 và trợ lý trả lời theo đó | Kiểm tra `ANTHROPIC_API_KEY` đã nạp vào tiến trình, kết nối ra `https://api.anthropic.com` và các `*_SERVICE_URL`; xem log platform-service |
+| 429 | Vượt 20 yêu cầu mỗi phút cho mỗi người dùng | Chờ hết cửa sổ 1 phút; chỉnh luật `assistant` trong `application.yml` nếu cần |
+| 403 | Tài khoản đối tác hoặc thiếu quyền `report:view` | Đúng thiết kế, không phải sự cố |
+
+**Kiểm toán.** Mỗi lần hỏi có một bản ghi `audit_log` với hành động `assistant.chat`, loại ACCESS, lưu câu hỏi (tối đa 500 ký tự) và từng lần gọi công cụ: tên công cụ, tham số (cắt 500 ký tự) và kết quả thành công/lỗi. Bản ghi vẫn được ghi khi lượt hỏi lỗi giữa chừng. Không lưu token, khóa API hay nội dung kết quả công cụ.
+
+**Dữ liệu hội thoại.** Hệ thống không lưu lịch sử hội thoại; trình duyệt gửi lại các tin trước đó trong mỗi yêu cầu.

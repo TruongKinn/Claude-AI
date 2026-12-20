@@ -15,6 +15,7 @@ tags:
   - name: audit
   - name: search
   - name: reports
+  - name: assistant
 
 paths:
   /notifications:
@@ -158,6 +159,33 @@ paths:
                         items: { $ref: '#/components/schemas/SearchHit' }
         '429': { $ref: 'common.yaml#/components/responses/TooManyRequests' }
 
+  /assistant/chat:
+    post:
+      tags: [assistant]
+      operationId: assistantChat
+      summary: Hỏi đáp bằng ngôn ngữ tự nhiên với Trợ lý XNK (chỉ đọc, chỉ realm nội bộ, mỗi lần hỏi đều có audit)
+      x-required-permission: report:view
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssistantChatRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssistantChatResponse' }
+        '400': { $ref: 'common.yaml#/components/responses/BadRequest' }
+        '401': { $ref: 'common.yaml#/components/responses/Unauthorized' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+        '429': { $ref: 'common.yaml#/components/responses/TooManyRequests' }
+        '503':
+          description: Chưa cấu hình khóa Claude API hoặc dịch vụ mô hình không khả dụng.
+          content:
+            application/problem+json:
+              schema: { $ref: 'common.yaml#/components/schemas/Problem' }
+
   /report-jobs:
     get:
       tags: [reports]
@@ -270,6 +298,34 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    AssistantChatRequest:
+      type: object
+      required: [messages]
+      properties:
+        messages:
+          type: array
+          minItems: 1
+          maxItems: 20
+          description: Lịch sử hội thoại; tin cuối phải của người dùng.
+          items:
+            type: object
+            required: [role, content]
+            properties:
+              role: { type: string, enum: [user, assistant] }
+              content: { type: string, minLength: 1, maxLength: 4000 }
+    AssistantChatResponse:
+      type: object
+      required: [reply, toolCalls]
+      properties:
+        reply: { type: string }
+        toolCalls:
+          type: array
+          items:
+            type: object
+            required: [tool, ok]
+            properties:
+              tool: { type: string }
+              ok: { type: boolean }
     Notification:
       type: object
       required: [id, type, title, createdAt]

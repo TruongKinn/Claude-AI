@@ -46,12 +46,30 @@ Chi tiết: [docs/architecture.md](docs/architecture.md).
 | `trade-service` | 8082 | `trade` | Hợp đồng, Incoterms, đơn hàng nhập và xuất, nhập đơn từ XLSX |
 | `logistics-service` | 8083 | `logistics` | Chứng từ có quy trình lập và duyệt (người lập và người duyệt tách biệt), lô hàng, container, kho theo chi nhánh, quét mã độc tệp |
 | `finance-service` | 8084 | `finance` | Công nợ phải thu và phải trả, thuế ước tính, tỷ giá, đối chiếu thanh toán, đánh giá lại công nợ ngoại tệ |
-| `platform-service` | 8085 | `platform` | Tìm kiếm (OpenSearch), thông báo realtime và email, nhật ký kiểm toán `audit_log`, dựng lại chỉ mục |
+| `platform-service` | 8085 | `platform` | Tìm kiếm (OpenSearch), thông báo realtime và email, nhật ký kiểm toán `audit_log`, dựng lại chỉ mục, trợ lý AI hỏi đáp chỉ đọc |
 | `xnk-common` | (thư viện) | | Bảo mật, phân quyền, outbox, lỗi Kafka, job nền, giới hạn tần suất |
 
 Luồng sự kiện ví dụ: `order.approved` do trade-service phát. logistics, finance và platform tiêu thụ để cập nhật bản sao, công nợ, chỉ mục tìm kiếm và gửi thông báo.
 
 Hợp đồng sự kiện: [specs/001-xnk-trade-management/contracts/events.md](specs/001-xnk-trade-management/contracts/events.md). Hợp đồng API OpenAPI nằm trong `specs/001-xnk-trade-management/contracts/openapi/`.
+
+### Trợ lý AI "Trợ lý XNK"
+
+Khung chat cho nhân viên nội bộ hỏi đáp bằng ngôn ngữ tự nhiên về hợp đồng, đơn hàng, công nợ, lô hàng và tỷ giá. Màn hình ở route `/tro-ly` của fe-noibo, API `POST /api/platform/v1/assistant/chat` (platform-service), gọi Claude Messages API bằng `RestClient`.
+
+- Công cụ chỉ đọc (HTTP GET), 8 công cụ: `search_contracts`, `get_contract`, `search_orders`, `get_order`, `search_shipments`, `get_shipment`, `get_account_summary`, `lookup_exchange_rate`. Không có công cụ ghi.
+- Các công cụ gọi trade/finance/logistics bằng chính JWT của người dùng, nên quyền và phạm vi chi nhánh do các service đó quyết định. Bị từ chối thì model chỉ nhận thông báo lỗi ngắn.
+- Chỉ realm nội bộ và quyền `report:view`; tài khoản đối tác nhận 403.
+- Mỗi lần hỏi ghi một bản ghi `audit_log` (hành động `assistant.chat`, loại ACCESS) gồm câu hỏi (cắt 500 ký tự) và từng lần gọi công cụ (tên công cụ, tham số, kết quả thành công/lỗi), không ghi token hay nội dung kết quả. Không lưu lịch sử hội thoại.
+- Giới hạn 20 yêu cầu mỗi phút cho mỗi người dùng (quá mức trả 429).
+
+| Biến môi trường | Mặc định | Ghi chú |
+|-----------------|----------|---------|
+| `ANTHROPIC_API_KEY` | rỗng | Bí mật. Để trống thì API trả 503 |
+| `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Model Claude dùng cho trợ lý |
+| `TRADE_SERVICE_URL`, `FINANCE_SERVICE_URL`, `LOGISTICS_SERVICE_URL` | `http://localhost:8082`, `:8084`, `:8083` | Địa chỉ các service mà công cụ gọi tới |
+
+Vận hành: [docs/runbook.md](docs/runbook.md) mục 5. Thiết kế: [docs/superpowers/specs/2026-12-20-ai-agent-design.md](docs/superpowers/specs/2026-12-20-ai-agent-design.md).
 
 ## Hạ tầng và công nghệ
 

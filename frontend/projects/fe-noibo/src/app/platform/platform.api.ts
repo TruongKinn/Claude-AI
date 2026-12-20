@@ -2,6 +2,7 @@ import { InjectionToken } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type { PlatformService } from 'api-client';
 import type { CursorPage } from '../master-data/master-data.api';
+import type { ChatMessage } from '../assistant/assistant.logic';
 
 /** Kiểu dữ liệu của platform-service (contracts/openapi/platform-service.yaml), đặt tên ngắn cho fe-noibo. */
 export type NotificationItem = PlatformService.Notification;
@@ -9,6 +10,12 @@ export type SearchType = 'order' | 'document' | 'partner';
 export type ReportJobStatus = 'QUEUED' | 'RUNNING' | 'DONE' | 'FAILED';
 export type ReportJobType = 'ORDERS' | 'DOCUMENTS' | 'SHIPMENTS' | 'STOCK' | 'RECEIVABLES_PAYABLES' | 'TAX';
 export type DashboardSummary = PlatformService.DashboardSummary;
+
+/** Câu trả lời của trợ lý XNK: văn bản thuần và danh sách công cụ đã gọi (chỉ tên và kết quả ok). */
+export interface AssistantAnswer {
+  reply: string;
+  toolCalls: { tool: string; ok: boolean }[];
+}
 
 /** Kết quả tìm kiếm: loại dùng chuỗi cố định của fe-noibo (enum sinh ra không gán trực tiếp được từ chuỗi). */
 export interface SearchHit extends Omit<PlatformService.SearchHit, 'type'> {
@@ -57,6 +64,9 @@ export interface PlatformApi {
   getReportDownloadUrl(id: string): Observable<string>;
 
   getDashboardSummary(): Observable<DashboardSummary>;
+
+  /** Hỏi trợ lý XNK (chỉ đọc). Gửi toàn bộ lịch sử hội thoại, tối đa 20 tin. */
+  assistantChat(messages: ChatMessage[]): Observable<AssistantAnswer>;
 }
 
 export const PLATFORM_API = new InjectionToken<PlatformApi>('PLATFORM_API');

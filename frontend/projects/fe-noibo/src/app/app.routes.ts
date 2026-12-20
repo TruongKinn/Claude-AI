@@ -103,6 +103,14 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['report:view'] },
       },
+      // Trợ lý XNK (hỏi đáp chỉ đọc): cùng quyền report:view với tìm kiếm
+      {
+        path: 'tro-ly',
+        loadComponent: () => import('./assistant/assistant.component').then((m) => m.AssistantComponent),
+        title: 'Trợ lý XNK',
+        canActivate: [permissionGuard],
+        data: { permissions: ['report:view'] },
+      },
       {
         path: 'tim-kiem',
         loadComponent: () => import('./search/search-page.component').then((m) => m.SearchPageComponent),

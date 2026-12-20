@@ -1,3 +1,5 @@
+export * from './assistant.service';
+import { AssistantApi } from './assistant.service';
 export * from './audit.service';
 import { AuditApi } from './audit.service';
 export * from './notifications.service';
@@ -6,4 +8,4 @@ export * from './reports.service';
 import { ReportsApi } from './reports.service';
 export * from './search.service';
 import { SearchApi } from './search.service';
-export const APIS = [AuditApi, NotificationsApi, ReportsApi, SearchApi];
+export const APIS = [AssistantApi, AuditApi, NotificationsApi, ReportsApi, SearchApi];

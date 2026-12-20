@@ -68,6 +68,14 @@ spring:
             enable: ${SMTP_STARTTLS:false}
 
 xnk:
+  # Giới hạn tần suất: platform-service chưa nạp rate-limits.yml chung; chỉ khai báo luật của trợ lý AI (tốn chi phí gọi Claude).
+  rate-limit:
+    rules:
+      - name: assistant
+        path-pattern: /api/platform/v1/assistant/**
+        capacity: 20
+        window: 1m
+        key: USER
   # CORS: mặc định cho hai frontend thật và dev server (localhost:4200, 4201). Môi trường thật đặt XNK_CORS_ALLOWED_ORIGINS.
   cors:
     allowed-origins: ${XNK_CORS_ALLOWED_ORIGINS:https://noibo.localhost,https://doitac.localhost,http://localhost:4200,http://localhost:4201}
@@ -115,6 +123,20 @@ xnk:
       secret-key: ${MINIO_SECRET_KEY}
       bucket-reports: ${MINIO_BUCKET_REPORTS:xnk-reports}
       presigned-url-ttl: 60s
+
+  # Trợ lý AI: khóa chỉ lấy từ biến môi trường (rỗng thì API trả 503). Công cụ gọi trade/finance/logistics bằng JWT người dùng.
+  assistant:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${ANTHROPIC_MODEL:claude-sonnet-5-5}
+    base-url: https://api.anthropic.com
+    max-tool-rounds: 5
+    max-result-chars: 8000
+    max-messages: 20
+    max-message-chars: 4000
+    timeout: 60s
+    trade-base-url: ${TRADE_SERVICE_URL:http://localhost:8082}
+    finance-base-url: ${FINANCE_SERVICE_URL:http://localhost:8084}
+    logistics-base-url: ${LOGISTICS_SERVICE_URL:http://localhost:8083}
 
 management:
   endpoints:

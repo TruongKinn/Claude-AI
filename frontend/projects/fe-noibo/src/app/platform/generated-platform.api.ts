@@ -3,7 +3,8 @@ import { map } from 'rxjs';
 import type { Observable } from 'rxjs';
 import { PlatformService } from 'api-client';
 import type { CursorPage } from '../master-data/master-data.api';
-import type { DashboardSummary, NotificationPage, PlatformApi, ReportJob, ReportJobRequest, SearchHit, SearchQuery } from './platform.api';
+import type { ChatMessage } from '../assistant/assistant.logic';
+import type { AssistantAnswer, DashboardSummary, NotificationPage, PlatformApi, ReportJob, ReportJobRequest, SearchHit, SearchQuery } from './platform.api';
 
 /**
  * Cài đặt thật: gọi client sinh từ contracts/openapi/platform-service.yaml.
@@ -14,6 +15,7 @@ export class GeneratedPlatformApi implements PlatformApi {
   private readonly notifications = inject(PlatformService.NotificationsApi);
   private readonly searchApi = inject(PlatformService.SearchApi);
   private readonly reports = inject(PlatformService.ReportsApi);
+  private readonly assistant = inject(PlatformService.AssistantApi);
 
   listNotifications(query: { unread?: boolean; limit?: number; cursor?: string } = {}): Observable<NotificationPage> {
     return this.notifications.listNotifications(query).pipe(
@@ -63,5 +65,15 @@ export class GeneratedPlatformApi implements PlatformApi {
 
   getDashboardSummary(): Observable<DashboardSummary> {
     return this.reports.getDashboardSummary();
+  }
+
+  assistantChat(messages: ChatMessage[]): Observable<AssistantAnswer> {
+    return this.assistant
+      .assistantChat({
+        assistantChatRequest: {
+          messages: messages.map((m) => ({ role: m.role as unknown as PlatformService.AssistantChatRequestMessagesInnerRoleEnum, content: m.content })),
+        },
+      })
+      .pipe(map((res) => ({ reply: res.reply, toolCalls: res.toolCalls })));
   }
 }

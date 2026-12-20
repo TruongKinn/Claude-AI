@@ -7,6 +7,7 @@ api/api.ts
 api/catalog.service.ts
 api/internal.service.ts
 api/me.service.ts
+api/security.service.ts
 api/tax.service.ts
 api/users.service.ts
 configuration.ts
@@ -31,6 +32,8 @@ model/list-tax-rates200-response.model.ts
 model/list-users200-response.model.ts
 model/models.ts
 model/offset-page-info.model.ts
+model/otp-security-status-realms-inner.model.ts
+model/otp-security-status.model.ts
 model/partner-write-contacts-inner.model.ts
 model/partner-write.model.ts
 model/partner.model.ts
@@ -39,6 +42,7 @@ model/product.model.ts
 model/role.model.ts
 model/scope-set-contract-value-limits-inner.model.ts
 model/scope-set.model.ts
+model/set-otp-security-request.model.ts
 model/set-user-roles-request.model.ts
 model/tax-rate.model.ts
 model/user-create.model.ts

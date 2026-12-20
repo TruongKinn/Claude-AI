@@ -22,14 +22,24 @@ import {
   type ChartWidgetDef,
   type ChartWidgetKey,
   type DebtGroup,
+  type DueItem,
   type DueKind,
 } from './dashboard-charts.logic';
 import { DASHBOARD_DATA_API, type OrdersByStatusData } from './dashboard-data.api';
+import { CHART_VISUAL } from './dashboard-visuals.logic';
+import {
+  ColumnsChartComponent,
+  DonutChartComponent,
+  GaugeChartComponent,
+  PipelineChartComponent,
+  StackedBarChartComponent,
+} from './dashboard-visuals.component';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 
 /** Trạng thái tải của một widget: đang tải, lỗi, hoặc có dữ liệu. */
 type Slot<T> = { state: 'loading' } | { state: 'error' } | { state: 'ready'; data: T };
 
-/** Dữ liệu đã chuẩn bị để vẽ: các thanh (hoặc nhóm công nợ) cùng ghi chú. */
+/** Dữ liệu đã chuẩn bị để vẽ: các cột theo trạng thái cùng ghi chú. */
 interface BarsView {
   kind: 'bars';
   bars: ChartBar[];
@@ -38,19 +48,29 @@ interface BarsView {
 }
 interface DebtView {
   kind: 'debt';
-  items: import('./dashboard-charts.logic').DueItem[];
+  items: DueItem[];
   withoutDueDate: number;
   asOf: string;
 }
 type View = BarsView | DebtView;
 
 /**
- * Biểu đồ theo vai trò: vẽ bằng HTML/CSS (không thêm thư viện), mỗi widget tự tải số liệu đã thu hẹp theo phạm vi
- * của người dùng. Bấm một cột đi tới danh sách đã lọc theo trạng thái đó. Component được tải lười từ Tổng quan.
+ * Biểu đồ theo vai trò. Mỗi widget dùng một dạng riêng, chọn theo dữ liệu (xem CHART_VISUAL): cột, donut,
+ * thanh xếp chồng, chuỗi giai đoạn, đồng hồ, và thanh công nợ. Vẽ bằng SVG/HTML/CSS, không thêm thư viện.
+ * Mỗi widget tự tải số liệu đã thu hẹp theo phạm vi của người dùng. Bấm vào đâu cũng đi tới danh sách đã lọc.
+ * Component được tải lười từ Tổng quan.
  */
 @Component({
   selector: 'xnk-dashboard-charts',
-  imports: [RouterLink],
+  imports: [
+    NzButtonModule,
+    RouterLink,
+    ColumnsChartComponent,
+    DonutChartComponent,
+    StackedBarChartComponent,
+    PipelineChartComponent,
+    GaugeChartComponent,
+  ],
   styles: `
     :host {
       display: block;
@@ -78,11 +98,6 @@ type View = BarsView | DebtView;
       margin: 0;
       font-size: var(--xnk-text-md);
       font-weight: 600;
-    }
-    .panel__meta {
-      color: var(--dash-muted);
-      font-size: var(--xnk-text-sm);
-      white-space: nowrap;
     }
     .link {
       color: var(--dash-accent);
@@ -137,6 +152,13 @@ type View = BarsView | DebtView;
       height: 100%;
       border-radius: 5px;
       min-width: 0;
+      transform-origin: left center;
+      animation: grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    }
+    @keyframes grow {
+      from {
+        transform: scaleX(0);
+      }
     }
     .tone--pending {
       background: var(--dash-amber);
@@ -208,16 +230,6 @@ type View = BarsView | DebtView;
     .state--error {
       color: var(--dash-red);
     }
-    .retry {
-      margin-left: var(--xnk-space-2);
-      border: 1px solid var(--dash-rule);
-      border-radius: 6px;
-      background: var(--dash-card);
-      padding: 2px 10px;
-      font: inherit;
-      font-size: var(--xnk-text-sm);
-      cursor: pointer;
-    }
     .skeleton {
       display: grid;
       gap: 14px;
@@ -237,7 +249,8 @@ type View = BarsView | DebtView;
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      .skeleton i {
+      .skeleton i,
+      .bar__fill {
         animation: none;
       }
     }
@@ -255,7 +268,11 @@ type View = BarsView | DebtView;
   template: `
     <div class="grid">
       @for (w of widgets(); track w.key) {
-        <section class="panel" [attr.aria-labelledby]="'chart-' + w.key" [attr.aria-busy]="slotState(w.key) === 'loading'">
+        <section
+          class="panel"
+          [attr.aria-labelledby]="'chart-' + w.key"
+          [attr.aria-busy]="slotState(w.key) === 'loading'"
+        >
           <div class="panel__head">
             <h2 class="panel__title" [id]="'chart-' + w.key">{{ i18n.t(w.title) }}</h2>
             <a class="link" [routerLink]="w.route">{{ i18n.t('Xem tất cả') }}</a>
@@ -264,13 +281,16 @@ type View = BarsView | DebtView;
           @switch (slotState(w.key)) {
             @case ('loading') {
               <div class="skeleton" role="status" [attr.aria-label]="i18n.t('Đang tải số liệu…')">
-                <i style="width: 88%"></i><i style="width: 62%"></i><i style="width: 74%"></i><i style="width: 40%"></i>
+                <i style="width: 88%"></i><i style="width: 62%"></i><i style="width: 74%"></i
+                ><i style="width: 40%"></i>
               </div>
             }
             @case ('error') {
               <p class="state state--error" role="alert">
                 {{ i18n.t('Không tải được số liệu.') }}
-                <button type="button" class="retry" (click)="reload(w.key)">{{ i18n.t('Thử lại') }}</button>
+                <button type="button" nz-button nzType="default" (click)="reload(w.key)">
+                  {{ i18n.t('Thử lại') }}
+                </button>
               </p>
             }
             @default {
@@ -279,17 +299,23 @@ type View = BarsView | DebtView;
                   @if (v.total === 0 && w.key !== 'jobs-health') {
                     <p class="state">{{ i18n.t('Chưa có dữ liệu trong phạm vi của bạn.') }}</p>
                   } @else {
-                    <ul class="bars" role="list">
-                      @for (b of v.bars; track b.key) {
-                        <li>
-                          <a class="bar" [routerLink]="b.link?.route" [queryParams]="b.link?.query" [attr.aria-label]="b.aria">
-                            <span class="bar__label">{{ b.label }}</span>
-                            <span class="bar__track" aria-hidden="true"><span class="bar__fill" [class]="'bar__fill tone--' + b.tone" [style.width.%]="b.percent"></span></span>
-                            <span class="bar__value xnk-num">{{ b.valueText }}</span>
-                          </a>
-                        </li>
+                    @switch (visualOf(w.key)) {
+                      @case ('columns') {
+                        <xnk-columns-chart [bars]="v.bars" />
                       }
-                    </ul>
+                      @case ('donut') {
+                        <xnk-donut-chart [bars]="v.bars" [centerLabel]="i18n.t('Tổng')" />
+                      }
+                      @case ('stacked') {
+                        <xnk-stacked-bar-chart [bars]="v.bars" />
+                      }
+                      @case ('pipeline') {
+                        <xnk-pipeline-chart [bars]="v.bars" />
+                      }
+                      @case ('gauge') {
+                        <xnk-gauge-chart [bars]="v.bars" [caption]="i18n.t('Ổn định')" />
+                      }
+                    }
                   }
                   @if (v.note) {
                     <p class="note">{{ v.note }}</p>
@@ -297,25 +323,49 @@ type View = BarsView | DebtView;
                 } @else {
                   <div class="seg" role="group" [attr.aria-label]="i18n.t('Loại công nợ')">
                     @for (k of dueKinds; track k) {
-                      <button type="button" [attr.aria-pressed]="dueKind() === k" (click)="dueKind.set(k)">{{ kindLabel(k) }}</button>
+                      <button
+                        nz-button
+                        nzType="default"
+                        type="button"
+                        [attr.aria-pressed]="dueKind() === k"
+                        (click)="dueKind.set(k)"
+                      >
+                        {{ kindLabel(k) }}
+                      </button>
                     }
                   </div>
                   @if (debtOf(v); as groups) {
                     @if (groups.length === 0) {
-                      <p class="state">{{ i18n.t('Không có công nợ còn số dư trong phạm vi của bạn.') }}</p>
+                      <p class="state">
+                        {{ i18n.t('Không có công nợ còn số dư trong phạm vi của bạn.') }}
+                      </p>
                     }
                     @for (g of groups; track g.currency) {
                       <div class="group">
                         <div class="group__head">
                           <span>{{ g.currency }}</span>
-                          <span>{{ i18n.t('Tổng') }} <strong class="xnk-num">{{ g.totalText }}</strong></span>
+                          <span
+                            >{{ i18n.t('Tổng') }}
+                            <strong class="xnk-num">{{ g.totalText }}</strong></span
+                          >
                         </div>
                         <ul class="bars" role="list">
                           @for (b of g.bars; track b.key) {
                             <li>
-                              <a class="bar bar--wide" [routerLink]="b.link?.route" [queryParams]="b.link?.query" [attr.aria-label]="b.aria">
+                              <a
+                                class="bar bar--wide"
+                                [routerLink]="b.link?.route"
+                                [queryParams]="b.link?.query"
+                                [attr.aria-label]="b.aria"
+                              >
                                 <span class="bar__label">{{ b.label }}</span>
-                                <span class="bar__track" aria-hidden="true"><span class="bar__fill" [class]="'bar__fill tone--' + b.tone" [style.width.%]="b.percent"></span></span>
+                                <span class="bar__track" aria-hidden="true"
+                                  ><span
+                                    class="bar__fill"
+                                    [class]="'bar__fill tone--' + b.tone"
+                                    [style.width.%]="b.percent"
+                                  ></span
+                                ></span>
                                 <span class="bar__value xnk-num">{{ b.valueText }}</span>
                               </a>
                             </li>
@@ -325,9 +375,18 @@ type View = BarsView | DebtView;
                     }
                   }
                   @if (v.withoutDueDate > 0) {
-                    <p class="note">{{ i18n.t('{count} khoản chưa có hạn thanh toán nên chưa được tính vào các nhóm trên.', { count: v.withoutDueDate }) }}</p>
+                    <p class="note">
+                      {{
+                        i18n.t(
+                          '{count} khoản chưa có hạn thanh toán nên chưa được tính vào các nhóm trên.',
+                          { count: v.withoutDueDate }
+                        )
+                      }}
+                    </p>
                   }
-                  <p class="note">{{ i18n.t('Tính đến ngày {date}.', { date: dateText(v.asOf) }) }}</p>
+                  <p class="note">
+                    {{ i18n.t('Tính đến ngày {date}.', { date: dateText(v.asOf) }) }}
+                  </p>
                 }
               }
             }
@@ -379,6 +438,10 @@ export class DashboardChartsComponent {
     return slot?.state === 'ready' ? slot.data : null;
   }
 
+  visualOf(key: ChartWidgetKey): (typeof CHART_VISUAL)[ChartWidgetKey] {
+    return CHART_VISUAL[key];
+  }
+
   debtOf(v: DebtView): DebtGroup[] {
     return hasDebt(v.items, this.dueKind()) ? debtGroups(v.items, this.dueKind()) : [];
   }
@@ -396,7 +459,8 @@ export class DashboardChartsComponent {
       // Hai biểu đồ chung một phản hồi: tải lại cả hai bằng một lần gọi mới.
       this.ordersShared = null;
       this.load('orders-by-status');
-      if (this.widgets().some((w) => w.key === 'contracts-by-status')) this.load('contracts-by-status');
+      if (this.widgets().some((w) => w.key === 'contracts-by-status'))
+        this.load('contracts-by-status');
       return;
     }
     this.load(key);
@@ -437,7 +501,12 @@ export class DashboardChartsComponent {
           return { kind: 'bars', bars, total: sumOf(r.contracts), note: null };
         });
       case 'documents-by-status':
-        return view(this.data.documentsByStatus(), (r): View => ({ kind: 'bars', bars: documentBars(r.items), total: r.total, note: null }));
+        return view(this.data.documentsByStatus(), (r): View => ({
+          kind: 'bars',
+          bars: documentBars(r.items),
+          total: r.total,
+          note: null,
+        }));
       case 'shipments-in-flight':
         return view(this.data.shipmentsInFlight(), (r): View => {
           return { kind: 'bars', bars: shipmentBars(r.items), total: r.total, note: null };
@@ -456,22 +525,14 @@ export class DashboardChartsComponent {
             kind: 'bars',
             bars: jobHealthBars(r.jobs),
             total: r.jobs.length,
-            note: unavailable ? xnkT('Không kết nối được: {services}.', { services: unavailable }) : null,
+            note: unavailable
+              ? xnkT('Không kết nối được: {services}.', { services: unavailable })
+              : null,
           };
         });
       default:
         return null;
     }
-  }
-
-  private map<A>(source: Observable<A>, project: (a: A) => View): Observable<View> {
-    return new (source.constructor as typeof import('rxjs').Observable<View>)((subscriber) =>
-      source.subscribe({
-        next: (a) => subscriber.next(project(a)),
-        error: (e) => subscriber.error(e),
-        complete: () => subscriber.complete(),
-      }),
-    );
   }
 }
 

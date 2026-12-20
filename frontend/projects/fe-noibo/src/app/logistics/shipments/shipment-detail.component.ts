@@ -1,13 +1,26 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { AccessContextStore, StatusEvent, StatusTimelineComponent, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
+import {
+  AccessContextStore,
+  StatusEvent,
+  StatusTimelineComponent,
+  TopbarComponent,
+  xnkT,
+  XnkI18n,
+} from 'shared-ui';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { formatDate } from '../../trade/trade-labels';
 import { LOGISTICS_API } from '../logistics.api';
-import type { ContainerItem, ShipmentDocumentCheckResult, ShipmentItem, ShipmentStatus, StatusHistoryItem } from '../logistics.models';
+import type {
+  ContainerItem,
+  ShipmentDocumentCheckResult,
+  ShipmentItem,
+  ShipmentStatus,
+  StatusHistoryItem,
+} from '../logistics.models';
 import { documentTypeLabel } from '../logistics-labels';
 import { documentCheckStateLabel } from './document-check.labels';
 import { canCancelShipment, duplicateContainerNos, nextShipmentStatus } from './shipment.logic';
@@ -17,6 +30,9 @@ import {
   shipmentStatusLabel,
   shipmentStatusTone,
 } from '../logistics-labels';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
+import { NzInputModule } from 'ng-zorro-antd/input';
 
 interface ContainerRow {
   containerNo: string;
@@ -25,12 +41,19 @@ interface ContainerRow {
 }
 
 /**
- * Chi tiết lô hàng (/lo-hang/:id): container và dòng thời gian trạng thái.
+ * Chi tiết lô hàng (/shipments/:id): container và dòng thời gian trạng thái.
  * Chuyển trạng thái chỉ hiện bước kế tiếp; hủy chỉ trước IN_TRANSIT. Backend kiểm tra lại mọi lần chuyển.
  */
 @Component({
   selector: 'xnk-shipment-detail-page',
-  imports: [FormsModule, TopbarComponent, StatusTimelineComponent],
+  imports: [
+    NzInputModule,
+    NzTableModule,
+    NzButtonModule,
+    FormsModule,
+    TopbarComponent,
+    StatusTimelineComponent,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -249,23 +272,44 @@ interface ContainerRow {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Lô hàng'), shipment()?.no ?? '…']" [status]="statusInfo()">
+    <xnk-topbar
+      [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Lô hàng'), shipment()?.no ?? '…']"
+      [status]="statusInfo()"
+    >
       <div xnkActions class="bar">
         @if (nextStatus(); as next) {
           @if (canManage()) {
-            <button type="button" class="primary-btn" [disabled]="busy()" (click)="advance(next)">
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [disabled]="busy()"
+              (click)="advance(next)"
+            >
               {{ advanceLabel(next) }}
             </button>
           }
         }
         @if (canManage() && cancellable()) {
-          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy lô hàng') }}</button>
+          <button
+            nz-button
+            nzType="primary"
+            nzDanger
+            type="button"
+            [disabled]="busy()"
+            (click)="confirmCancel()"
+            i18n
+          >
+            {{ i18n.t('Hủy lô hàng') }}
+          </button>
         }
       </div>
     </xnk-topbar>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được lô hàng. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được lô hàng. Thử lại sau.') }}
+      </p>
     }
     @if (actionError(); as message) {
       <p class="error-text" role="alert" style="max-width: 1080px">{{ message }}</p>
@@ -274,128 +318,237 @@ interface ContainerRow {
     @if (shipment(); as s) {
       <div class="layout">
         <div class="col">
-        <section class="card" aria-labelledby="info-title">
-          <div class="card__head">
-            <h2 class="card__title" id="info-title" i18n>{{ i18n.t('Thông tin vận chuyển') }}</h2>
-            <span class="mode-chip">{{ modeText(s.mode) }}</span>
-          </div>
-          <dl class="kv-grid">
-            <div class="kv"><dt i18n>{{ i18n.t('Đối tác') }}</dt><dd>{{ partners.name(s.partnerId) }}</dd></div>
-            <div class="kv"><dt i18n>{{ i18n.t('Hãng vận chuyển') }}</dt><dd>{{ s.carrier || '—' }}</dd></div>
-            <div class="kv"><dt i18n>{{ i18n.t('Số vận đơn đường biển') }}</dt><dd class="mono">{{ s.blNo || '—' }}</dd></div>
-            <div class="kv"><dt i18n>{{ i18n.t('Số vận đơn hàng không') }}</dt><dd class="mono">{{ s.awbNo || '—' }}</dd></div>
-            <span class="kv-sep" aria-hidden="true"></span>
-            <div class="kv"><dt i18n>{{ i18n.t('Dự kiến đi') }}</dt><dd class="xnk-num">{{ dateText(s.etd) }}</dd></div>
-            <div class="kv"><dt i18n>{{ i18n.t('Dự kiến đến') }}</dt><dd class="xnk-num">{{ dateText(s.eta) }}</dd></div>
-            <div class="kv"><dt i18n>{{ i18n.t('Thực tế đi') }}</dt><dd class="xnk-num">{{ dateText(s.atd) }}</dd></div>
-            <div class="kv"><dt i18n>{{ i18n.t('Thực tế đến') }}</dt><dd class="xnk-num">{{ dateText(s.ata) }}</dd></div>
-          </dl>
-
-          <h2 class="card__title" style="margin-top: var(--xnk-space-5, 20px)" i18n>Container</h2>
-          <table class="tbl">
-            <thead>
-              <tr>
-                <th scope="col" i18n>{{ i18n.t('Số container') }}</th>
-                <th scope="col" i18n>{{ i18n.t('Loại') }}</th>
-                <th scope="col" i18n>{{ i18n.t('Số niêm phong') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              @if (!editing()) {
-                @for (c of s.containers ?? []; track c.containerNo) {
-                  <tr>
-                    <td class="mono">{{ c.containerNo }}</td>
-                    <td>{{ c.type || '—' }}</td>
-                    <td class="mono">{{ c.sealNo || '—' }}</td>
-                  </tr>
-                } @empty {
-                  <tr><td colspan="3" class="state" i18n>{{ i18n.t('Chưa có container.') }}</td></tr>
-                }
-              } @else {
-                @for (row of rows(); track $index) {
-                  <tr>
-                    <td><input class="field" [attr.aria-label]="i18n.t('Số container')" [(ngModel)]="row.containerNo" /></td>
-                    <td><input class="field" [attr.aria-label]="i18n.t('Loại container')" [(ngModel)]="row.type" /></td>
-                    <td>
-                      <input class="field" [attr.aria-label]="i18n.t('Số niêm phong')" [(ngModel)]="row.sealNo" />
-                      <button type="button" class="link" style="background: none; border: 0; cursor: pointer" (click)="removeRow($index)" i18n>{{ i18n.t('Xóa') }}</button>
-                    </td>
-                  </tr>
-                }
-              }
-            </tbody>
-          </table>
-
-          @if (containerError(); as message) {
-            <p class="error-text" role="alert">{{ message }}</p>
-          }
-
-          @if (canManage()) {
-            <div class="actions-row">
-              @if (!editing()) {
-                <button type="button" class="ghost-btn" (click)="startEdit(s)" i18n>{{ i18n.t('Sửa container') }}</button>
-              } @else {
-                <button type="button" class="ghost-btn" (click)="addRow()" i18n>{{ i18n.t('Thêm container') }}</button>
-                <button type="button" class="ghost-btn" (click)="editing.set(false)" i18n>{{ i18n.t('Hủy') }}</button>
-                <button type="button" class="primary-btn" [disabled]="busy()" (click)="saveContainers()" i18n>{{ i18n.t('Lưu container') }}</button>
-              }
+          <section class="card" aria-labelledby="info-title">
+            <div class="card__head">
+              <h2 class="card__title" id="info-title" i18n>{{ i18n.t('Thông tin vận chuyển') }}</h2>
+              <span class="mode-chip">{{ modeText(s.mode) }}</span>
             </div>
-          }
-        </section>
-        </div>
+            <dl class="kv-grid">
+              <div class="kv">
+                <dt i18n>{{ i18n.t('Đối tác') }}</dt>
+                <dd>{{ partners.name(s.partnerId) }}</dd>
+              </div>
+              <div class="kv">
+                <dt i18n>{{ i18n.t('Hãng vận chuyển') }}</dt>
+                <dd>{{ s.carrier || '—' }}</dd>
+              </div>
+              <div class="kv">
+                <dt i18n>{{ i18n.t('Số vận đơn đường biển') }}</dt>
+                <dd class="mono">{{ s.blNo || '—' }}</dd>
+              </div>
+              <div class="kv">
+                <dt i18n>{{ i18n.t('Số vận đơn hàng không') }}</dt>
+                <dd class="mono">{{ s.awbNo || '—' }}</dd>
+              </div>
+              <span class="kv-sep" aria-hidden="true"></span>
+              <div class="kv">
+                <dt i18n>{{ i18n.t('Dự kiến đi') }}</dt>
+                <dd class="xnk-num">{{ dateText(s.etd) }}</dd>
+              </div>
+              <div class="kv">
+                <dt i18n>{{ i18n.t('Dự kiến đến') }}</dt>
+                <dd class="xnk-num">{{ dateText(s.eta) }}</dd>
+              </div>
+              <div class="kv">
+                <dt i18n>{{ i18n.t('Thực tế đi') }}</dt>
+                <dd class="xnk-num">{{ dateText(s.atd) }}</dd>
+              </div>
+              <div class="kv">
+                <dt i18n>{{ i18n.t('Thực tế đến') }}</dt>
+                <dd class="xnk-num">{{ dateText(s.ata) }}</dd>
+              </div>
+            </dl>
 
-        <div class="col">
-        <section class="card" aria-labelledby="doccheck-title" data-testid="doc-check">
-          <h2 class="card__title" id="doccheck-title" i18n>{{ i18n.t('Bộ chứng từ') }}</h2>
-          @if (docCheck(); as check) {
-            <p [class]="check.ready ? 'verdict doc-check--ok' : 'verdict doc-check--blocked'" role="status" data-testid="doc-check-verdict">
-              {{ check.ready ? i18n.t('Đủ chứng từ để tiếp tục') : i18n.t('Chưa đủ chứng từ') }}
-            </p>
-            <div class="tbl-scroll">
-              <table class="tbl">
-                <thead>
-                  <tr>
-                    <th scope="col" i18n>{{ i18n.t('Chứng từ') }}</th>
-                    <th scope="col" i18n>{{ i18n.t('Bắt buộc') }}</th>
-                    <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (item of check.items; track item.type) {
+            <h2 class="card__title" style="margin-top: var(--xnk-space-5, 20px)" i18n>Container</h2>
+            <nz-table
+              nzSize="small"
+              [nzShowPagination]="false"
+              [nzFrontPagination]="false"
+              class="tbl"
+            >
+              <thead>
+                <tr>
+                  <th scope="col" i18n>{{ i18n.t('Số container') }}</th>
+                  <th scope="col" i18n>{{ i18n.t('Loại') }}</th>
+                  <th scope="col" i18n>{{ i18n.t('Số niêm phong') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @if (!editing()) {
+                  @for (c of s.containers ?? []; track c.containerNo) {
                     <tr>
-                      <td>{{ documentTypeLabel(item.type) }}</td>
-                      <td>{{ item.required ? i18n.t('Có') : '—' }}</td>
+                      <td>{{ c.containerNo }}</td>
+                      <td>{{ c.type || '—' }}</td>
+                      <td>{{ c.sealNo || '—' }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="3" class="state" i18n>{{ i18n.t('Chưa có container.') }}</td>
+                    </tr>
+                  }
+                } @else {
+                  @for (row of rows(); track $index) {
+                    <tr>
                       <td>
-                        <span [class]="item.state === 'APPROVED' ? 'chip doc-check--ok' : 'chip doc-check--blocked'">{{ documentCheckStateLabel(item.state) }}</span>
-                        @if (item.documentNo) { <span class="doc-no mono">{{ item.documentNo }}</span> }
+                        <input
+                          nz-input
+                          class="field"
+                          [attr.aria-label]="i18n.t('Số container')"
+                          [(ngModel)]="row.containerNo"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          nz-input
+                          class="field"
+                          [attr.aria-label]="i18n.t('Loại container')"
+                          [(ngModel)]="row.type"
+                        />
+                      </td>
+                      <td>
+                        <input
+                          nz-input
+                          class="field"
+                          [attr.aria-label]="i18n.t('Số niêm phong')"
+                          [(ngModel)]="row.sealNo"
+                        />
+                        <button
+                          nz-button
+                          nzType="link"
+                          type="button"
+                          style="background: none; border: 0; cursor: pointer"
+                          (click)="removeRow($index)"
+                          i18n
+                        >
+                          {{ i18n.t('Xóa') }}
+                        </button>
                       </td>
                     </tr>
                   }
-                </tbody>
-              </table>
-            </div>
-            @if (check.issues.length) {
-              <ul class="issues">
-                @for (issue of check.issues; track issue.code + issue.type) {
-                  <li [class]="issue.severity === 'BLOCKER' ? 'doc-check--blocked' : 'doc-check--warn'">
-                    <span><strong>{{ issue.severity === 'BLOCKER' ? i18n.t('Chặn') : i18n.t('Cảnh báo') }}:</strong> {{ issue.message }}</span>
-                  </li>
                 }
-              </ul>
-            }
-          } @else {
-            <p class="state" i18n>{{ i18n.t('Không tải được bộ chứng từ.') }}</p>
-          }
-        </section>
+              </tbody>
+            </nz-table>
 
-        <section class="card" aria-labelledby="timeline-title">
-          <h2 class="card__title" id="timeline-title" i18n>{{ i18n.t('Dòng thời gian') }}</h2>
-          @if (timeline().length) {
-            <xnk-status-timeline [events]="timeline()" [current]="s.status" />
-          } @else {
-            <p class="empty-note" i18n>{{ i18n.t('Chưa có lịch sử trạng thái.') }}</p>
-          }
-        </section>
+            @if (containerError(); as message) {
+              <p class="error-text" role="alert">{{ message }}</p>
+            }
+
+            @if (canManage()) {
+              <div class="actions-row">
+                @if (!editing()) {
+                  <button nz-button nzType="default" type="button" (click)="startEdit(s)" i18n>
+                    {{ i18n.t('Sửa container') }}
+                  </button>
+                } @else {
+                  <button nz-button nzType="default" type="button" (click)="addRow()" i18n>
+                    {{ i18n.t('Thêm container') }}
+                  </button>
+                  <button
+                    nz-button
+                    nzType="default"
+                    type="button"
+                    (click)="editing.set(false)"
+                    i18n
+                  >
+                    {{ i18n.t('Hủy') }}
+                  </button>
+                  <button
+                    nz-button
+                    nzType="primary"
+                    type="button"
+                    [disabled]="busy()"
+                    (click)="saveContainers()"
+                    i18n
+                  >
+                    {{ i18n.t('Lưu container') }}
+                  </button>
+                }
+              </div>
+            }
+          </section>
+        </div>
+
+        <div class="col">
+          <section class="card" aria-labelledby="doccheck-title" data-testid="doc-check">
+            <h2 class="card__title" id="doccheck-title" i18n>{{ i18n.t('Bộ chứng từ') }}</h2>
+            @if (docCheck(); as check) {
+              <p
+                [class]="check.ready ? 'verdict doc-check--ok' : 'verdict doc-check--blocked'"
+                role="status"
+                data-testid="doc-check-verdict"
+              >
+                {{ check.ready ? i18n.t('Đủ chứng từ để tiếp tục') : i18n.t('Chưa đủ chứng từ') }}
+              </p>
+              <div class="tbl-scroll">
+                <nz-table
+                  nzSize="small"
+                  [nzShowPagination]="false"
+                  [nzFrontPagination]="false"
+                  class="tbl"
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col" i18n>{{ i18n.t('Chứng từ') }}</th>
+                      <th scope="col" i18n>{{ i18n.t('Bắt buộc') }}</th>
+                      <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (item of check.items; track item.type) {
+                      <tr>
+                        <td>{{ documentTypeLabel(item.type) }}</td>
+                        <td>{{ item.required ? i18n.t('Có') : '—' }}</td>
+                        <td>
+                          <span
+                            [class]="
+                              item.state === 'APPROVED'
+                                ? 'chip doc-check--ok'
+                                : 'chip doc-check--blocked'
+                            "
+                            >{{ documentCheckStateLabel(item.state) }}</span
+                          >
+                          @if (item.documentNo) {
+                            <span class="doc-no mono">{{ item.documentNo }}</span>
+                          }
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </nz-table>
+              </div>
+              @if (check.issues.length) {
+                <ul class="issues">
+                  @for (issue of check.issues; track issue.code + issue.type) {
+                    <li
+                      [class]="
+                        issue.severity === 'BLOCKER' ? 'doc-check--blocked' : 'doc-check--warn'
+                      "
+                    >
+                      <span
+                        ><strong
+                          >{{
+                            issue.severity === 'BLOCKER' ? i18n.t('Chặn') : i18n.t('Cảnh báo')
+                          }}:</strong
+                        >
+                        {{ i18n.t(issue.message) }}</span
+                      >
+                    </li>
+                  }
+                </ul>
+              }
+            } @else {
+              <p class="state" i18n>{{ i18n.t('Không tải được bộ chứng từ.') }}</p>
+            }
+          </section>
+
+          <section class="card" aria-labelledby="timeline-title">
+            <h2 class="card__title" id="timeline-title" i18n>{{ i18n.t('Dòng thời gian') }}</h2>
+            @if (timeline().length) {
+              <xnk-status-timeline [events]="timeline()" [current]="s.status" />
+            } @else {
+              <p class="empty-note" i18n>{{ i18n.t('Chưa có lịch sử trạng thái.') }}</p>
+            }
+          </section>
         </div>
       </div>
     } @else if (!loadError()) {
@@ -407,7 +560,7 @@ export class ShipmentDetailComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
   protected readonly documentTypeLabel = documentTypeLabel;
   protected readonly documentCheckStateLabel = documentCheckStateLabel;
-  /** Có từ route /lo-hang/:id (withComponentInputBinding). */
+  /** Có từ route /shipments/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
   private readonly api = inject(LOGISTICS_API);
@@ -427,7 +580,9 @@ export class ShipmentDetailComponent implements OnInit {
   readonly rows = signal<ContainerRow[]>([]);
   readonly containerError = signal<string | null>(null);
 
-  readonly canManage = computed(() => this.access.user()?.permissions.includes('shipment:manage') ?? false);
+  readonly canManage = computed(
+    () => this.access.user()?.permissions.includes('shipment:manage') ?? false,
+  );
 
   readonly statusInfo = computed(() => {
     const s = this.shipment();
@@ -447,7 +602,9 @@ export class ShipmentDetailComponent implements OnInit {
   readonly timeline = computed<StatusEvent[]>(() =>
     this.history().map((h) => ({
       status: h.toStatus,
-      label: h.reason ? `${shipmentStatusLabel(h.toStatus as ShipmentStatus)} · ${h.reason}` : shipmentStatusLabel(h.toStatus as ShipmentStatus),
+      label: h.reason
+        ? `${shipmentStatusLabel(h.toStatus as ShipmentStatus)} · ${h.reason}`
+        : shipmentStatusLabel(h.toStatus as ShipmentStatus),
       at: h.at,
       actor: h.actorId.slice(0, 8),
     })),
@@ -497,7 +654,13 @@ export class ShipmentDetailComponent implements OnInit {
   }
 
   startEdit(s: ShipmentItem): void {
-    this.rows.set((s.containers ?? []).map((c) => ({ containerNo: c.containerNo, type: c.type ?? '', sealNo: c.sealNo ?? '' })));
+    this.rows.set(
+      (s.containers ?? []).map((c) => ({
+        containerNo: c.containerNo,
+        type: c.type ?? '',
+        sealNo: c.sealNo ?? '',
+      })),
+    );
     this.containerError.set(null);
     this.editing.set(true);
   }
@@ -513,7 +676,11 @@ export class ShipmentDetailComponent implements OnInit {
   saveContainers(): void {
     const containers: ContainerItem[] = this.rows()
       .filter((r) => r.containerNo.trim() !== '')
-      .map((r) => ({ containerNo: r.containerNo.trim(), type: r.type.trim() || undefined, sealNo: r.sealNo.trim() || undefined }));
+      .map((r) => ({
+        containerNo: r.containerNo.trim(),
+        type: r.type.trim() || undefined,
+        sealNo: r.sealNo.trim() || undefined,
+      }));
     const dups = duplicateContainerNos(containers);
     if (dups.length > 0) {
       this.containerError.set(`${xnkT('Số container bị trùng:')} ${dups.join(', ')}`);

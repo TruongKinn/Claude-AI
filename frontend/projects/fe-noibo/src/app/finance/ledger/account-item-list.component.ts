@@ -9,6 +9,8 @@ import { formatDate, formatMoney } from '../../trade/trade-labels';
 import { FINANCE_API } from '../finance.api';
 import type { AccountItem, AccountItemQuery, AccountItemStatus, AccountKind } from '../finance.models';
 import { accountKindLabel, accountStatusLabel, accountStatusTone, type FinanceTone } from '../finance-labels';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
 const STATUSES: readonly AccountItemStatus[] = ['OPEN', 'PARTIAL', 'SETTLED', 'CANCELLED'];
@@ -26,13 +28,13 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
 /** Công nợ phải thu (AR) và phải trả (AP) theo từng đồng tiền (finance:view). */
 @Component({
   selector: 'xnk-account-item-list-page',
-  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
+  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Công nợ')]">
       <div xnkActions style="display: flex; gap: 8px">
-        <a *xnkHasPermission="'payment:record'" class="ghost-btn" routerLink="/cong-no/doi-soat" i18n>{{ i18n.t('Đối soát') }}</a>
-        <a *xnkHasPermission="'payment:record'" class="primary-btn" routerLink="/cong-no/thanh-toan" i18n>{{ i18n.t('Ghi thanh toán') }}</a>
+        <a nz-button nzType="default" *xnkHasPermission="'payment:record'" routerLink="/ledger/reconciliation" i18n>{{ i18n.t('Đối soát') }}</a>
+        <a nz-button nzType="primary" *xnkHasPermission="'payment:record'" routerLink="/ledger/payments" i18n>{{ i18n.t('Ghi thanh toán') }}</a>
       </div>
     </xnk-topbar>
 
@@ -48,7 +50,7 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Loại') }}</th>
@@ -67,13 +69,13 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
             <tr>
               <td>{{ kindText(i.kind) }}</td>
               <td>{{ partners.name(i.partnerId) }}</td>
-              <td class="mono">{{ i.currency }}</td>
+              <td>{{ i.currency }}</td>
               <td class="num xnk-num">{{ money(i.originalAmount) }}</td>
               <td class="num xnk-num">{{ money(i.outstandingAmount) }}</td>
               <td class="num xnk-num">{{ money(i.baseAmount) }}</td>
               <td class="xnk-num">{{ dateText(i.dueDate) }}</td>
               <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + tone(i.status)">{{ statusText(i.status) }}</span></td>
-              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem công nợ')" [routerLink]="['/cong-no', i.id]"></a></td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem công nợ')" [routerLink]="['/ledger', i.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -81,13 +83,13 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })

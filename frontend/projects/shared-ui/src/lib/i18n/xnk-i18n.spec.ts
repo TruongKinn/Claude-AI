@@ -4,13 +4,15 @@ import { describe, expect, it } from 'vitest';
 import { EN_DASHBOARD_MESSAGES } from './messages.dashboard.en';
 import { EN_MESSAGES } from './messages.en';
 import { EN_SCREEN_MESSAGES } from './messages.screens.en';
+import { EN_UI_MESSAGES } from './messages.ui.en';
+import { EN_DOCS_MESSAGES } from './messages.docs.en';
 import { xnkT } from './xnk-i18n';
 
 const VI_CHARS = /[À-ỹĐđ]/;
 const SRC_ROOT = join(process.cwd(), 'projects'); // vitest chạy từ thư mục frontend
 const SCAN_DIRS = ['fe-noibo/src', 'fe-doitac/src', 'shared-ui/src'].map((d) => join(SRC_ROOT, d));
-// Phạm vi chưa dịch (có chủ đích): mục admin/jobs, admin/security đang sửa ở session khác; dữ liệu mẫu; sinh mã.
-const EXCLUDE = /(\.spec\.ts$|\/i18n\/|fixture|dummy|generated|\/admin\/jobs\/|\/admin\/security\/)/;
+// Phạm vi loại trừ: dữ liệu mẫu (fixture, dummy) và mã sinh tự động. Phần còn lại phải có bản dịch.
+const EXCLUDE = /(\.spec\.ts$|\/i18n\/|fixture|dummy|generated)/;
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -20,7 +22,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const DICT: Record<string, string> = { ...EN_DASHBOARD_MESSAGES, ...EN_MESSAGES, ...EN_SCREEN_MESSAGES };
+const DICT: Record<string, string> = { ...EN_DASHBOARD_MESSAGES, ...EN_MESSAGES, ...EN_SCREEN_MESSAGES, ...EN_UI_MESSAGES, ...EN_DOCS_MESSAGES };
 const unescapeTs = (s: string) => s.replace(/\\(.)/g, (_m, c: string) => (c === 'n' ? '\n' : c));
 
 describe('XnkI18n: bảng dịch', () => {

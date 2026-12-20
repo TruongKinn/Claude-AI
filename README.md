@@ -55,7 +55,7 @@ Hợp đồng sự kiện: [specs/001-xnk-trade-management/contracts/events.md](
 
 ### Trợ lý AI "Trợ lý XNK"
 
-Khung chat cho nhân viên nội bộ hỏi đáp bằng ngôn ngữ tự nhiên về hợp đồng, đơn hàng, công nợ, lô hàng và tỷ giá. Màn hình ở route `/tro-ly` của fe-noibo, API `POST /api/platform/v1/assistant/chat` (platform-service), gọi Claude Messages API hoặc Gemini `generateContent` bằng `RestClient`. Nhà cung cấp nào có khóa API (biến môi trường) thì khả dụng; người dùng chọn trên màn hình, danh sách lấy từ `GET /api/platform/v1/assistant/providers`, `POST /assistant/chat` nhận thêm `provider` tùy chọn (rỗng = mặc định).
+Khung chat cho nhân viên nội bộ hỏi đáp bằng ngôn ngữ tự nhiên về hợp đồng, đơn hàng, công nợ, lô hàng và tỷ giá. Màn hình ở route `/assistant` của fe-noibo, API `POST /api/platform/v1/assistant/chat` (platform-service), gọi Claude Messages API hoặc Gemini `generateContent` bằng `RestClient`. Nhà cung cấp nào có khóa API (biến môi trường) thì khả dụng; người dùng chọn trên màn hình, danh sách lấy từ `GET /api/platform/v1/assistant/providers`, `POST /assistant/chat` nhận thêm `provider` tùy chọn (rỗng = mặc định).
 
 - Công cụ chỉ đọc (HTTP GET), 8 công cụ: `search_contracts`, `get_contract`, `search_orders`, `get_order`, `search_shipments`, `get_shipment`, `get_account_summary`, `lookup_exchange_rate`. Không có công cụ ghi.
 - Các công cụ gọi trade/finance/logistics bằng chính JWT của người dùng, nên quyền và phạm vi chi nhánh do các service đó quyết định. Bị từ chối thì model chỉ nhận thông báo lỗi ngắn.

@@ -14,17 +14,36 @@ import type { PartnerDocumentFile } from '../partner-api/partner.api';
   selector: 'xnk-partner-document-download',
   imports: [XnkIconButtonComponent],
   styles: `
-    :host { display: flex; align-items: center; gap: 8px; }
-    .name { font-weight: 500; }
-    .meta, .status { color: var(--xnk-text-muted); font-size: var(--xnk-text-sm); }
-    .error { color: var(--xnk-status-rejected-fg, #b42318); font-size: var(--xnk-text-sm); }
+    :host {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .name {
+      font-weight: 500;
+    }
+    .meta,
+    .status {
+      color: var(--xnk-text-muted);
+      font-size: var(--xnk-text-sm);
+    }
+    .error {
+      color: var(--xnk-status-rejected-fg, #b42318);
+      font-size: var(--xnk-text-sm);
+    }
   `,
   template: `
     <span class="name">{{ file().fileName }}</span>
     <span class="meta">{{ size() }}</span>
     @switch (access()) {
       @case ('downloadable') {
-        <button type="button" xnkIconBtn="download" [label]="busy() ? i18n.t('Đang chuẩn bị tệp…') : i18n.t('Tải tệp xuống')" [disabled]="busy()" (click)="download()"></button>
+        <button
+          type="button"
+          xnkIconBtn="download"
+          [label]="busy() ? i18n.t('Đang chuẩn bị tệp…') : i18n.t('Tải tệp xuống')"
+          [disabled]="busy()"
+          (click)="download()"
+        ></button>
       }
       @case ('scanning') {
         <span class="status">{{ scanLabel() }}</span>

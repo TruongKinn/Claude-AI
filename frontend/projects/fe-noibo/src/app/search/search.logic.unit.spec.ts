@@ -17,9 +17,9 @@ describe('từ khóa tìm kiếm', () => {
 
 describe('hitRoute', () => {
   it('mở đúng màn hình chi tiết theo loại kết quả', () => {
-    expect(hitRoute(hit('order', 'o1'))).toBe('/don-hang/o1');
-    expect(hitRoute(hit('document', 'd1'))).toBe('/chung-tu/d1');
-    expect(hitRoute(hit('partner', 'p1'))).toBe('/doi-tac/p1');
+    expect(hitRoute(hit('order', 'o1'))).toBe('/orders/o1');
+    expect(hitRoute(hit('document', 'd1'))).toBe('/documents/d1');
+    expect(hitRoute(hit('partner', 'p1'))).toBe('/partners/p1');
   });
 });
 

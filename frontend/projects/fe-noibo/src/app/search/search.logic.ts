@@ -32,11 +32,11 @@ export function searchTypeLabel(type: SearchType): string {
 export function hitRoute(hit: SearchHit): string {
   switch (hit.type) {
     case 'order':
-      return `/don-hang/${hit.id}`;
+      return `/orders/${hit.id}`;
     case 'document':
-      return `/chung-tu/${hit.id}`;
+      return `/documents/${hit.id}`;
     case 'partner':
-      return `/doi-tac/${hit.id}`;
+      return `/partners/${hit.id}`;
   }
 }
 

@@ -6,6 +6,8 @@ import { MASTER_DATA_API, ProductQuery } from '../../master-data/master-data.api
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import type { ProductItem } from '../../master-data/models';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
 
@@ -20,12 +22,12 @@ export function toProductQuery(values: FilterValues): ProductQuery {
 /** Danh sách sản phẩm (product:read). Nút thêm chỉ hiện khi có product:manage. */
 @Component({
   selector: 'xnk-product-list-page',
-  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Danh mục'), i18n.t('Sản phẩm')]">
       <div xnkActions>
-        <a *xnkHasPermission="'product:manage'" class="primary-btn" routerLink="/san-pham/moi" i18n>{{ i18n.t('Thêm sản phẩm') }}</a>
+        <a nz-button nzType="primary" *xnkHasPermission="'product:manage'" routerLink="/products/new" i18n>{{ i18n.t('Thêm sản phẩm') }}</a>
       </div>
     </xnk-topbar>
 
@@ -41,7 +43,7 @@ export function toProductQuery(values: FilterValues): ProductQuery {
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Mã SKU') }}</th>
@@ -55,14 +57,14 @@ export function toProductQuery(values: FilterValues): ProductQuery {
         <tbody>
           @for (p of rows(); track p.id) {
             <tr>
-              <td class="mono">{{ p.sku }}</td>
+              <td>{{ p.sku }}</td>
               <td>{{ p.name }}</td>
               <td>{{ p.unit }}</td>
-              <td class="mono">{{ p.hsCode }}</td>
+              <td>{{ p.hsCode }}</td>
               <td>
                 <span class="xnk-status" [class]="'xnk-status xnk-status--' + (p.status === 'INACTIVE' ? 'cancelled' : 'approved')">{{ p.status === 'INACTIVE' ? inactiveLabel : activeLabel }}</span>
               </td>
-              <td class="actions"><a xnkIconBtn="edit" [label]="i18n.t('Sửa sản phẩm')" [routerLink]="['/san-pham', p.id]" [state]="{ product: p }"></a></td>
+              <td class="actions"><a xnkIconBtn="edit" [label]="i18n.t('Sửa sản phẩm')" [routerLink]="['/products', p.id]" [state]="{ product: p }"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -70,13 +72,13 @@ export function toProductQuery(values: FilterValues): ProductQuery {
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })

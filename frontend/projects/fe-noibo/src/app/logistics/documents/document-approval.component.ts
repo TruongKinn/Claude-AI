@@ -96,10 +96,10 @@ import { logisticsErrorMessage } from '../logistics-labels';
       @if (actions().canApprove || actions().canReject) {
         <div class="bar">
           @if (actions().canReject) {
-            <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
+            <button nz-button nzType="default" type="button" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
           }
           @if (actions().canApprove) {
-            <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
+            <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
           }
         </div>
       }
@@ -112,8 +112,8 @@ import { logisticsErrorMessage } from '../logistics-labels';
             <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do từ chối.') }}</small>
           }
           <div class="bar">
-            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
-            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
+            <button nz-button nzType="default" type="button" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
+            <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
           </div>
         </div>
       }

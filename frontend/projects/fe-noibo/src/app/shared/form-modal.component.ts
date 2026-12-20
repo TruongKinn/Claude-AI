@@ -2,7 +2,7 @@ import { NgComponentOutlet } from '@angular/common';
 import { Component, OnInit, Type, inject, signal } from '@angular/core';
 import { ActivatedRoute, Route, Router } from '@angular/router';
 import { NzModalModule } from 'ng-zorro-antd/modal';
-import { permissionGuard } from 'shared-ui';
+import { XnkI18n, permissionGuard } from 'shared-ui';
 
 type Loader = () => Promise<Type<unknown>>;
 
@@ -20,9 +20,9 @@ type Loader = () => Promise<Type<unknown>>;
     }
     @if (form(); as formCmp) {
       <nz-modal
-       nzVisible
+        nzVisible
         [nzClassName]="modalClass"
-        [nzTitle]="title"
+        [nzTitle]="i18n.t(title)"
         [nzFooter]="null"
         [nzWidth]="width"
         [nzMaskClosable]="false"
@@ -42,10 +42,13 @@ export class FormModalComponent implements OnInit {
 
   protected readonly list = signal<Type<unknown> | null>(null);
   protected readonly form = signal<Type<unknown> | null>(null);
+  protected readonly i18n = inject(XnkI18n);
   protected readonly title = (this.route.snapshot.title as string | undefined) ?? '';
   protected readonly width = (this.route.snapshot.data['modalWidth'] as number | undefined) ?? 760;
   protected readonly params: Record<string, unknown> = { ...this.route.snapshot.params };
-  protected readonly modalClass = this.route.snapshot.data['detail'] ? 'xnk-form-modal xnk-detail-modal' : 'xnk-form-modal';
+  protected readonly modalClass = this.route.snapshot.data['detail']
+    ? 'xnk-form-modal xnk-detail-modal'
+    : 'xnk-form-modal';
   private readonly listPath = this.route.snapshot.data['listPath'] as string;
 
   async ngOnInit(): Promise<void> {

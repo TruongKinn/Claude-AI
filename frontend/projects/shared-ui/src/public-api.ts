@@ -24,6 +24,7 @@ export * from './lib/table/data-table.component';
 export * from './lib/table/filter-bar.component';
 export * from './lib/timeline/status-timeline.component';
 export * from './lib/forms/date-picker.component';
+export * from './lib/forms/money-input.directive';
 export * from './lib/forms/icon-button.component';
 export * from './lib/forms/page-size.component';
 export * from './lib/help/flow-diagram.component';

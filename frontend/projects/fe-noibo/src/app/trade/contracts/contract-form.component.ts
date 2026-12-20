@@ -1,13 +1,26 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, NonNullableFormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { firstValueFrom, catchError, map, merge, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
+import {
+  AccessContextStore,
+  TopbarComponent,
+  XnkDatePickerComponent,
+  XnkMoneyInputDirective,
+  xnkT,
+  XnkI18n,
+} from 'shared-ui';
 import { WorkingBranchStore } from '../../branch/working-branch.store';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -34,17 +47,25 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
 }
 
 /**
- * Tạo hợp đồng (/hop-dong/moi) hoặc sửa hợp đồng DRAFT, APPROVED (/hop-dong/:id/sua).
+ * Tạo hợp đồng (/contracts/new) hoặc sửa hợp đồng DRAFT, APPROVED (/contracts/:id/edit).
  * Cảnh báo ngưỡng chỉ là ước tính trên giao diện; ngưỡng áp dụng thật là ngưỡng tại thời điểm nộp (backend).
  */
 @Component({
   selector: 'xnk-contract-form-page',
-  imports: [XnkDatePickerComponent, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, NzSelectModule],
+  imports: [
+    XnkDatePickerComponent,
+    XnkMoneyInputDirective,
+    ReactiveFormsModule,
+    RouterLink,
+    TopbarComponent,
+    NzButtonModule,
+    NzInputModule,
+    NzSelectModule,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
       .card {
-        max-width: 720px;
         background: var(--xnk-paper);
         border: 1px solid var(--xnk-rule);
         border-radius: 8px;
@@ -53,8 +74,15 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
       }
       .grid {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0 var(--xnk-space-4);
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0 var(--xnk-space-6);
+      }
+      .span-2 {
+        grid-column: span 2;
+      }
+      nz-select,
+      input[nz-input] {
+        width: 100%;
       }
       .field {
         display: flex;
@@ -77,7 +105,6 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
         color: var(--xnk-status-rejected-fg);
       }
       .notice {
-        max-width: 720px;
         border: 1px solid var(--xnk-status-pending-fg);
         background: var(--xnk-status-pending-bg);
         color: var(--xnk-text);
@@ -89,11 +116,14 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
         display: flex;
         gap: 8px;
         justify-content: flex-end;
-        max-width: 720px;
+        margin-top: var(--xnk-space-4);
       }
       @media (max-width: 900px) {
         .grid {
           grid-template-columns: 1fr;
+        }
+        .span-2 {
+          grid-column: auto;
         }
       }
     `,
@@ -104,12 +134,16 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
     <h1 class="page-title">{{ isEdit() ? editTitle : newTitle }}</h1>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được hợp đồng. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được hợp đồng. Thử lại sau.') }}
+      </p>
     }
 
     @if (!loading() && !loadError()) {
       @if (readOnly()) {
-        <p class="notice" role="status" i18n>{{ i18n.t('Hợp đồng ở trạng thái này không sửa được.') }}</p>
+        <p class="notice" role="status" i18n>
+          {{ i18n.t('Hợp đồng ở trạng thái này không sửa được.') }}
+        </p>
       }
 
       @if (director().required) {
@@ -117,7 +151,9 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
           <strong i18n>{{ i18n.t('Hợp đồng này cần Giám đốc XNK duyệt.') }}</strong>
           <span i18n>{{ i18n.t('Giá trị đạt hoặc vượt ngưỡng hiện hành:') }}</span>
           <span class="xnk-num">{{ thresholdText() }}</span>
-          <span class="hint" style="display: block" i18n>{{ i18n.t('Hệ thống xác định lại ngưỡng khi bạn nộp duyệt.') }}</span>
+          <span class="hint" style="display: block" i18n>{{
+            i18n.t('Hệ thống xác định lại ngưỡng khi bạn nộp duyệt.')
+          }}</span>
         </div>
       }
 
@@ -125,7 +161,12 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
         <div class="grid">
           <label class="field">
             <span i18n>{{ i18n.t('Đối tác') }}</span>
-            <nz-select formControlName="partnerId" [nzOptions]="partnerOptions()" nzShowSearch [attr.aria-label]="i18n.t('Đối tác')" />
+            <nz-select
+              formControlName="partnerId"
+              [nzOptions]="partnerOptions()"
+              nzShowSearch
+              [attr.aria-label]="i18n.t('Đối tác')"
+            />
             @if (form.controls.partnerId.touched && form.controls.partnerId.invalid) {
               <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn đối tác.') }}</small>
             }
@@ -133,7 +174,11 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
 
           <label class="field">
             <span i18n>{{ i18n.t('Chi nhánh') }}</span>
-            <nz-select formControlName="branchId" [nzOptions]="branchOptions()" [attr.aria-label]="i18n.t('Chi nhánh')" />
+            <nz-select
+              formControlName="branchId"
+              [nzOptions]="branchOptions()"
+              [attr.aria-label]="i18n.t('Chi nhánh')"
+            />
             @if (form.controls.branchId.touched && form.controls.branchId.invalid) {
               <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn chi nhánh.') }}</small>
             }
@@ -141,22 +186,34 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
 
           <label class="field">
             <span i18n>{{ i18n.t('Hướng') }}</span>
-            <nz-select formControlName="direction" [nzOptions]="directionOptions" [attr.aria-label]="i18n.t('Hướng')" />
+            <nz-select
+              formControlName="direction"
+              [nzOptions]="directionOptions"
+              [attr.aria-label]="i18n.t('Hướng')"
+            />
           </label>
 
           <label class="field">
             <span i18n>Incoterms</span>
-            <nz-select formControlName="incoterm" [nzOptions]="incotermOptions" aria-label="Incoterms" />
+            <nz-select
+              formControlName="incoterm"
+              [nzOptions]="incotermOptions"
+              aria-label="Incoterms"
+            />
           </label>
 
-          <label class="field">
+          <label class="field span-2">
             <span i18n>{{ i18n.t('Địa điểm Incoterms') }}</span>
             <input nz-input formControlName="incotermPlace" maxlength="200" />
           </label>
 
           <label class="field">
             <span i18n>{{ i18n.t('Đồng tiền') }}</span>
-            <nz-select formControlName="currency" [nzOptions]="currencyOptions()" [attr.aria-label]="i18n.t('Đồng tiền')" />
+            <nz-select
+              formControlName="currency"
+              [nzOptions]="currencyOptions()"
+              [attr.aria-label]="i18n.t('Đồng tiền')"
+            />
             @if (form.controls.currency.touched && form.controls.currency.invalid) {
               <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn đồng tiền.') }}</small>
             }
@@ -164,9 +221,17 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
 
           <label class="field">
             <span i18n>{{ i18n.t('Giá trị hợp đồng') }}</span>
-            <input nz-input formControlName="totalValue" inputmode="decimal" autocomplete="off" class="xnk-num" />
+            <input
+              nz-input
+              formControlName="totalValue"
+              xnkMoney
+              autocomplete="off"
+              class="xnk-num"
+            />
             @if (form.controls.totalValue.touched && form.controls.totalValue.invalid) {
-              <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập số lớn hơn 0, tối đa 4 chữ số thập phân.') }}</small>
+              <small class="error-text" role="alert" i18n>{{
+                i18n.t('Nhập số lớn hơn 0, tối đa 4 chữ số thập phân.')
+              }}</small>
             }
           </label>
 
@@ -187,16 +252,20 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
             <span i18n>{{ i18n.t('Hiệu lực đến') }}</span>
             <xnk-date-picker formControlName="validTo" [ariaLabel]="i18n.t('Hiệu lực đến')" />
             @if (form.errors?.['validityOrder'] && form.touched) {
-              <small class="error-text" role="alert" i18n>{{ i18n.t('Ngày hết hiệu lực phải sau ngày bắt đầu.') }}</small>
+              <small class="error-text" role="alert" i18n>{{
+                i18n.t('Ngày hết hiệu lực phải sau ngày bắt đầu.')
+              }}</small>
             }
           </label>
         </div>
       </form>
 
       <div class="actions">
-        <a class="ghost-btn" [routerLink]="cancelLink()" i18n>{{ i18n.t('Hủy') }}</a>
+        <a nz-button nzType="default" [routerLink]="cancelLink()" i18n>{{ i18n.t('Hủy') }}</a>
         @if (!readOnly()) {
-          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu nháp') }}</button>
+          <button nz-button nzType="primary" type="button" [disabled]="saving()" (click)="save()" i18n>
+            {{ i18n.t('Lưu nháp') }}
+          </button>
         }
       </div>
     }
@@ -204,7 +273,7 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
 })
 export class ContractFormComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có khi mở /hop-dong/:id/sua. Không có khi tạo mới. */
+  /** Có khi mở /contracts/:id/edit. Không có khi tạo mới. */
   readonly id = input<string>();
 
   private readonly api = inject(TRADE_API);
@@ -231,16 +300,18 @@ export class ContractFormComponent implements OnInit {
   readonly loadError = signal(false);
   readonly saving = signal(false);
   readonly contractNo = signal('');
-  readonly breadcrumb = computed(() => [xnkT('Nghiệp vụ'), xnkT('Hợp đồng'), this.isEdit() ? this.contractNo() || this.newTitle : this.newTitle]);
+  readonly breadcrumb = computed(() => [
+    xnkT('Nghiệp vụ'),
+    xnkT('Hợp đồng'),
+    this.isEdit() ? this.contractNo() || this.newTitle : this.newTitle,
+  ]);
   readonly readOnly = signal(false);
-  readonly cancelLink = computed(() => (this.isEdit() ? ['/hop-dong', this.id()] : ['/hop-dong']));
+  readonly cancelLink = computed(() => (this.isEdit() ? ['/contracts', this.id()] : ['/contracts']));
 
   readonly partnerOptions = signal<{ label: string; value: string }[]>([]);
   readonly currencyOptions = signal<{ label: string; value: string }[]>([]);
   readonly branchOptions = computed(() =>
-    this.working
-      .allowed()
-      .flatMap((b) => (b.id ? [{ label: b.name, value: b.id }] : [])),
+    this.working.allowed().flatMap((b) => (b.id ? [{ label: b.name, value: b.id }] : [])),
   );
   readonly thresholds = signal<ApprovalThreshold[]>([]);
 
@@ -293,11 +364,17 @@ export class ContractFormComponent implements OnInit {
     }
     try {
       const [partners, currencies, thresholds] = await Promise.all([
-        firstValueFrom(this.master.listPartners({ limit: 100 }).pipe(catchError(() => of({ items: [], nextCursor: null })))),
+        firstValueFrom(
+          this.master
+            .listPartners({ limit: 100 })
+            .pipe(catchError(() => of({ items: [], nextCursor: null }))),
+        ),
         firstValueFrom(this.master.listCurrencies().pipe(catchError(() => of([])))),
         firstValueFrom(this.api.listApprovalThresholds().pipe(catchError(() => of([])))),
       ]);
-      this.partnerOptions.set(partners.items.map((p) => ({ label: `${p.name} (${p.code})`, value: p.id })));
+      this.partnerOptions.set(
+        partners.items.map((p) => ({ label: `${p.name} (${p.code})`, value: p.id })),
+      );
       this.currencyOptions.set(currencies.map((c) => ({ label: c.code, value: c.code })));
       this.thresholds.set(thresholds);
 
@@ -358,14 +435,16 @@ export class ContractFormComponent implements OnInit {
           // PATCH cần If-Match; không có phiên bản thì không sửa để tránh ghi đè.
           throw new Error('ETAG_MISSING');
         }
-        const saved = await firstValueFrom(this.api.updateContract(this.id() as string, this.etag, body));
+        const saved = await firstValueFrom(
+          this.api.updateContract(this.id() as string, this.etag, body),
+        );
         savedId = saved.id;
       } else {
         const created = await firstValueFrom(this.api.createContract(body, this.idempotencyKey));
         savedId = created.id;
       }
       this.message.success(xnkT('Đã lưu hợp đồng.'));
-      void this.router.navigate(['/hop-dong', savedId]);
+      void this.router.navigate(['/contracts', savedId]);
     } catch (err) {
       this.message.error(tradeErrorMessage(err));
     } finally {

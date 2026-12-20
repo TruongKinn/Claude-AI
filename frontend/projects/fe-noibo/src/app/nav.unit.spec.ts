@@ -49,15 +49,15 @@ describe('navigation and route permissions', () => {
   it('hides user administration from a partner account', () => {
     const partnerPermissions = ['order:read', 'document:read', 'document:download'];
     const visible = visibleRoutes(partnerPermissions);
-    expect(visible).toContain('/chung-tu');
-    expect(visible).not.toContain('/nguoi-dung');
-    expect(visible).not.toContain('/doi-tac');
-    expect(visible).not.toContain('/san-pham');
+    expect(visible).toContain('/documents');
+    expect(visible).not.toContain('/users');
+    expect(visible).not.toContain('/partners');
+    expect(visible).not.toContain('/products');
   });
 
   it('shows user administration only with user:read', () => {
-    expect(visibleRoutes(['user:read'])).toContain('/nguoi-dung');
-    expect(visibleRoutes([])).not.toContain('/nguoi-dung');
+    expect(visibleRoutes(['user:read'])).toContain('/users');
+    expect(visibleRoutes([])).not.toContain('/users');
   });
 
   it('keeps the overview visible without any permission', () => {

@@ -19,6 +19,8 @@ import {
   validateImportFile,
   type ImportFileProblem,
 } from './order-import.logic';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const POLL_MS = 2000;
 const ERROR_PAGE_SIZE = 20;
@@ -30,7 +32,7 @@ const ERROR_PAGE_SIZE = 20;
  */
 @Component({
   selector: 'xnk-order-import-page',
-  imports: [NgClass, DecimalPipe, RouterLink, TopbarComponent],
+  imports: [NzTableModule, NzButtonModule, NgClass, DecimalPipe, RouterLink, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -140,7 +142,7 @@ const ERROR_PAGE_SIZE = 20;
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng'), i18n.t('Nhập từ XLSX')]">
       <div xnkActions>
-        <a class="ghost-btn" routerLink="/don-hang" i18n>{{ i18n.t('Về danh sách') }}</a>
+        <a nz-button nzType="default" routerLink="/orders" i18n>{{ i18n.t('Về danh sách') }}</a>
       </div>
     </xnk-topbar>
 
@@ -175,7 +177,7 @@ const ERROR_PAGE_SIZE = 20;
           <span i18n>{{ i18n.t('Chọn tệp') }}</span>
           <input type="file" accept=".xlsx" (change)="onFile($event)" [attr.aria-label]="i18n.t('Chọn tệp XLSX')" i18n-aria-label />
         </label>
-        <button type="button" class="upload-btn" [disabled]="!canUpload()" (click)="upload()">
+        <button type="button" nz-button nzType="primary" [disabled]="!canUpload()" (click)="upload()">
           @if (uploading()) {
             <span i18n>{{ i18n.t('Đang tải lên…') }}</span>
           } @else {
@@ -216,7 +218,7 @@ const ERROR_PAGE_SIZE = 20;
           <span class="muted xnk-num">{{ page.totalItems | number }} {{ i18n.t('dòng') }}</span>
         </div>
         <div class="table-wrap">
-          <table>
+          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
             <thead>
               <tr>
                 <th scope="col" class="num" i18n>{{ i18n.t('Dòng') }}</th>
@@ -235,11 +237,11 @@ const ERROR_PAGE_SIZE = 20;
                 <tr><td colspan="3" class="muted" i18n>{{ i18n.t('Không có dòng lỗi.') }}</td></tr>
               }
             </tbody>
-          </table>
+          </nz-table>
         </div>
         <div class="pager">
-          <button type="button" [disabled]="errorPageNo() === 0 || errorsLoading()" (click)="errorPageNo.set(errorPageNo() - 1); loadErrors()" i18n>{{ i18n.t('Trước') }}</button>
-          <button type="button" [disabled]="!hasNextErrorPage(page) || errorsLoading()" (click)="errorPageNo.set(errorPageNo() + 1); loadErrors()" i18n>Sau</button>
+          <button nz-button nzType="default" type="button" [disabled]="errorPageNo() === 0 || errorsLoading()" (click)="errorPageNo.set(errorPageNo() - 1); loadErrors()" i18n>{{ i18n.t('Trước') }}</button>
+          <button nz-button nzType="default" type="button" [disabled]="!hasNextErrorPage(page) || errorsLoading()" (click)="errorPageNo.set(errorPageNo() + 1); loadErrors()" i18n>Sau</button>
         </div>
       </section>
     }
@@ -249,7 +251,7 @@ const ERROR_PAGE_SIZE = 20;
         <h2 class="card__title" id="history-title" i18n>{{ i18n.t('Các lần nhập gần đây') }}</h2>
       </div>
       <div class="table-wrap">
-        <table>
+        <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
           <thead>
             <tr>
               <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
@@ -266,13 +268,13 @@ const ERROR_PAGE_SIZE = 20;
                 <td class="num xnk-num">{{ h.totalRows ?? 0 | number }}</td>
                 <td class="num xnk-num">{{ h.okRows ?? 0 | number }}</td>
                 <td class="num xnk-num">{{ h.errorRows ?? 0 | number }}</td>
-                <td><button type="button" class="link-btn" (click)="select(h)" i18n>{{ i18n.t('Xem lỗi') }}</button></td>
+                <td><button type="button" nz-button nzType="link" (click)="select(h)" i18n>{{ i18n.t('Xem lỗi') }}</button></td>
               </tr>
             } @empty {
               <tr><td colspan="5" class="muted" i18n>{{ i18n.t('Chưa có lần nhập nào.') }}</td></tr>
             }
           </tbody>
-        </table>
+        </nz-table>
       </div>
     </section>
   `,

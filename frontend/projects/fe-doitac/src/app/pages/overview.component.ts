@@ -95,7 +95,7 @@ const RECENT = 5;
             <tbody>
               @for (o of ot.data; track o.id) {
                 <tr>
-                  <td class="mono">{{ o.no }}</td>
+                  <td>{{ o.no }}</td>
                   <td>{{ direction(o.direction) }}</td>
                   <td class="num">{{ o.currency }} {{ money(o.totalAmount) }}</td>
                   <td><span class="xnk-status" [ngClass]="'xnk-status--' + orderTone(o.status)">{{ orderLabel(o.status) }}</span></td>
@@ -117,7 +117,7 @@ const RECENT = 5;
             <tbody>
               @for (d of dt.data; track d.id) {
                 <tr>
-                  <td class="mono">{{ d.no }}</td>
+                  <td>{{ d.no }}</td>
                   <td>{{ docType(d.type) }}</td>
                   <td><span class="xnk-status" [ngClass]="'xnk-status--' + docTone(d.status)">{{ docLabel(d.status) }}</span></td>
                   <td><a xnkIconBtn="download" [label]="i18n.t('Mở danh sách chứng từ để tải tệp')" routerLink="/documents"></a></td>

@@ -262,7 +262,25 @@ public class UserService {
     public UserView toView(UserAccount user) {
         return new UserView(user.getId(), user.getKeycloakSub(), user.getRealm(), user.getEmail(),
                 user.getFullName(), user.getLocale(), user.getStatus(), user.getPartnerId(), roleCodes(user),
-                user.getVersion());
+                currentScopes(user), user.getVersion());
+    }
+
+    /** Phạm vi hiện có của người dùng, để màn quản trị hiển thị và lưu đúng (thay toàn bộ khi lưu). */
+    private ScopeSet currentScopes(UserAccount user) {
+        Set<UUID> branchIds = new LinkedHashSet<>();
+        Set<UUID> partnerIds = new LinkedHashSet<>();
+        Set<String> currencyCodes = new LinkedHashSet<>();
+        for (UserScope row : scopes.findByUser(user)) {
+            switch (row.getScopeType()) {
+                case BRANCH -> branchIds.add(UUID.fromString(row.getScopeValue()));
+                case PARTNER -> partnerIds.add(UUID.fromString(row.getScopeValue()));
+                case CURRENCY -> currencyCodes.add(row.getScopeValue());
+            }
+        }
+        List<ContractValueLimit> limitViews = limits.findByUser(user).stream()
+                .map(l -> new ContractValueLimit(l.getCurrency(), l.getMaxContractValue()))
+                .toList();
+        return new ScopeSet(List.copyOf(branchIds), List.copyOf(partnerIds), List.copyOf(currencyCodes), limitViews);
     }
 
     static ScopeSet scopeSet(AccessContext ctx) {

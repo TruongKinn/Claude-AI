@@ -25,7 +25,7 @@ test.describe('US7 nhập, tìm kiếm, thông báo, báo cáo', () => {
     test.skip(!IMPORT_FILE, 'Thiếu E2E_IMPORT_FILE: cần tệp XLSX 5.000 dòng có khoảng 50 dòng lỗi.');
     test.setTimeout(6 * 60_000);
 
-    await page.goto(new URL('don-hang/nhap', page.url()).toString());
+    await page.goto(new URL('orders/import', page.url()).toString());
     await expect(page.getByRole('heading', { name: 'Nhập đơn hàng từ XLSX' })).toBeVisible();
 
     await page.locator('input[type="file"]').setInputFiles(IMPORT_FILE!);
@@ -49,12 +49,12 @@ test.describe('US7 nhập, tìm kiếm, thông báo, báo cáo', () => {
     await page.getByRole('textbox', { name: 'Từ khóa tìm kiếm' }).fill(SEARCH_TERM);
     await page.getByRole('textbox', { name: 'Từ khóa tìm kiếm' }).press('Enter');
 
-    await expect(page).toHaveURL(/\/tim-kiem\?q=/);
+    await expect(page).toHaveURL(/\/search\?q=/);
     await expect(page.getByText('Phạm vi của bạn:')).toBeVisible();
     // Mỗi kết quả là liên kết tới màn hình chi tiết trong cùng ứng dụng; không có kết quả ngoài phạm vi để kiểm ở đây.
     const hits = page.locator('xnk-search-results a.hit');
     if ((await hits.count()) > 0) {
-      await expect(hits.first()).toHaveAttribute('href', /\/(don-hang|chung-tu|doi-tac)\/[0-9a-f-]+$/);
+      await expect(hits.first()).toHaveAttribute('href', /\/(orders|documents|partners)\/[0-9a-f-]+$/);
     } else {
       await expect(page.getByText('Không có kết quả nào trong phạm vi của bạn.')).toBeVisible();
     }
@@ -91,7 +91,7 @@ test.describe('US7 nhập, tìm kiếm, thông báo, báo cáo', () => {
   });
 
   test('yêu cầu báo cáo lớn: giao diện không bị chặn, tải về chỉ khi báo cáo sẵn sàng', async ({ page }) => {
-    await page.goto(new URL('bao-cao', page.url()).toString());
+    await page.goto(new URL('reports', page.url()).toString());
     await expect(page.getByRole('heading', { name: 'Báo cáo', exact: true })).toBeVisible();
 
     const request = page.getByRole('button', { name: 'Yêu cầu xuất báo cáo' });

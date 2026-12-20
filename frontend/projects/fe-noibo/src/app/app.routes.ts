@@ -6,6 +6,7 @@ import { ForbiddenPageComponent } from './auth/forbidden.page';
 import { LoginCallbackComponent } from './auth/login-callback.component';
 import { UserFormComponent } from './admin/users/user-form.component';
 import { UserListComponent } from './admin/users/user-list.component';
+import { BranchFormComponent } from './catalog/branches/branch-form.component';
 import { BranchListComponent } from './catalog/branches/branch-list.component';
 import { PartnerFormComponent } from './catalog/partners/partner-form.component';
 import { PartnerListComponent } from './catalog/partners/partner-list.component';
@@ -27,21 +28,21 @@ export const routes: Routes = [
       { path: '', component: OverviewPageComponent, title: 'Tổng quan' },
       // Chứng từ, lô hàng, kho (logistics-service): mỗi khu vực tải lười kèm cổng dữ liệu của mình
       {
-        path: 'chung-tu',
+        path: 'documents',
         loadChildren: () =>
           import('./logistics/documents/document.routes').then((m) => m.DOCUMENT_ROUTES),
         canActivate: [permissionGuard],
         data: { permissions: ['document:read'] },
       },
       {
-        path: 'lo-hang',
+        path: 'shipments',
         loadChildren: () =>
           import('./logistics/shipments/shipment.routes').then((m) => m.SHIPMENT_ROUTES),
         canActivate: [permissionGuard],
         data: { permissions: ['shipment:read'] },
       },
       {
-        path: 'ton-kho',
+        path: 'inventory',
         loadChildren: () =>
           import('./logistics/warehouse/stock.routes').then((m) => m.STOCK_ROUTES),
         canActivate: [permissionGuard],
@@ -50,7 +51,7 @@ export const routes: Routes = [
 
       // Hợp đồng (trade-service)
       {
-        path: 'hop-dong',
+        path: 'contracts',
         loadComponent: () =>
           import('./trade/contracts/contract-list.component').then((m) => m.ContractListComponent),
         title: 'Hợp đồng',
@@ -58,10 +59,10 @@ export const routes: Routes = [
         data: { permissions: ['contract:read'] },
       },
       modalRoute({
-        path: 'hop-dong/moi',
+        path: 'contracts/new',
         title: 'Tạo hợp đồng',
         perms: ['contract:create'],
-        listPath: '/hop-dong',
+        listPath: '/contracts',
         list: () =>
           import('./trade/contracts/contract-list.component').then((m) => m.ContractListComponent),
         form: () =>
@@ -69,10 +70,10 @@ export const routes: Routes = [
         width: 920,
       }),
       modalRoute({
-        path: 'hop-dong/:id/sua',
+        path: 'contracts/:id/edit',
         title: 'Sửa hợp đồng',
         perms: ['contract:update'],
-        listPath: '/hop-dong',
+        listPath: '/contracts',
         list: () =>
           import('./trade/contracts/contract-list.component').then((m) => m.ContractListComponent),
         form: () =>
@@ -80,10 +81,10 @@ export const routes: Routes = [
         width: 920,
       }),
       modalRoute({
-        path: 'hop-dong/:id',
+        path: 'contracts/:id',
         title: 'Chi tiết hợp đồng',
         perms: ['contract:read'],
-        listPath: '/hop-dong',
+        listPath: '/contracts',
         list: () =>
           import('./trade/contracts/contract-list.component').then((m) => m.ContractListComponent),
         form: () =>
@@ -96,16 +97,16 @@ export const routes: Routes = [
 
       // Đơn hàng (trade-service)
       {
-        path: 'don-hang',
+        path: 'orders',
         loadComponent: () =>
           import('./trade/orders/order-list.component').then((m) => m.OrderListComponent),
         title: 'Đơn hàng',
         canActivate: [permissionGuard],
         data: { permissions: ['order:read'] },
       },
-      // Nhập loạt từ XLSX: đặt trước don-hang/:id để "nhap" không bị coi là mã đơn
+      // Nhập loạt từ XLSX: đặt trước orders/:id để "nhap" không bị coi là mã đơn
       {
-        path: 'don-hang/nhap',
+        path: 'orders/import',
         loadComponent: () =>
           import('./trade/orders/order-import.component').then((m) => m.OrderImportComponent),
         title: 'Nhập đơn hàng từ XLSX',
@@ -113,28 +114,28 @@ export const routes: Routes = [
         data: { permissions: ['order:import'] },
       },
       modalRoute({
-        path: 'don-hang/moi',
+        path: 'orders/new',
         title: 'Tạo đơn hàng',
         perms: ['order:create'],
-        listPath: '/don-hang',
+        listPath: '/orders',
         list: () => import('./trade/orders/order-list.component').then((m) => m.OrderListComponent),
         form: () => import('./trade/orders/order-form.component').then((m) => m.OrderFormComponent),
         width: 1000,
       }),
       modalRoute({
-        path: 'don-hang/:id/sua',
+        path: 'orders/:id/edit',
         title: 'Sửa đơn hàng',
         perms: ['order:update'],
-        listPath: '/don-hang',
+        listPath: '/orders',
         list: () => import('./trade/orders/order-list.component').then((m) => m.OrderListComponent),
         form: () => import('./trade/orders/order-form.component').then((m) => m.OrderFormComponent),
         width: 1000,
       }),
       modalRoute({
-        path: 'don-hang/:id',
+        path: 'orders/:id',
         title: 'Chi tiết đơn hàng',
         perms: ['order:read'],
-        listPath: '/don-hang',
+        listPath: '/orders',
         list: () => import('./trade/orders/order-list.component').then((m) => m.OrderListComponent),
         form: () =>
           import('./trade/orders/order-detail.component').then((m) => m.OrderDetailComponent),
@@ -143,26 +144,26 @@ export const routes: Routes = [
       }),
       // Tài chính (finance-service và biểu thuế của master-service): tải lười theo khu vực
       {
-        path: 'cong-no',
+        path: 'ledger',
         loadChildren: () => import('./finance/ledger/ledger.routes').then((m) => m.LEDGER_ROUTES),
         canActivate: [permissionGuard],
         data: { permissions: ['finance:view'] },
       },
       {
-        path: 'ty-gia',
+        path: 'exchange-rates',
         loadChildren: () => import('./finance/rates/rate.routes').then((m) => m.RATE_ROUTES),
         canActivate: [permissionGuard],
         data: { permissions: ['finance:view'] },
       },
       {
-        path: 'ma-hs',
+        path: 'hs-codes',
         loadChildren: () => import('./finance/tax/tax.routes').then((m) => m.TAX_ROUTES),
         canActivate: [permissionGuard],
         data: { permissions: ['tax:read'] },
       },
       // Báo cáo lớn (report-jobs) và tìm kiếm toàn hệ thống (search): cùng quyền report:view theo contract
       {
-        path: 'bao-cao',
+        path: 'reports',
         loadComponent: () =>
           import('./reports/report-center.component').then((m) => m.ReportCenterComponent),
         title: 'Báo cáo',
@@ -171,7 +172,7 @@ export const routes: Routes = [
       },
       // Trợ lý XNK (hỏi đáp chỉ đọc): cùng quyền report:view với tìm kiếm
       {
-        path: 'tro-ly',
+        path: 'assistant',
         loadComponent: () =>
           import('./assistant/assistant.component').then((m) => m.AssistantComponent),
         title: 'Trợ lý XNK',
@@ -179,7 +180,7 @@ export const routes: Routes = [
         data: { permissions: ['report:view'] },
       },
       {
-        path: 'tim-kiem',
+        path: 'search',
         loadComponent: () =>
           import('./search/search-page.component').then((m) => m.SearchPageComponent),
         title: 'Tìm kiếm',
@@ -189,66 +190,82 @@ export const routes: Routes = [
 
       // Đối tác
       {
-        path: 'doi-tac',
+        path: 'partners',
         component: PartnerListComponent,
         title: 'Đối tác',
         canActivate: [permissionGuard],
         data: { permissions: ['partner:read'] },
       },
       modalRoute({
-        path: 'doi-tac/moi',
+        path: 'partners/new',
         title: 'Thêm đối tác',
         perms: ['partner:manage'],
-        listPath: '/doi-tac',
+        listPath: '/partners',
         list: async () => PartnerListComponent,
         form: async () => PartnerFormComponent,
       }),
       modalRoute({
-        path: 'doi-tac/:id',
+        path: 'partners/:id',
         title: 'Chi tiết đối tác',
         perms: ['partner:read'],
-        listPath: '/doi-tac',
+        listPath: '/partners',
         list: async () => PartnerListComponent,
         form: async () => PartnerFormComponent,
       }),
 
       // Chi nhánh (GET /branches dùng partner:read theo contract, phạm vi BRANCH)
       {
-        path: 'chi-nhanh',
+        path: 'branches',
         component: BranchListComponent,
         title: 'Chi nhánh',
         canActivate: [permissionGuard],
         data: { permissions: ['partner:read'] },
       },
+      modalRoute({
+        path: 'branches/new',
+        title: 'Thêm chi nhánh',
+        perms: ['branch:manage'],
+        listPath: '/branches',
+        list: async () => BranchListComponent,
+        form: async () => BranchFormComponent,
+      }),
+      modalRoute({
+        path: 'branches/:id',
+        title: 'Sửa chi nhánh',
+        perms: ['branch:manage'],
+        listPath: '/branches',
+        list: async () => BranchListComponent,
+        form: async () => BranchFormComponent,
+      }),
 
       // Sản phẩm
       {
-        path: 'san-pham',
+        path: 'products',
         component: ProductListComponent,
         title: 'Sản phẩm',
         canActivate: [permissionGuard],
         data: { permissions: ['product:read'] },
       },
       modalRoute({
-        path: 'san-pham/moi',
+        path: 'products/new',
         title: 'Thêm sản phẩm',
         perms: ['product:manage'],
-        listPath: '/san-pham',
+        listPath: '/products',
         list: async () => ProductListComponent,
         form: async () => ProductFormComponent,
       }),
       modalRoute({
-        path: 'san-pham/:id',
+        path: 'products/:id',
         title: 'Chi tiết sản phẩm',
         perms: ['product:read'],
-        listPath: '/san-pham',
+        listPath: '/products',
         list: async () => ProductListComponent,
         form: async () => ProductFormComponent,
       }),
 
       // AI tự duyệt đơn: xem quyết định của AI, bật/tắt theo chi nhánh, khung giá, hủy duyệt. Giám đốc XNK.
       {
-        path: 'ai-tu-duyet',
+        path: 'ai-approval',
         loadComponent: () =>
           import('./admin/ai-approval/ai-approval.component').then(
             (m) => m.AiApprovalPageComponent,
@@ -260,7 +277,7 @@ export const routes: Routes = [
 
       // Job định kỳ (quản trị): danh sách, lịch sử, chạy ngay. Chỉ QUAN_TRI (user:manage).
       {
-        path: 'job-dinh-ky',
+        path: 'scheduled-jobs',
         loadComponent: () =>
           import('./admin/jobs/job-list.component').then((m) => m.JobListComponent),
         title: 'Job định kỳ',
@@ -270,7 +287,7 @@ export const routes: Routes = [
 
       // Bảo mật đăng nhập (quản trị): công tắc OTP cho realm nội bộ và đối tác. Chỉ QUAN_TRI (user:manage).
       {
-        path: 'bao-mat',
+        path: 'security',
         loadComponent: () =>
           import('./admin/security/otp-security.component').then((m) => m.OtpSecurityPageComponent),
         title: 'Bảo mật đăng nhập',
@@ -280,7 +297,7 @@ export const routes: Routes = [
 
       // Mã hóa dữ liệu tiền (quản trị): khóa, tiến độ mã hóa, xoay khóa, thử mã hóa/giải mã. Chỉ QUAN_TRI (user:manage).
       {
-        path: 'ma-hoa',
+        path: 'encryption',
         loadComponent: () =>
           import('./admin/crypto/crypto-admin.component').then((m) => m.CryptoAdminPageComponent),
         title: 'Mã hóa dữ liệu',
@@ -302,7 +319,7 @@ export const routes: Routes = [
 
       // Tài liệu hệ thống (quản trị): giao diện và toàn hệ thống. Chỉ QUAN_TRI (user:manage).
       {
-        path: 'tai-lieu',
+        path: 'help',
         loadComponent: () =>
           import('./pages/system-docs.page').then((m) => m.SystemDocsPageComponent),
         title: 'Tài liệu hệ thống',
@@ -312,25 +329,25 @@ export const routes: Routes = [
 
       // Người dùng (quản trị)
       {
-        path: 'nguoi-dung',
+        path: 'users',
         component: UserListComponent,
         title: 'Người dùng',
         canActivate: [permissionGuard],
         data: { permissions: ['user:read'] },
       },
       modalRoute({
-        path: 'nguoi-dung/moi',
+        path: 'users/new',
         title: 'Thêm người dùng',
         perms: ['user:manage'],
-        listPath: '/nguoi-dung',
+        listPath: '/users',
         list: async () => UserListComponent,
         form: async () => UserFormComponent,
       }),
       modalRoute({
-        path: 'nguoi-dung/:id',
+        path: 'users/:id',
         title: 'Chi tiết người dùng',
         perms: ['user:read'],
-        listPath: '/nguoi-dung',
+        listPath: '/users',
         list: async () => UserListComponent,
         form: async () => UserFormComponent,
       }),

@@ -24,9 +24,9 @@ export const LEDGER_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['finance:view'] },
       },
-      modalRoute({ path: 'thanh-toan', title: 'Ghi thanh toán', perms: ['payment:record'], listPath: '/cong-no', list: async () => AccountItemListComponent, form: async () => PaymentFormComponent, width: 900 }),
-      modalRoute({ path: 'doi-soat', title: 'Đối soát', perms: ['payment:record'], listPath: '/cong-no', list: async () => AccountItemListComponent, form: async () => ReconciliationUploadComponent, width: 760 }),
-      modalRoute({ path: ':id', title: 'Chi tiết công nợ', perms: ['finance:view'], listPath: '/cong-no', list: async () => AccountItemListComponent, form: async () => AccountItemDetailComponent, width: 1000, detail: true }),
+      modalRoute({ path: 'payments', title: 'Ghi thanh toán', perms: ['payment:record'], listPath: '/ledger', list: async () => AccountItemListComponent, form: async () => PaymentFormComponent, width: 900 }),
+      modalRoute({ path: 'reconciliation', title: 'Đối soát', perms: ['payment:record'], listPath: '/ledger', list: async () => AccountItemListComponent, form: async () => ReconciliationUploadComponent, width: 760 }),
+      modalRoute({ path: ':id', title: 'Chi tiết công nợ', perms: ['finance:view'], listPath: '/ledger', list: async () => AccountItemListComponent, form: async () => AccountItemDetailComponent, width: 1000, detail: true }),
     ],
   },
 ];

@@ -12,6 +12,9 @@ import { CursorStack } from '../partner-api/cursor-stack';
 import { directionLabel, formatDate, formatMoney, orderStatusLabel, orderStatusTone } from '../partner-api/labels';
 import { PARTNER_API } from '../partner-api/partner.api';
 import type { PartnerOrder } from '../partner-api/partner.api';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { FormsModule } from '@angular/forms';
 
 const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
   TradeService.OrderStatus.Submitted,
@@ -25,7 +28,7 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
 /** Đơn hàng của đối tác (chỉ đọc). Backend chỉ trả đơn thuộc đối tác đang đăng nhập; giao diện lọc lại để chắc chắn. */
 @Component({
   selector: 'xnk-partner-order-list',
-  imports: [NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent],
+  imports: [FormsModule, NzSelectModule, NzButtonModule, NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent],
   styles: [PARTNER_LIST_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Tài khoản của tôi'), i18n.t('Đơn hàng')]" />
@@ -35,12 +38,12 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
 
     <div class="toolbar">
       <label for="order-status">{{ i18n.t('Trạng thái') }}</label>
-      <select id="order-status" [value]="status()" (change)="onStatus($any($event.target).value)">
-        <option value="">{{ i18n.t('Tất cả trạng thái') }}</option>
-        @for (s of statuses; track s) {
-          <option [value]="s">{{ statusLabel(s) }}</option>
-        }
-      </select>
+      <nz-select
+        id="order-status"
+        [ngModel]="status()"
+        (ngModelChange)="onStatus($event)"
+        [nzOptions]="statusOptions()"
+      />
     </div>
 
     @if (error()) {
@@ -62,7 +65,7 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
         <tbody>
           @for (o of t.data; track o.id) {
             <tr>
-              <td class="mono">{{ o.no }}</td>
+              <td>{{ o.no }}</td>
               <td>{{ direction(o.direction) }}</td>
               <td>{{ date(o.orderDate) }}</td>
               <td class="num">{{ o.currency }} {{ money(o.totalAmount) }}</td>
@@ -87,8 +90,8 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canGoBack() || loading()" (click)="back()">{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()">Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!canGoBack() || loading()" (click)="back()">{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()">Sau</button>
     </div>
   `,
 })
@@ -100,6 +103,10 @@ export class PartnerOrderListComponent implements OnInit {
   private readonly cursors = new CursorStack();
 
   readonly statuses = ORDER_STATUSES;
+  readonly statusOptions = computed(() => [
+    { label: this.i18n.t('Tất cả trạng thái'), value: '' },
+    ...ORDER_STATUSES.map((s) => ({ label: this.statusLabel(s), value: s })),
+  ]);
   readonly status = signal<string>('');
   readonly pageSize = signal(20);
   readonly rows = signal<PartnerOrder[]>([]);

@@ -1,9 +1,20 @@
 import { xnkT } from 'shared-ui';
 import type { JobSummary } from '../admin/jobs/jobs.logic';
 import type { DocumentStatus, ShipmentStatus } from '../logistics/logistics.models';
-import { documentStatusLabel, documentStatusTone, shipmentStatusLabel, shipmentStatusTone } from '../logistics/logistics-labels';
+import {
+  documentStatusLabel,
+  documentStatusTone,
+  shipmentStatusLabel,
+  shipmentStatusTone,
+} from '../logistics/logistics-labels';
 import type { ContractStatus, OrderStatus } from '../trade/models';
-import { contractStatusLabel, contractStatusTone, formatMoney, orderStatusLabel, orderStatusTone } from '../trade/trade-labels';
+import {
+  contractStatusLabel,
+  contractStatusTone,
+  formatMoney,
+  orderStatusLabel,
+  orderStatusTone,
+} from '../trade/trade-labels';
 
 /** Logic thuần của các biểu đồ bảng điều khiển: widget theo vai trò, thanh biểu đồ, nhóm công nợ, sức khỏe job. */
 
@@ -49,17 +60,53 @@ export interface ChartWidgetDef {
 }
 
 export const CHART_WIDGETS: readonly ChartWidgetDef[] = [
-  { key: 'orders-by-status', title: 'Đơn hàng theo trạng thái', permission: 'order:read', route: '/don-hang' },
-  { key: 'contracts-by-status', title: 'Hợp đồng theo trạng thái', permission: 'contract:read', route: '/hop-dong' },
-  { key: 'documents-by-status', title: 'Chứng từ theo trạng thái', permission: 'document:read', route: '/chung-tu' },
-  { key: 'shipments-in-flight', title: 'Lô hàng đang đi', permission: 'shipment:read', route: '/lo-hang' },
-  { key: 'receivables-due', title: 'Công nợ đến hạn', permission: 'finance:view', route: '/cong-no' },
-  { key: 'jobs-health', title: 'Tình trạng job định kỳ', permission: 'user:manage', route: '/job-dinh-ky' },
+  {
+    key: 'orders-by-status',
+    title: 'Đơn hàng theo trạng thái',
+    permission: 'order:read',
+    route: '/orders',
+  },
+  {
+    key: 'contracts-by-status',
+    title: 'Hợp đồng theo trạng thái',
+    permission: 'contract:read',
+    route: '/contracts',
+  },
+  {
+    key: 'documents-by-status',
+    title: 'Chứng từ theo trạng thái',
+    permission: 'document:read',
+    route: '/documents',
+  },
+  {
+    key: 'shipments-in-flight',
+    title: 'Lô hàng đang đi',
+    permission: 'shipment:read',
+    route: '/shipments',
+  },
+  {
+    key: 'receivables-due',
+    title: 'Công nợ đến hạn',
+    permission: 'finance:view',
+    route: '/ledger',
+  },
+  {
+    key: 'jobs-health',
+    title: 'Tình trạng job định kỳ',
+    permission: 'user:manage',
+    route: '/scheduled-jobs',
+  },
 ];
 
 /** Widget biểu đồ theo vai trò nội bộ (contracts/permissions.md); thứ tự là thứ tự hiển thị. */
 export const ROLE_CHART_WIDGETS: Readonly<Record<string, readonly ChartWidgetKey[]>> = {
-  GIAM_DOC_XNK: ['orders-by-status', 'receivables-due', 'shipments-in-flight', 'contracts-by-status', 'documents-by-status'],
+  GIAM_DOC_XNK: [
+    'orders-by-status',
+    'receivables-due',
+    'shipments-in-flight',
+    'contracts-by-status',
+    'documents-by-status',
+  ],
   NV_KINH_DOANH: ['orders-by-status', 'contracts-by-status'],
   NV_CHUNG_TU: ['documents-by-status'],
   LOGISTICS: ['shipments-in-flight'],
@@ -70,7 +117,10 @@ export const ROLE_CHART_WIDGETS: Readonly<Record<string, readonly ChartWidgetKey
 };
 
 /** Hợp widget của mọi vai trò được gán (giữ thứ tự, không trùng), rồi lọc theo quyền. */
-export function chartWidgetsFor(roles: readonly string[], permissions: readonly string[]): ChartWidgetDef[] {
+export function chartWidgetsFor(
+  roles: readonly string[],
+  permissions: readonly string[],
+): ChartWidgetDef[] {
   const granted = new Set(permissions);
   const keys = new Set<ChartWidgetKey>();
   for (const role of roles) {
@@ -119,23 +169,59 @@ function statusBars<S extends string>(
 }
 
 export function orderBars(items: readonly StatusCount<OrderStatus>[]): ChartBar[] {
-  return statusBars(items, '/don-hang', orderStatusLabel, orderStatusTone, xnkT('đơn hàng'));
+  return statusBars(items, '/orders', orderStatusLabel, orderStatusTone, xnkT('đơn hàng'));
 }
 
 export function contractBars(items: readonly StatusCount<ContractStatus>[]): ChartBar[] {
-  return statusBars(items, '/hop-dong', contractStatusLabel, contractStatusTone, xnkT('hợp đồng'));
+  return statusBars(items, '/contracts', contractStatusLabel, contractStatusTone, xnkT('hợp đồng'));
 }
 
 export function shipmentBars(items: readonly StatusCount<ShipmentStatus>[]): ChartBar[] {
-  return statusBars(items, '/lo-hang', shipmentStatusLabel, shipmentStatusTone, xnkT('lô hàng'));
+  return statusBars(items, '/shipments', shipmentStatusLabel, shipmentStatusTone, xnkT('lô hàng'));
 }
 
 export function documentBars(items: readonly StatusCount<DocumentStatus>[]): ChartBar[] {
-  return statusBars(items, '/chung-tu', documentStatusLabel, documentStatusTone, xnkT('chứng từ'));
+  return statusBars(items, '/documents', documentStatusLabel, documentStatusTone, xnkT('chứng từ'));
 }
 
 export function sumOf(items: readonly { count: number }[]): number {
   return items.reduce((sum, i) => sum + i.count, 0);
+}
+
+// ---- Vòng donut (tỷ trọng theo trạng thái) ----
+
+/** Bán kính và chu vi của vòng trong viewBox 100x100. */
+export const DONUT_RADIUS = 40;
+export const DONUT_CIRCUMFERENCE = 2 * Math.PI * DONUT_RADIUS;
+/** Khoảng hở (đơn vị viewBox) giữa hai đoạn để các đoạn tách nhau. */
+const DONUT_GAP = 2;
+
+export interface DonutSegment extends ChartBar {
+  /** Tỷ trọng làm tròn theo phần trăm của tổng. */
+  share: number;
+  /** Chuỗi stroke-dasharray: độ dài đoạn và phần còn lại của chu vi. */
+  dash: string;
+  /** stroke-dashoffset: điểm bắt đầu của đoạn, tính theo chu vi. */
+  offset: number;
+}
+
+/** Chia vòng donut theo giá trị các cột; cột 0 vẫn có mặt (đoạn độ dài 0) để chú thích đủ mục. */
+export function donutSegments(bars: readonly ChartBar[]): DonutSegment[] {
+  const total = bars.reduce((sum, b) => sum + Math.max(0, b.value), 0);
+  let cursor = 0;
+  return bars.map((bar) => {
+    const share = total > 0 ? Math.round((Math.max(0, bar.value) / total) * 100) : 0;
+    const length = total > 0 ? (Math.max(0, bar.value) / total) * DONUT_CIRCUMFERENCE : 0;
+    const drawn = Math.max(0, length - (length > 0 ? DONUT_GAP : 0));
+    const segment: DonutSegment = {
+      ...bar,
+      share,
+      dash: `${drawn} ${DONUT_CIRCUMFERENCE}`,
+      offset: -cursor,
+    };
+    cursor += length;
+    return segment;
+  });
 }
 
 // ---- Công nợ đến hạn ----
@@ -215,7 +301,7 @@ export function debtGroups(items: readonly DueItem[], kind: DueKind): DebtGroup[
         valueText,
         percent: barPercent(a.amount, max),
         tone: dueBucketTone(a.bucket),
-        link: { route: '/cong-no', query: { kind } },
+        link: { route: '/ledger', query: { kind } },
         aria: `${label}: ${valueText}, ${a.count} ${xnkT('khoản')}`,
       };
     });
@@ -281,7 +367,7 @@ export function jobHealthBars(jobs: readonly JobSummary[]): ChartBar[] {
       valueText: String(value),
       percent: barPercent(value, max),
       tone: jobHealthTone(health),
-      link: { route: '/job-dinh-ky', query: {} },
+      link: { route: '/scheduled-jobs', query: {} },
       aria: `${label}: ${value} ${xnkT('job')}`,
     };
   });

@@ -15,7 +15,13 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { NzSwitchModule } from 'ng-zorro-antd/switch';
-import { AccessContextStore, TopbarComponent, XnkI18n, serverValidationDetail } from 'shared-ui';
+import {
+  AccessContextStore,
+  TopbarComponent,
+  XnkI18n,
+  XnkMoneyInputDirective,
+  serverValidationDetail,
+} from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { AI_APPROVAL_API } from './ai-approval.api';
@@ -126,6 +132,7 @@ const STYLES = `
     DatePipe,
     NgClass,
     FormsModule,
+    XnkMoneyInputDirective,
     TopbarComponent,
     NzButtonModule,
     NzInputModule,
@@ -233,7 +240,7 @@ const STYLES = `
                 <input
                   nz-input
                   class="field-input"
-                  inputmode="decimal"
+                  xnkMoney
                   [disabled]="!canManage()"
                   [ngModel]="draftOf(b).maxOrderAmount"
                   (ngModelChange)="patchDraft(b, { maxOrderAmount: $event })"
@@ -492,7 +499,7 @@ const STYLES = `
               <span>{{ t('Giá tối thiểu') }}</span>
               <input
                 nz-input
-                inputmode="decimal"
+                xnkMoney
                 [ngModel]="bandDraft().minPrice"
                 (ngModelChange)="patchBand({ minPrice: $event })"
               />
@@ -501,7 +508,7 @@ const STYLES = `
               <span>{{ t('Giá tối đa') }}</span>
               <input
                 nz-input
-                inputmode="decimal"
+                xnkMoney
                 [ngModel]="bandDraft().maxPrice"
                 (ngModelChange)="patchBand({ maxPrice: $event })"
               />

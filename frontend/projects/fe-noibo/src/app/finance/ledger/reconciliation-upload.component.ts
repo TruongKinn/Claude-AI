@@ -5,6 +5,8 @@ import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { FINANCE_API } from '../finance.api';
 import type { ReconciliationFileItem } from '../finance.models';
 import { financeErrorMessage, jobStatusLabel, jobStatusTone, type FinanceTone } from '../finance-labels';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const RECON_EXTENSIONS = ['csv', 'xlsx'];
 
@@ -13,7 +15,7 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
  */
 @Component({
   selector: 'xnk-reconciliation-upload-page',
-  imports: [RouterLink, TopbarComponent],
+  imports: [NzTableModule, NzButtonModule, RouterLink, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -34,7 +36,7 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Công nợ'), i18n.t('Đối soát')]">
       <div xnkActions>
-        <a class="ghost-btn" routerLink="/cong-no" i18n>{{ i18n.t('Quay lại công nợ') }}</a>
+        <a nz-button nzType="default" routerLink="/ledger" i18n>{{ i18n.t('Quay lại công nợ') }}</a>
       </div>
     </xnk-topbar>
 
@@ -55,7 +57,7 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
     </section>
 
     <section class="table-wrap" style="max-width: 760px">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Mã tệp') }}</th>
@@ -67,7 +69,7 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
         <tbody>
           @for (f of files(); track f.id) {
             <tr>
-              <td class="mono">{{ f.id.slice(0, 8) }}</td>
+              <td>{{ f.id.slice(0, 8) }}</td>
               <td class="num xnk-num">{{ f.totalRows ?? '—' }}</td>
               <td class="num xnk-num">{{ f.matchedRows ?? '—' }}</td>
               <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + tone(f.status)">{{ statusText(f.status) }}</span></td>
@@ -76,7 +78,7 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
             <tr><td colspan="4" class="state" i18n>{{ i18n.t('Chưa có tệp đối soát nào.') }}</td></tr>
           }
         </tbody>
-      </table>
+      </nz-table>
     </section>
   `,
 })

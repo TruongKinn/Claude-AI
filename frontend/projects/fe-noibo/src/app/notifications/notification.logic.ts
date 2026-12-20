@@ -75,11 +75,11 @@ export function parseStompFrames(buffer: string): { frames: StompFrame[]; rest: 
 export function notificationRoute(link: string | null | undefined): string | null {
   if (!link) return null;
   const map: [RegExp, string][] = [
-    [/^\/documents\/([^/?#]+)/, '/chung-tu/$1'],
-    [/^\/orders\/([^/?#]+)/, '/don-hang/$1'],
-    [/^\/contracts\/([^/?#]+)/, '/hop-dong/$1'],
-    [/^\/shipments\/([^/?#]+)/, '/lo-hang/$1'],
-    [/^\/partners\/([^/?#]+)/, '/doi-tac/$1'],
+    [/^\/documents\/([^/?#]+)/, '/documents/$1'],
+    [/^\/orders\/([^/?#]+)/, '/orders/$1'],
+    [/^\/contracts\/([^/?#]+)/, '/contracts/$1'],
+    [/^\/shipments\/([^/?#]+)/, '/shipments/$1'],
+    [/^\/partners\/([^/?#]+)/, '/partners/$1'],
   ];
   for (const [pattern, target] of map) {
     const match = pattern.exec(link);

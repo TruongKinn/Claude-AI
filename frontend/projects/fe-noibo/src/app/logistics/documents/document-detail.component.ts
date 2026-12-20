@@ -17,14 +17,16 @@ import {
   scanStatusTone,
   type LogisticsTone,
 } from '../logistics-labels';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 /**
- * Chi tiết chứng từ (/chung-tu/:id). Dòng thời gian lấy từ lịch sử trạng thái (FR-013).
+ * Chi tiết chứng từ (/documents/:id). Dòng thời gian lấy từ lịch sử trạng thái (FR-013).
  * Nút nộp hiện khi mọi tệp của phiên bản hiện tại đã CLEAN; khối duyệt nằm ở document-approval.
  */
 @Component({
   selector: 'xnk-document-detail-page',
-  imports: [RouterLink, TopbarComponent, StatusTimelineComponent, DocumentApprovalComponent],
+  imports: [NzTableModule, NzButtonModule, RouterLink, TopbarComponent, StatusTimelineComponent, DocumentApprovalComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -128,10 +130,10 @@ import {
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Chứng từ'), doc()?.no ?? '…']" [status]="statusInfo()">
       <div xnkActions class="bar">
         @if (actions().canEdit) {
-          <a class="ghost-btn" [routerLink]="['/chung-tu', id(), 'sua']" i18n>{{ i18n.t('Sửa và tải tệp') }}</a>
+          <a nz-button nzType="default" [routerLink]="['/documents', id(), 'edit']" i18n>{{ i18n.t('Sửa và tải tệp') }}</a>
         }
         @if (actions().canSubmit) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
+          <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
         }
       </div>
     </xnk-topbar>
@@ -178,7 +180,7 @@ import {
           <section class="card" aria-labelledby="files-title">
             <h2 class="card__title" id="files-title" i18n>{{ i18n.t('Tệp đính kèm') }}</h2>
             <div class="files-wrap">
-              <table class="files">
+              <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" class="files">
                 <thead>
                   <tr>
                     <th scope="col" i18n>{{ i18n.t('Tên tệp') }}</th>
@@ -193,7 +195,7 @@ import {
                       <td class="nowrap"><span class="xnk-status" [class]="'xnk-status xnk-status--' + scanTone(f.scanStatus)">{{ scanText(f.scanStatus) }}</span></td>
                       <td class="nowrap">
                         @if (f.scanStatus === 'CLEAN') {
-                          <button type="button" class="link" style="background: none; border: 0; cursor: pointer; padding: 0" (click)="download(f)" i18n>{{ i18n.t('Tải về') }}</button>
+                          <button nz-button nzType="link" type="button" style="background: none; border: 0; cursor: pointer; padding: 0" (click)="download(f)" i18n>{{ i18n.t('Tải về') }}</button>
                         }
                       </td>
                     </tr>
@@ -201,7 +203,7 @@ import {
                     <tr><td colspan="3" class="state" i18n>{{ i18n.t('Chưa có tệp đính kèm.') }}</td></tr>
                   }
                 </tbody>
-              </table>
+              </nz-table>
             </div>
           </section>
 
@@ -228,7 +230,7 @@ import {
 })
 export class DocumentDetailComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có từ route /chung-tu/:id (withComponentInputBinding). */
+  /** Có từ route /documents/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
   private readonly api = inject(LOGISTICS_API);

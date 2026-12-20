@@ -6,6 +6,8 @@ import { MASTER_DATA_API, PartnerQuery } from '../../master-data/master-data.api
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import type { PartnerItem } from '../../master-data/models';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
 
@@ -24,12 +26,12 @@ export function toPartnerQuery(values: FilterValues): PartnerQuery {
  */
 @Component({
   selector: 'xnk-partner-list-page',
-  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Danh mục'), i18n.t('Đối tác')]">
       <div xnkActions>
-        <a *xnkHasPermission="'partner:manage'" class="primary-btn" routerLink="/doi-tac/moi" i18n>{{ i18n.t('Thêm đối tác') }}</a>
+        <a nz-button nzType="primary" *xnkHasPermission="'partner:manage'" routerLink="/partners/new" i18n>{{ i18n.t('Thêm đối tác') }}</a>
       </div>
     </xnk-topbar>
 
@@ -45,7 +47,7 @@ export function toPartnerQuery(values: FilterValues): PartnerQuery {
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Mã') }}</th>
@@ -61,16 +63,16 @@ export function toPartnerQuery(values: FilterValues): PartnerQuery {
         <tbody>
           @for (p of rows(); track p.id) {
             <tr>
-              <td class="mono">{{ p.code }}</td>
+              <td>{{ p.code }}</td>
               <td>{{ p.name }}</td>
               <td>{{ p.country }}</td>
               <td>{{ typeLabel(p.type) }}</td>
               <td>
                 <span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(p.status)">{{ statusLabel(p.status) }}</span>
               </td>
-              <td class="mono">{{ p.taxNo || '—' }}</td>
-              <td class="mono">{{ p.bankAccount || '—' }}</td>
-              <td class="actions"><a xnkIconBtn="edit" [label]="i18n.t('Sửa đối tác')" [routerLink]="['/doi-tac', p.id]"></a></td>
+              <td>{{ p.taxNo || '—' }}</td>
+              <td>{{ p.bankAccount || '—' }}</td>
+              <td class="actions"><a xnkIconBtn="edit" [label]="i18n.t('Sửa đối tác')" [routerLink]="['/partners', p.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -78,13 +80,13 @@ export function toPartnerQuery(values: FilterValues): PartnerQuery {
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })

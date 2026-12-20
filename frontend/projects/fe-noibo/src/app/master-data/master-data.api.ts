@@ -2,6 +2,7 @@ import { InjectionToken } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type {
   BranchItem,
+  BranchWriteBody,
   CurrencyItem,
   PartnerItem,
   PartnerType,
@@ -80,6 +81,8 @@ export interface MasterDataApi {
   listRoles(): Observable<RoleItem[]>;
 
   listBranches(page: number, size: number): Observable<OffsetPage<BranchItem>>;
+  createBranch(body: BranchWriteBody, idempotencyKey: string): Observable<BranchItem>;
+  updateBranch(id: string, etag: string, body: BranchWriteBody): Observable<BranchItem>;
 
   listPartners(query: PartnerQuery): Observable<CursorPage<PartnerItem>>;
   getPartner(id: string): Observable<WithEtag<PartnerItem>>;

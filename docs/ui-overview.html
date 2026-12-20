@@ -316,7 +316,7 @@
 
     <section id="luong">
       <h2>5. Luồng một màn hình</h2>
-      <p class="lead">Ví dụ: người dùng mở màn <code>/hop-dong</code> trong fe-noibo.</p>
+      <p class="lead">Ví dụ: người dùng mở màn <code>/contracts</code> trong fe-noibo.</p>
       <ol class="flow">
         <li><b>Router kiểm tra đăng nhập</b><span><code>authGuard</code> giữ người dùng ở lại nếu chưa có phiên. Nếu chưa đăng nhập, chuyển sang Keycloak.</span></li>
         <li><b>Router kiểm tra quyền</b><span><code>permissionGuard</code> đọc <code>data.permissions</code> (ví dụ <code>contract:read</code>). Thiếu quyền thì chuyển tới <code>/forbidden</code>. Đây chỉ là lớp giao diện.</span></li>
@@ -373,13 +373,13 @@
         <thead><tr><th>Khu vực</th><th>Đường dẫn</th><th>Quyền chính</th></tr></thead>
         <tbody>
           <tr><td>Tổng quan</td><td><code>/</code></td><td>Đăng nhập</td></tr>
-          <tr><td>Chứng từ, lô hàng, kho</td><td><code>/chung-tu</code>, <code>/lo-hang</code>, <code>/ton-kho</code></td><td><code>document:read</code>, <code>shipment:read</code>, <code>stock:read</code></td></tr>
-          <tr><td>Hợp đồng</td><td><code>/hop-dong</code>, <code>/hop-dong/moi</code>, <code>/hop-dong/:id</code></td><td><code>contract:read</code> và các quyền create, update</td></tr>
-          <tr><td>Đơn hàng</td><td><code>/don-hang</code>, <code>/don-hang/nhap</code>, <code>/don-hang/:id</code></td><td>Quyền đơn hàng</td></tr>
-          <tr><td>Công nợ, tỷ giá, mã HS, báo cáo</td><td><code>/cong-no</code>, <code>/ty-gia</code>, <code>/ma-hs</code>, <code>/bao-cao</code></td><td>Theo quyền từng màn</td></tr>
-          <tr><td>Tìm kiếm</td><td><code>/tim-kiem</code></td><td>Theo phạm vi</td></tr>
-          <tr><td>Danh mục</td><td><code>/doi-tac</code>, <code>/chi-nhanh</code>, <code>/san-pham</code></td><td>Theo quyền từng màn</td></tr>
-          <tr><td>Quản trị</td><td><code>/job-dinh-ky</code>, <code>/bao-mat</code>, <code>/nguoi-dung</code></td><td>Quyền quản trị</td></tr>
+          <tr><td>Chứng từ, lô hàng, kho</td><td><code>/documents</code>, <code>/shipments</code>, <code>/inventory</code></td><td><code>document:read</code>, <code>shipment:read</code>, <code>stock:read</code></td></tr>
+          <tr><td>Hợp đồng</td><td><code>/contracts</code>, <code>/contracts/new</code>, <code>/contracts/:id</code></td><td><code>contract:read</code> và các quyền create, update</td></tr>
+          <tr><td>Đơn hàng</td><td><code>/orders</code>, <code>/orders/import</code>, <code>/orders/:id</code></td><td>Quyền đơn hàng</td></tr>
+          <tr><td>Công nợ, tỷ giá, mã HS, báo cáo</td><td><code>/ledger</code>, <code>/exchange-rates</code>, <code>/hs-codes</code>, <code>/reports</code></td><td>Theo quyền từng màn</td></tr>
+          <tr><td>Tìm kiếm</td><td><code>/search</code></td><td>Theo phạm vi</td></tr>
+          <tr><td>Danh mục</td><td><code>/partners</code>, <code>/branches</code>, <code>/products</code></td><td>Theo quyền từng màn</td></tr>
+          <tr><td>Quản trị</td><td><code>/scheduled-jobs</code>, <code>/security</code>, <code>/users</code></td><td>Quyền quản trị</td></tr>
         </tbody>
       </table>
       <h3>fe-doitac</h3>

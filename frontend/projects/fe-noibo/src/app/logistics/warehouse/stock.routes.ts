@@ -22,7 +22,7 @@ export const STOCK_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['stock:read'] },
       },
-      modalRoute({ path: 'nhap-xuat', title: 'Nhập, xuất kho', perms: ['stock:move'], listPath: '/ton-kho', list: async () => StockListComponent, form: async () => StockMovementFormComponent, width: 860 }),
+      modalRoute({ path: 'stock-movements', title: 'Nhập, xuất kho', perms: ['stock:move'], listPath: '/inventory', list: async () => StockListComponent, form: async () => StockMovementFormComponent, width: 860 }),
     ],
   },
 ];

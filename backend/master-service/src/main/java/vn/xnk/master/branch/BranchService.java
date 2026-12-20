@@ -3,6 +3,7 @@ package vn.xnk.master.branch;
 import java.time.DateTimeException;
 import java.time.ZoneId;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.xnk.common.audit.Audited;
 import vn.xnk.common.security.AccessContext;
+import vn.xnk.common.security.Realm;
 import vn.xnk.common.web.ApiException;
 import vn.xnk.common.web.ErrorCode;
 import vn.xnk.common.web.OffsetPage;
@@ -32,7 +34,10 @@ public class BranchService {
 
     @Transactional(readOnly = true)
     public OffsetPage<BranchView> list(AccessContext ctx, int page, int size) {
-        var result = branches.findAllScoped(ctx, PageRequest.of(page, size, Sort.by("code")));
+        var pageable = PageRequest.of(page, size, Sort.by("code"));
+        var result = canManageAllBranches(ctx)
+                ? branches.findAll(pageable)
+                : branches.findAllScoped(ctx, pageable);
         return new OffsetPage<>(result.getContent().stream().map(BranchService::toView).toList(), page, size,
                 result.getTotalElements());
     }
@@ -53,7 +58,10 @@ public class BranchService {
     @Transactional
     @Audited(action = "branch.update", entityType = "Branch")
     public BranchView update(AccessContext ctx, UUID id, long expectedVersion, BranchWrite cmd) {
-        Branch branch = branches.findScopedById(id, ctx)
+        Optional<Branch> found = canManageAllBranches(ctx)
+                ? branches.findById(id)
+                : branches.findScopedById(id, ctx);
+        Branch branch = found
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy chi nhánh"));
         if (branch.getVersion() != expectedVersion) {
             throw new ApiException(ErrorCode.VERSION_CONFLICT,
@@ -67,6 +75,14 @@ public class BranchService {
         branches.saveAndFlush(branch);
         publishChanged(branch);
         return toView(branch);
+    }
+
+    /**
+     * Người có {@code branch:manage} (Quản trị nội bộ) quản lý danh mục chi nhánh toàn hệ thống nên thấy mọi chi nhánh,
+     * kể cả chi nhánh vừa tạo mà phạm vi chi nhánh của tài khoản chưa bao gồm.
+     */
+    static boolean canManageAllBranches(AccessContext ctx) {
+        return ctx.realm() == Realm.INTERNAL && ctx.hasPermission("branch:manage");
     }
 
     static BranchView toView(Branch branch) {

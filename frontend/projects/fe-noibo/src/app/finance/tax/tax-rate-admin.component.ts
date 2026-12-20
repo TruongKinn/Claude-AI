@@ -7,6 +7,8 @@ import { FINANCE_API } from '../finance.api';
 import type { TaxRateItem, TaxType } from '../finance.models';
 import { taxTypeLabel } from '../finance-labels';
 import { formatRatePercent } from './tax.logic';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
 const TAX_TYPES: readonly TaxType[] = ['IMPORT_DUTY', 'VAT'];
@@ -25,13 +27,13 @@ export function toTaxRateFilters(values: FilterValues): { hsCode?: string; taxTy
  */
 @Component({
   selector: 'xnk-tax-rate-admin-page',
-  imports: [RouterLink, FilterBarComponent, TopbarComponent],
+  imports: [NzTableModule, NzButtonModule, RouterLink, FilterBarComponent, TopbarComponent],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Danh mục'), i18n.t('Mã HS và biểu thuế')]">
       <div xnkActions>
         @if (canManage()) {
-          <a class="primary-btn" routerLink="/ma-hs/moi" i18n>{{ i18n.t('Thêm biểu thuế') }}</a>
+          <a nz-button nzType="primary" routerLink="/hs-codes/new" i18n>{{ i18n.t('Thêm biểu thuế') }}</a>
         }
       </div>
     </xnk-topbar>
@@ -48,7 +50,7 @@ export function toTaxRateFilters(values: FilterValues): { hsCode?: string; taxTy
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Mã HS') }}</th>
@@ -61,7 +63,7 @@ export function toTaxRateFilters(values: FilterValues): { hsCode?: string; taxTy
         <tbody>
           @for (r of rows(); track r.id ?? r.hsCode + r.taxType + r.effectiveFrom) {
             <tr>
-              <td class="mono">{{ r.hsCode }}</td>
+              <td>{{ r.hsCode }}</td>
               <td>{{ taxText(r.taxType) }}</td>
               <td class="num xnk-num">{{ percent(r.rate) }}</td>
               <td class="xnk-num">{{ dateText(r.effectiveFrom) }}</td>
@@ -73,12 +75,12 @@ export function toTaxRateFilters(values: FilterValues): { hsCode?: string; taxTy
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <div class="pager">
-      <button type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="(page() + 1) * PAGE >= total() || loading()"  (click)="go(page() + 1)" i18n>Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="(page() + 1) * PAGE >= total() || loading()"  (click)="go(page() + 1)" i18n>Sau</button>
     </div>
   `,
 })

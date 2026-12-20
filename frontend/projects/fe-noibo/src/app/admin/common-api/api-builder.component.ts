@@ -11,7 +11,7 @@ import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTagModule } from 'ng-zorro-antd/tag';
 import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
-import { XnkIconComponent } from 'shared-ui';
+import { XnkIconComponent, XnkI18n } from 'shared-ui';
 import { COMMON_API_ADMIN_API } from './common-api.api';
 import type {
   CommonApiClient,
@@ -133,31 +133,31 @@ const STYLES = `
       <div class="panel-head">
         <div>
           <div class="panel-title">
-            API động <span class="count">{{ customs().length }}</span>
+            {{ i18n.t('API động') }} <span class="count">{{ customs().length }}</span>
           </div>
           <p class="panel-note">
-            Mỗi API chạy một câu SELECT và gọi bằng <b>POST</b> tới
-            <code class="mono">/api/common/v1/&#123;uuid&#125;</code>. UUID là khóa của API.
+            {{ i18n.t('Mỗi API chạy một câu SELECT và gọi bằng') }} <b>POST</b> {{ i18n.t('tới') }}
+            <code class="mono">/api/common/v1/&#123;uuid&#125;</code>{{ i18n.t('. UUID là khóa của API.') }}
           </p>
         </div>
-        <button nz-button nzType="primary" (click)="startNew()">Thêm API</button>
+        <button nz-button nzType="primary" (click)="startNew()">{{ i18n.t('Thêm API') }}</button>
       </div>
       <nz-table [nzData]="customs()" [nzShowPagination]="false" nzSize="middle">
         <thead>
           <tr>
-            <th>Mã API</th>
-            <th>UUID (khóa gọi)</th>
-            <th>Tham số</th>
-            <th>Mô tả</th>
-            <th nzWidth="110px">Mã hóa</th>
-            <th nzWidth="100px">Trạng thái</th>
-            <th nzWidth="110px">Thao tác</th>
+            <th>{{ i18n.t('Mã API') }}</th>
+            <th>{{ i18n.t('UUID (khóa gọi)') }}</th>
+            <th>{{ i18n.t('Tham số') }}</th>
+            <th>{{ i18n.t('Mô tả') }}</th>
+            <th nzWidth="110px">{{ i18n.t('Mã hóa') }}</th>
+            <th nzWidth="100px">{{ i18n.t('Trạng thái') }}</th>
+            <th nzWidth="110px">{{ i18n.t('Thao tác') }}</th>
           </tr>
         </thead>
         <tbody>
           @for (e of customs(); track e.code) {
             <tr>
-              <td class="mono">{{ e.code }}</td>
+              <td>{{ e.code }}</td>
               <td>
                 <span class="path">
                   <code class="mono">{{ e.id }}</code>
@@ -167,17 +167,17 @@ const STYLES = `
                     nzSize="small"
                     class="icon-btn"
                     nz-tooltip
-                    nzTooltipTitle="Sao chép UUID"
-                    aria-label="Sao chép UUID"
+                    [nzTooltipTitle]="i18n.t('Sao chép UUID')"
+                    [attr.aria-label]="i18n.t('Sao chép UUID')"
                     (click)="copy(e.id)"
                   >
                     <xnk-icon name="link" />
                   </button>
                 </span>
               </td>
-              <td class="mono">{{ e.params.join(', ') || '—' }}</td>
+              <td>{{ e.params.join(', ') || '—' }}</td>
               <td>{{ e.description }}</td>
-              <td class="mono">{{ e.encryptionClientCode ?? '—' }}</td>
+              <td>{{ e.encryptionClientCode ?? '—' }}</td>
               <td>
                 <span class="dot" [class.ok]="e.enabled"></span>{{ e.enabled ? 'Bật' : 'Tắt' }}
               </td>
@@ -189,8 +189,8 @@ const STYLES = `
                     nzSize="small"
                     class="icon-btn"
                     nz-tooltip
-                    nzTooltipTitle="Sửa"
-                    aria-label="Sửa"
+                    [nzTooltipTitle]="i18n.t('Sửa')"
+                    [attr.aria-label]="i18n.t('Sửa')"
                     (click)="edit(e)"
                   >
                     <xnk-icon name="edit" />
@@ -201,8 +201,8 @@ const STYLES = `
                     nzSize="small"
                     class="icon-btn danger"
                     nz-tooltip
-                    nzTooltipTitle="Xóa"
-                    aria-label="Xóa"
+                    [nzTooltipTitle]="i18n.t('Xóa')"
+                    [attr.aria-label]="i18n.t('Xóa')"
                     [disabled]="busy()"
                     (click)="remove(e)"
                   >
@@ -215,7 +215,7 @@ const STYLES = `
             <tr>
               <td colspan="7">
                 <div class="empty">
-                  <b>Chưa có API động nào</b>Bấm "Thêm API", chọn bảng, viết SELECT rồi chạy thử.
+                  <b>{{ i18n.t('Chưa có API động nào') }}</b>{{ i18n.t('Bấm "Thêm API", chọn bảng, viết SELECT rồi chạy thử.') }}
                 </div>
               </td>
             </tr>
@@ -242,7 +242,7 @@ const STYLES = `
             <span class="m-code mono">{{ code() }}</span>
           }
           @if (savedId()) {
-            <nz-tag nzColor="green">Đã lưu</nz-tag>
+            <nz-tag nzColor="green">{{ i18n.t('Đã lưu') }}</nz-tag>
           }
         </div>
       </ng-template>
@@ -254,11 +254,11 @@ const STYLES = `
           (nzSelectedIndexChange)="tab.set($event)"
           nzSize="large"
         >
-          <nz-tab nzTitle="1. Cấu hình">
+          <nz-tab [nzTitle]="i18n.t('1. Cấu hình')">
             <div class="pane">
               <div class="grid">
                 <div class="field">
-                  <label for="b-code">Mã API</label>
+                  <label for="b-code">{{ i18n.t('Mã API') }}</label>
                   <input
                     nz-input
                     id="b-code"
@@ -270,18 +270,18 @@ const STYLES = `
                   />
                 </div>
                 <div class="field">
-                  <label for="b-desc">Mô tả</label>
+                  <label for="b-desc">{{ i18n.t('Mô tả') }}</label>
                   <input
                     nz-input
                     id="b-desc"
                     maxlength="500"
-                    placeholder="API này trả về gì"
+                    [placeholder]="i18n.t('API này trả về gì')"
                     [ngModel]="description()"
                     (ngModelChange)="description.set($event)"
                   />
                 </div>
                 <div class="field">
-                  <label for="b-rate">Giới hạn / phút</label>
+                  <label for="b-rate">{{ i18n.t('Giới hạn / phút') }}</label>
                   <nz-input-number
                     id="b-rate"
                     style="width: 100%"
@@ -296,29 +296,29 @@ const STYLES = `
               </div>
 
               <div class="box">
-                <div class="box-title">Bảo mật</div>
+                <div class="box-title">{{ i18n.t('Bảo mật') }}</div>
                 <div class="two" style="margin-top: 0">
                   <div class="field">
-                    <label>Khóa truy cập của API này</label>
+                    <label>{{ i18n.t('Khóa truy cập của API này') }}</label>
                     @if (savedId()) {
                       <div class="actions">
-                        <button nz-button nzSize="small" (click)="viewAccessKey()">Xem khóa</button>
+                        <button nz-button nzSize="small" (click)="viewAccessKey()">{{ i18n.t('Xem khóa') }}</button>
                         <button nz-button nzSize="small" (click)="rotateAccessKey()">
-                          Tạo lại khóa
+                          {{ i18n.t('Tạo lại khóa') }}
                         </button>
                       </div>
                     } @else {
                       <div class="hint" style="margin-top: 0">
-                        Khóa tự sinh khi bạn bấm "Tạo API", xem lại được ở đây và ở tab Cách gọi.
+                        {{ i18n.t('Khóa tự sinh khi bạn bấm "Tạo API", xem lại được ở đây và ở tab Cách gọi.') }}
                       </div>
                     }
                     <div class="hint">
-                      Gửi kèm header <code>x-api-key</code>, hoặc Basic Auth với mật khẩu là khóa
+                      {{ i18n.t('Gửi kèm header') }} <code>x-api-key</code>, hoặc Basic Auth với mật khẩu là khóa
                       (tên người dùng tùy ý).
                     </div>
                   </div>
                   <div class="field">
-                    <label>Mã hóa phản hồi <span class="opt">(không bắt buộc)</span></label>
+                    <label>{{ i18n.t('Mã hóa phản hồi') }} <span class="opt">{{ i18n.t('(không bắt buộc)') }}</span></label>
                     <nz-select
                       nzAllowClear
                       style="width: 100%"
@@ -340,7 +340,7 @@ const STYLES = `
               </div>
 
               <div class="box">
-                <div class="box-title">Chọn nhanh bảng và cột</div>
+                <div class="box-title">{{ i18n.t('Chọn nhanh bảng và cột') }}</div>
                 <nz-select
                   nzShowSearch
                   nzAllowClear
@@ -360,7 +360,7 @@ const STYLES = `
                 @if (picked(); as t) {
                   <div class="chips">
                     <button nz-button nzSize="small" nzType="primary" (click)="useTemplate(t)">
-                      Chèn SELECT mẫu
+                      {{ i18n.t('Chèn SELECT mẫu') }}
                     </button>
                     @for (c of t.columns; track c.name) {
                       <span class="chip mono" [title]="c.type" (click)="insertText(c.name)"
@@ -372,7 +372,7 @@ const STYLES = `
               </div>
 
               <div class="field">
-                <label for="b-sql">SQL dữ liệu</label>
+                <label for="b-sql">{{ i18n.t('SQL dữ liệu') }}</label>
                 <textarea
                   nz-input
                   class="sql"
@@ -385,7 +385,7 @@ const STYLES = `
                 ></textarea>
                 @if (!sqlOk() && sqlData().trim() !== '') {
                   <div class="err">
-                    SQL phải bắt đầu bằng SELECT hoặc WITH và chỉ có một câu lệnh.
+                    {{ i18n.t('SQL phải bắt đầu bằng SELECT hoặc WITH và chỉ có một câu lệnh.') }}
                   </div>
                 }
                 @if (paramNames().length > 0) {
@@ -400,23 +400,23 @@ const STYLES = `
 
               <div class="two">
                 <div class="field">
-                  <label for="b-count">SQL count <span class="opt">(không bắt buộc)</span></label>
+                  <label for="b-count">SQL count <span class="opt">{{ i18n.t('(không bắt buộc)') }}</span></label>
                   <textarea
                     nz-input
                     class="sql-count"
                     id="b-count"
                     spellcheck="false"
                     rows="4"
-                    placeholder="Để trống để tự đếm từ SQL dữ liệu"
+                    [placeholder]="i18n.t('Để trống để tự đếm từ SQL dữ liệu')"
                     [ngModel]="sqlCount()"
                     (ngModelChange)="sqlCount.set($event)"
                   ></textarea>
                   <div class="hint">
-                    Dùng chung tham số với SQL dữ liệu và phải trả đúng một số.
+                    {{ i18n.t('Dùng chung tham số với SQL dữ liệu và phải trả đúng một số.') }}
                   </div>
                 </div>
                 <div class="field">
-                  <label>Cột cần giải mã</label>
+                  <label>{{ i18n.t('Cột cần giải mã') }}</label>
                   <nz-select
                     nzMode="tags"
                     nzAllowClear
@@ -431,24 +431,24 @@ const STYLES = `
                     }
                   </nz-select>
                   <div class="hint">
-                    Dùng tên cột (alias) trong kết quả. Cột <code>enc:v1:...</code> được giải mã
+                    {{ i18n.t('Dùng tên cột (alias) trong kết quả. Cột') }} <code>enc:v1:...</code> được giải mã
                     trước khi trả JSON; cột khác giữ nguyên.
                   </div>
                 </div>
               </div>
 
               <details class="help">
-                <summary>Cách viết tham số và bộ lọc tùy chọn</summary>
+                <summary>{{ i18n.t('Cách viết tham số và bộ lọc tùy chọn') }}</summary>
                 <p>
-                  Mọi API động gọi bằng <b>POST</b> <code>/api/common/v1/&#123;uuid&#125;</code> với
+                  {{ i18n.t('Mọi API động gọi bằng') }} <b>POST</b> <code>/api/common/v1/&#123;uuid&#125;</code> với
                   body <code>&#123; "page", "size", "params" &#125;</code>. Tham số không gửi sẽ là
                   null.
                 </p>
                 <ul>
-                  <li>Lọc tùy chọn: <code>(:status::text IS NULL OR status = :status)</code></li>
-                  <li>Tìm gần đúng: <code>name ILIKE :q</code>, gửi <code>"%abc%"</code></li>
+                  <li>{{ i18n.t('Lọc tùy chọn:') }} <code>(:status::text IS NULL OR status = :status)</code></li>
+                  <li>{{ i18n.t('Tìm gần đúng:') }} <code>name ILIKE :q</code>{{ i18n.t(', gửi') }} <code>"%abc%"</code></li>
                   <li>
-                    Khoảng ngày:
+                    {{ i18n.t('Khoảng ngày:') }}
                     <code>created_at BETWEEN :from::timestamptz AND :to::timestamptz</code>
                   </li>
                 </ul>
@@ -456,11 +456,11 @@ const STYLES = `
             </div>
           </nz-tab>
 
-          <nz-tab nzTitle="2. Chạy thử">
+          <nz-tab [nzTitle]="i18n.t('2. Chạy thử')">
             <div class="pane">
               @if (paramNames().length > 0) {
                 <div class="box">
-                  <div class="box-title">Giá trị tham số (để trống = null)</div>
+                  <div class="box-title">{{ i18n.t('Giá trị tham số (để trống = null)') }}</div>
                   <div class="params">
                     @for (p of paramNames(); track p) {
                       <div class="field">
@@ -476,7 +476,7 @@ const STYLES = `
                   </div>
                 </div>
               } @else {
-                <div class="hint">SQL này không có tham số.</div>
+                <div class="hint">{{ i18n.t('SQL này không có tham số.') }}</div>
               }
               <div class="run-bar">
                 <button
@@ -485,11 +485,11 @@ const STYLES = `
                   [disabled]="busy() || !sqlOk() || sqlData().trim() === ''"
                   (click)="test()"
                 >
-                  Chạy thử
+                  {{ i18n.t('Chạy thử') }}
                 </button>
                 @if (result(); as r) {
                   <span class="muted"
-                    >Hiện tối đa 10 dòng đầu · tổng <b>{{ r.total }}</b> dòng</span
+                    >{{ i18n.t('Hiện tối đa 10 dòng đầu · tổng') }} <b>{{ r.total }}</b> {{ i18n.t('dòng') }}</span
                   >
                 }
               </div>
@@ -499,7 +499,7 @@ const STYLES = `
               @if (result(); as r) {
                 @if (r.stillEncrypted?.length) {
                   <div class="warn">
-                    Cột còn mã hóa, chưa khai báo giải mã:
+                    {{ i18n.t('Cột còn mã hóa, chưa khai báo giải mã:') }}
                     <b>{{ r.stillEncrypted!.join(', ') }}</b>. Thêm vào "Cột cần giải mã" ở tab Cấu
                     hình.
                   </div>
@@ -511,7 +511,7 @@ const STYLES = `
                     [nzType]="view() === 'table' ? 'primary' : 'default'"
                     (click)="view.set('table')"
                   >
-                    Bảng
+                    {{ i18n.t('Bảng') }}
                   </button>
                   <button
                     nz-button
@@ -524,7 +524,7 @@ const STYLES = `
                 </div>
                 @if (view() === 'table') {
                   <div class="result-wrap">
-                    <table class="result">
+                    <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" class="result">
                       <thead>
                         <tr>
                           @for (c of resultColumns(); track c) {
@@ -541,11 +541,11 @@ const STYLES = `
                           </tr>
                         } @empty {
                           <tr>
-                            <td [attr.colspan]="1" class="muted">Không có dòng nào.</td>
+                            <td [attr.colspan]="1" class="muted">{{ i18n.t('Không có dòng nào.') }}</td>
                           </tr>
                         }
                       </tbody>
-                    </table>
+                    </nz-table>
                   </div>
                 } @else {
                   <pre class="out">{{ json(r) }}</pre>
@@ -554,35 +554,35 @@ const STYLES = `
             </div>
           </nz-tab>
 
-          <nz-tab [nzDisabled]="!guide()" nzTitle="3. Cách gọi (Postman)">
+          <nz-tab [nzDisabled]="!guide()" [nzTitle]="i18n.t('3. Cách gọi (Postman)')">
             <div class="pane">
               @if (guide(); as g) {
-                <div class="hint">API phải đang bật. Khóa truy cập là khóa riêng của API này.</div>
+                <div class="hint">{{ i18n.t('API phải đang bật. Khóa truy cập là khóa riêng của API này.') }}</div>
                 <div class="steps">
                   <div>
-                    <b>1</b> Tạo request <b>POST</b>, dán URL bên dưới (UUID là khóa của API này).
+                    <b>1</b> {{ i18n.t('Tạo request') }} <b>POST</b>{{ i18n.t(', dán URL bên dưới (UUID là khóa của API này).') }}
                   </div>
                   <div>
                     <b>2</b> Headers: <code>x-api-key</code> = khóa truy cập bên dưới (hoặc Basic
                     Auth: tên người dùng tùy ý, mật khẩu = khóa).
                   </div>
                   <div>
-                    <b>3</b> Body: chọn raw, JSON, dán body bên dưới rồi sửa <code>params</code>.
-                    <code>size</code> tối đa 1000.
+                    <b>3</b> {{ i18n.t('Body: chọn raw, JSON, dán body bên dưới rồi sửa') }} <code>params</code>.
+                    <code>size</code> {{ i18n.t('tối đa 1000.') }}
                   </div>
                   @if (encryptionClientId()) {
                     <div>
-                      <b>4</b> Phản hồi được mã hóa: giải mã trường <code>payload</code> bằng khóa
+                      <b>4</b> {{ i18n.t('Phản hồi được mã hóa: giải mã trường') }} <code>payload</code> bằng khóa
                       mã hóa (xem ở tab "Khóa mã hóa").
                     </div>
                   }
                 </div>
                 <div class="copy-block">
                   <div class="copy-head">
-                    <span>Khóa truy cập (x-api-key)</span>
+                    <span>{{ i18n.t('Khóa truy cập (x-api-key)') }}</span>
                     @if (accessKey()) {
                       <button nz-button nzSize="small" (click)="copy(accessKey()!)">
-                        Sao chép
+                        {{ i18n.t('Sao chép') }}
                       </button>
                     }
                   </div>
@@ -593,41 +593,41 @@ const STYLES = `
                 <div class="copy-block">
                   <div class="copy-head">
                     <span>URL</span
-                    ><button nz-button nzSize="small" (click)="copy(g.url)">Sao chép</button>
+                    ><button nz-button nzSize="small" (click)="copy(g.url)">{{ i18n.t('Sao chép') }}</button>
                   </div>
                   <pre class="out mono">{{ g.url }}</pre>
                 </div>
                 <div class="copy-block">
                   <div class="copy-head">
                     <span>Body (JSON)</span
-                    ><button nz-button nzSize="small" (click)="copy(g.body)">Sao chép</button>
+                    ><button nz-button nzSize="small" (click)="copy(g.body)">{{ i18n.t('Sao chép') }}</button>
                   </div>
                   <pre class="out mono">{{ g.body }}</pre>
                 </div>
                 <div class="copy-block">
                   <div class="copy-head">
-                    <span>curl tương đương</span
-                    ><button nz-button nzSize="small" (click)="copy(g.curl)">Sao chép</button>
+                    <span>{{ i18n.t('curl tương đương') }}</span
+                    ><button nz-button nzSize="small" (click)="copy(g.curl)">{{ i18n.t('Sao chép') }}</button>
                   </div>
                   <pre class="out mono">{{ g.curl }}</pre>
                 </div>
                 <div class="copy-block">
-                  <div class="copy-head"><span>Cấu trúc JSON trả về</span></div>
+                  <div class="copy-head"><span>{{ i18n.t('Cấu trúc JSON trả về') }}</span></div>
                   <pre class="out mono">{{ g.sampleBody }}</pre>
                 </div>
                 @if (g.decryptNode; as node) {
                   <div class="copy-block">
                     <div class="copy-head">
-                      <span>Giải mã phản hồi (Node.js)</span
-                      ><button nz-button nzSize="small" (click)="copy(node)">Sao chép</button>
+                      <span>{{ i18n.t('Giải mã phản hồi (Node.js)') }}</span
+                      ><button nz-button nzSize="small" (click)="copy(node)">{{ i18n.t('Sao chép') }}</button>
                     </div>
                     <pre class="out mono">{{ node }}</pre>
                   </div>
                   <div class="copy-block">
                     <div class="copy-head">
-                      <span>Giải mã phản hồi (Python)</span
+                      <span>{{ i18n.t('Giải mã phản hồi (Python)') }}</span
                       ><button nz-button nzSize="small" (click)="copy(g.decryptPython!)">
-                        Sao chép
+                        {{ i18n.t('Sao chép') }}
                       </button>
                     </div>
                     <pre class="out mono">{{ g.decryptPython }}</pre>
@@ -650,12 +650,12 @@ const STYLES = `
               [disabled]="busy() || !sqlOk() || sqlData().trim() === ''"
               (click)="tab.set(1); test()"
             >
-              Chạy thử
+              {{ i18n.t('Chạy thử') }}
             </button>
             <button nz-button nzType="primary" [disabled]="busy() || !canSave()" (click)="save()">
               {{ savedId() ? 'Lưu thay đổi' : 'Tạo API' }}
             </button>
-            <button nz-button (click)="editing.set(false)">Đóng</button>
+            <button nz-button (click)="editing.set(false)">{{ i18n.t('Đóng') }}</button>
           </div>
         </div>
       </ng-template>
@@ -663,6 +663,7 @@ const STYLES = `
   `,
 })
 export class ApiBuilderComponent {
+  protected readonly i18n = inject(XnkI18n);
   readonly endpoints = input.required<readonly CommonApiEndpoint[]>();
   /** Danh sách client (khóa mã hóa) để chọn mã hóa phản hồi. */
   readonly clients = input<readonly CommonApiClient[]>([]);

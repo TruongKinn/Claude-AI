@@ -30,7 +30,7 @@ describe('reconnectDelayMs', () => {
 
 describe('notificationSocketUrl', () => {
   it('đổi https sang wss và giữ máy chủ', () => {
-    expect(notificationSocketUrl('https://noibo.localhost/vi/chung-tu')).toBe('wss://noibo.localhost/api/platform/v1/ws');
+    expect(notificationSocketUrl('https://noibo.localhost/vi/documents')).toBe('wss://noibo.localhost/api/platform/v1/ws');
   });
 
   it('đổi http sang ws', () => {
@@ -77,9 +77,9 @@ describe('khung STOMP', () => {
 
 describe('notificationRoute', () => {
   it('chuyển đường dẫn sự kiện của backend sang màn hình của fe-noibo', () => {
-    expect(notificationRoute('/documents/abc')).toBe('/chung-tu/abc');
-    expect(notificationRoute('/orders/abc?tab=2')).toBe('/don-hang/abc');
-    expect(notificationRoute('/partners/p1')).toBe('/doi-tac/p1');
+    expect(notificationRoute('/documents/abc')).toBe('/documents/abc');
+    expect(notificationRoute('/orders/abc?tab=2')).toBe('/orders/abc');
+    expect(notificationRoute('/partners/p1')).toBe('/partners/p1');
   });
 
   it('trả về null khi không có liên kết hoặc không nhận ra', () => {

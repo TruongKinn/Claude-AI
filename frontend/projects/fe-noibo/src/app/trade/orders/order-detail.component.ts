@@ -25,11 +25,12 @@ import {
   tradeErrorMessage,
   type TradeTone,
 } from '../trade-labels';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
-/** Chi tiết đơn hàng (/don-hang/:id): thông tin, dòng hàng và các nút theo trạng thái và quyền (orderActions). */
+/** Chi tiết đơn hàng (/orders/:id): thông tin, dòng hàng và các nút theo trạng thái và quyền (orderActions). */
 @Component({
   selector: 'xnk-order-detail-page',
-  imports: [ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, OrderTaxPanelComponent],
+  imports: [NzTableModule, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, OrderTaxPanelComponent],
   providers: provideFinance(resolveMasterDataSource(document)),
   styles: [
     LIST_PAGE_STYLES,
@@ -101,19 +102,19 @@ import {
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng'), order()?.no ?? '…']" [status]="statusInfo()">
       <div xnkActions class="bar">
         @if (actions().canEdit) {
-          <a class="ghost-btn" [routerLink]="['/don-hang', id(), 'sua']" i18n>{{ i18n.t('Sửa') }}</a>
+          <a nz-button nzType="default" [routerLink]="['/orders', id(), 'edit']" i18n>{{ i18n.t('Sửa') }}</a>
         }
         @if (actions().canSubmit) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
+          <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
         }
         @if (actions().canApprove) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
+          <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
         }
         @if (actions().canReject) {
-          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
+          <button nz-button nzType="default" type="button" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
         }
         @if (actions().canCancel) {
-          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy đơn') }}</button>
+          <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy đơn') }}</button>
         }
       </div>
     </xnk-topbar>
@@ -135,8 +136,8 @@ import {
             <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do từ chối.') }}</small>
           }
           <div class="bar" style="margin-top: 8px">
-            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
-            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
+            <button nz-button nzType="default" type="button" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
+            <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
           </div>
         </section>
       }
@@ -148,7 +149,7 @@ import {
           <h2 class="card__title" id="order-info" i18n>{{ i18n.t('Thông tin đơn') }}</h2>
           <dl>
             <dt i18n>{{ i18n.t('Hợp đồng') }}</dt>
-            <dd><a class="link" [routerLink]="['/hop-dong', o.contractId]">{{ contractLabel() }}</a></dd>
+            <dd><a class="link" [routerLink]="['/contracts', o.contractId]">{{ contractLabel() }}</a></dd>
             <dt i18n>{{ i18n.t('Đối tác') }}</dt>
             <dd>{{ partnerName() }}</dd>
             <dt i18n>{{ i18n.t('Hướng') }}</dt>
@@ -162,7 +163,7 @@ import {
 
         <section class="table-wrap" aria-labelledby="lines-title">
           <h2 class="card__title" id="lines-title" style="padding: 16px 16px 0; margin: 0" i18n>{{ i18n.t('Dòng hàng') }}</h2>
-          <table>
+          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
             <thead>
               <tr>
                 <th scope="col" class="num" i18n>STT</th>
@@ -179,9 +180,9 @@ import {
               @for (line of o.lines; track $index) {
                 <tr>
                   <td class="num xnk-num">{{ line.lineNo ?? $index + 1 }}</td>
-                  <td class="mono">{{ line.productSku ?? '' }}</td>
+                  <td>{{ line.productSku ?? '' }}</td>
                   <td>{{ productName(line.productId) }}</td>
-                  <td class="mono">{{ line.hsCode ?? '' }}</td>
+                  <td>{{ line.hsCode ?? '' }}</td>
                   <td class="num xnk-num">{{ line.quantity }}</td>
                   <td>{{ line.unit ?? '' }}</td>
                   <td class="num xnk-num">{{ formatMoney(line.unitPrice) }}</td>
@@ -195,7 +196,7 @@ import {
                 <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
               </tr>
             </tbody>
-          </table>
+          </nz-table>
         </section>
       </div>
     } @else if (!loadError()) {
@@ -205,7 +206,7 @@ import {
 })
 export class OrderDetailComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có từ route /don-hang/:id (withComponentInputBinding). */
+  /** Có từ route /orders/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
   private readonly api = inject(TRADE_API);

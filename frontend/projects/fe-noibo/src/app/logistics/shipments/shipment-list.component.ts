@@ -9,6 +9,8 @@ import { formatDate } from '../../trade/trade-labels';
 import { LOGISTICS_API } from '../logistics.api';
 import type { ShipmentItem, ShipmentMode, ShipmentQuery, ShipmentStatus } from '../logistics.models';
 import { shipmentModeLabel, shipmentStatusLabel, shipmentStatusTone, type LogisticsTone } from '../logistics-labels';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
 const SHIPMENT_STATUSES: readonly ShipmentStatus[] = [
@@ -34,7 +36,7 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
 /** Danh sách lô hàng (shipment:read). Lô hàng được tạo từ đơn đã duyệt. */
 @Component({
   selector: 'xnk-shipment-list-page',
-  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent],
+  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Lô hàng')]" />
@@ -51,7 +53,7 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Số lô hàng') }}</th>
@@ -67,14 +69,14 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
         <tbody>
           @for (s of rows(); track s.id) {
             <tr>
-              <td class="mono">{{ s.no }}</td>
+              <td>{{ s.no }}</td>
               <td>{{ modeText(s.mode) }}</td>
               <td>{{ partners.name(s.partnerId) }}</td>
               <td>{{ s.carrier || '—' }}</td>
-              <td class="mono">{{ s.mode === 'SEA' ? (s.blNo || '—') : (s.awbNo || '—') }}</td>
+              <td>{{ s.mode === 'SEA' ? (s.blNo || '—') : (s.awbNo || '—') }}</td>
               <td class="xnk-num">{{ dateText(s.eta) }}</td>
               <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(s.status)">{{ statusText(s.status) }}</span></td>
-              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem lô hàng')" [routerLink]="['/lo-hang', s.id]"></a></td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem lô hàng')" [routerLink]="['/shipments', s.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -82,13 +84,13 @@ export function toShipmentQuery(values: FilterValues): ShipmentQuery {
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })

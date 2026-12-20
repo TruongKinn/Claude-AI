@@ -1,8 +1,11 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { FINANCE_API } from '../finance.api';
@@ -18,7 +21,15 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
  */
 @Component({
   selector: 'xnk-rate-form-page',
-  imports: [XnkDatePickerComponent, ReactiveFormsModule, RouterLink, TopbarComponent],
+  imports: [
+    XnkDatePickerComponent,
+    ReactiveFormsModule,
+    RouterLink,
+    TopbarComponent,
+    NzButtonModule,
+    NzInputModule,
+    NzSelectModule,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -27,11 +38,11 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
         border: 1px solid var(--xnk-rule);
         border-radius: 8px;
         padding: var(--xnk-space-4) var(--xnk-space-6);
-        max-width: 640px;
+        max-width: 800px;
       }
       .grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--xnk-space-3) var(--xnk-space-4);
       }
       label {
@@ -49,6 +60,10 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
         border-radius: 6px;
         background: var(--xnk-paper);
         color: var(--xnk-text);
+      }
+      nz-select,
+      input[nz-input] {
+        width: 100%;
       }
       .notice {
         grid-column: 1 / -1;
@@ -73,34 +88,48 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
     <xnk-topbar [breadcrumb]="[i18n.t('Danh mục'), i18n.t('Tỷ giá'), i18n.t('Nhập tỷ giá')]" />
 
     <h1 class="page-title" i18n>{{ i18n.t('Nhập tỷ giá') }}</h1>
-    <p class="sub" i18n>{{ i18n.t('Tỷ giá nhập tay được đánh dấu là nhập tay và ghi nhận thời điểm nhập.') }}</p>
+    <p class="sub" i18n>
+      {{ i18n.t('Tỷ giá nhập tay được đánh dấu là nhập tay và ghi nhận thời điểm nhập.') }}
+    </p>
 
     <section class="card">
       <form [formGroup]="form" (ngSubmit)="save()" class="grid">
         <label>
           <span i18n>{{ i18n.t('Đồng tiền') }}</span>
-          <select class="field" formControlName="currency" aria-required="true">
-            <option value="" i18n>{{ i18n.t('Chọn đồng tiền') }}</option>
-            @for (c of currencies(); track c) {
-              <option [value]="c">{{ c }}</option>
-            }
-          </select>
+          <nz-select
+            formControlName="currency"
+            [nzOptions]="currencyOptions()"
+            [nzPlaceHolder]="i18n.t('Chọn đồng tiền')"
+            [attr.aria-required]="true"
+          />
         </label>
         <label>
           <span i18n>{{ i18n.t('Ngày áp dụng') }}</span>
           <xnk-date-picker formControlName="rateDate" [ariaLabel]="i18n.t('Ngày áp dụng tỷ giá')" />
         </label>
-        <label style="grid-column: 1 / -1">
+        <label>
           <span i18n>{{ i18n.t('Tỷ giá quy về VND (1 đơn vị ngoại tệ)') }}</span>
-          <input class="field" formControlName="rateToBase" inputmode="decimal" placeholder="25400.5000" aria-required="true" />
+          <input
+            nz-input
+            formControlName="rateToBase"
+            inputmode="decimal"
+            placeholder="25400.5000"
+            aria-required="true"
+          />
           @if (form.controls.rateToBase.touched && form.controls.rateToBase.invalid) {
-            <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập số dương, tối đa 8 chữ số thập phân.') }}</small>
+            <small class="error-text" role="alert" i18n>{{
+              i18n.t('Nhập số dương, tối đa 8 chữ số thập phân.')
+            }}</small>
           }
         </label>
 
         @if (carryOver()) {
           <div class="notice" role="status" i18n>
-            {{ i18n.t('Ngày này đang dùng tỷ giá mang sang vì nguồn lỗi. Ghi tỷ giá mới sẽ thay thế cách tính đó cho ngày này.') }}
+            {{
+              i18n.t(
+                'Ngày này đang dùng tỷ giá mang sang vì nguồn lỗi. Ghi tỷ giá mới sẽ thay thế cách tính đó cho ngày này.'
+              )
+            }}
           </div>
         }
 
@@ -109,8 +138,17 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
         }
 
         <div class="bar" style="grid-column: 1 / -1">
-          <a class="ghost-btn" routerLink="/ty-gia" i18n>{{ i18n.t('Hủy') }}</a>
-          <button type="submit" class="primary-btn" [disabled]="busy() || form.invalid" i18n>{{ i18n.t('Lưu tỷ giá') }}</button>
+          <a nz-button nzType="default" routerLink="/exchange-rates" i18n>{{ i18n.t('Hủy') }}</a>
+          <button
+            nz-button
+            nzType="primary"
+            type="submit"
+            [nzLoading]="busy()"
+            [disabled]="busy() || form.invalid"
+            i18n
+          >
+            {{ i18n.t('Lưu tỷ giá') }}
+          </button>
         </div>
       </form>
     </section>
@@ -124,6 +162,7 @@ export class RateFormComponent implements OnInit {
   private readonly message = inject(NzMessageService);
 
   readonly currencies = signal<string[]>([]);
+  readonly currencyOptions = computed(() => this.currencies().map((c) => ({ label: c, value: c })));
   readonly busy = signal(false);
   readonly formError = signal<string | null>(null);
   readonly carryOver = signal(false);
@@ -131,7 +170,10 @@ export class RateFormComponent implements OnInit {
   readonly form = new FormGroup({
     currency: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     rateDate: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    rateToBase: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(RATE_PATTERN)] }),
+    rateToBase: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(RATE_PATTERN)],
+    }),
   });
 
   ngOnInit(): void {
@@ -152,7 +194,8 @@ export class RateFormComponent implements OnInit {
       return;
     }
     this.api.lookupExchangeRate(currency, date).subscribe({
-      next: (rate: ExchangeRateItem) => this.carryOver.set(isCarryOverRate(rate) && rate.rateDate === date),
+      next: (rate: ExchangeRateItem) =>
+        this.carryOver.set(isCarryOverRate(rate) && rate.rateDate === date),
       error: () => this.carryOver.set(false),
     });
   }
@@ -165,16 +208,22 @@ export class RateFormComponent implements OnInit {
     const raw = this.form.getRawValue();
     this.busy.set(true);
     this.formError.set(null);
-    this.api.setManualExchangeRate({ currency: raw.currency, rateDate: raw.rateDate, rateToBase: raw.rateToBase.trim() }).subscribe({
-      next: () => {
-        this.busy.set(false);
-        this.message.success(xnkT('Đã lưu tỷ giá.'));
-        void this.router.navigate(['/ty-gia']);
-      },
-      error: (err: unknown) => {
-        this.busy.set(false);
-        this.formError.set(financeErrorMessage(err));
-      },
-    });
+    this.api
+      .setManualExchangeRate({
+        currency: raw.currency,
+        rateDate: raw.rateDate,
+        rateToBase: raw.rateToBase.trim(),
+      })
+      .subscribe({
+        next: () => {
+          this.busy.set(false);
+          this.message.success(xnkT('Đã lưu tỷ giá.'));
+          void this.router.navigate(['/exchange-rates']);
+        },
+        error: (err: unknown) => {
+          this.busy.set(false);
+          this.formError.set(financeErrorMessage(err));
+        },
+      });
   }
 }

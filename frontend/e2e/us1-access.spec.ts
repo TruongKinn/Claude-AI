@@ -31,7 +31,7 @@ test.describe('US1 phạm vi và quyền trên giao diện', () => {
 
   test('gõ trực tiếp URL màn hình không có quyền thì chuyển về trang không có quyền', async ({ page }) => {
     // Sau đăng nhập trang nằm dưới /vi/ hoặc /en/ (nginx), nên dựng URL tương đối với trang hiện tại.
-    await page.goto(new URL('nguoi-dung', page.url()).toString());
+    await page.goto(new URL('users', page.url()).toString());
     await expect(page).toHaveURL(/\/forbidden$/);
     await expect(page.getByRole('heading', { name: 'Bạn không có quyền xem màn hình này' })).toBeVisible();
   });

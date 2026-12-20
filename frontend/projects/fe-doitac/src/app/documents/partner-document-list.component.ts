@@ -13,6 +13,9 @@ import { documentStatusLabel, documentStatusTone, documentTypeLabel } from '../p
 import { PARTNER_API } from '../partner-api/partner.api';
 import type { PartnerDocument } from '../partner-api/partner.api';
 import { PartnerDocumentDownloadComponent } from './partner-document-download.component';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { FormsModule } from '@angular/forms';
 
 const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
   LogisticsService.DocumentStatus.Submitted,
@@ -24,7 +27,7 @@ const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
 /** Chứng từ của đối tác (chỉ đọc, tải tệp đã quét sạch). Chỉ hiện chứng từ thuộc đối tác đang đăng nhập. */
 @Component({
   selector: 'xnk-partner-document-list',
-  imports: [NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, PartnerDocumentDownloadComponent],
+  imports: [FormsModule, NzSelectModule, NzButtonModule, NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, PartnerDocumentDownloadComponent],
   styles: [PARTNER_LIST_STYLES, `.files { display: grid; gap: 4px; }`],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Tài khoản của tôi'), i18n.t('Chứng từ')]" />
@@ -34,12 +37,12 @@ const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
 
     <div class="toolbar">
       <label for="document-status">{{ i18n.t('Trạng thái') }}</label>
-      <select id="document-status" (change)="onStatus($any($event.target).value)">
-        <option value="">{{ i18n.t('Tất cả trạng thái') }}</option>
-        @for (s of statuses; track s) {
-          <option [value]="s">{{ statusLabel(s) }}</option>
-        }
-      </select>
+      <nz-select
+        id="document-status"
+        [ngModel]="''"
+        (ngModelChange)="onStatus($event)"
+        [nzOptions]="statusOptions()"
+      />
     </div>
 
     @if (error()) {
@@ -61,9 +64,9 @@ const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
         <tbody>
           @for (d of t.data; track d.id) {
             <tr>
-              <td class="mono">{{ d.no }}</td>
+              <td>{{ d.no }}</td>
               <td>{{ typeLabel(d.type) }}</td>
-              <td class="mono">{{ orderNo(d.orderId) }}</td>
+              <td>{{ orderNo(d.orderId) }}</td>
               <td><span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(d.status)">{{ statusLabel(d.status) }}</span></td>
               <td>
                 <div class="files">
@@ -94,8 +97,8 @@ const DOCUMENT_STATUSES: readonly LogisticsService.DocumentStatus[] = [
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canGoBack() || loading()" (click)="back()">{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()">Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!canGoBack() || loading()" (click)="back()">{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()">Sau</button>
     </div>
   `,
 })
@@ -107,6 +110,10 @@ export class PartnerDocumentListComponent implements OnInit {
   private readonly cursors = new CursorStack();
 
   readonly statuses = DOCUMENT_STATUSES;
+  readonly statusOptions = computed(() => [
+    { label: this.i18n.t('Tất cả trạng thái'), value: '' },
+    ...DOCUMENT_STATUSES.map((s) => ({ label: this.statusLabel(s), value: s })),
+  ]);
   readonly rows = signal<PartnerDocument[]>([]);
   readonly loading = signal(false);
   readonly error = signal(false);

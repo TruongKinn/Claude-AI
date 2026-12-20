@@ -20,10 +20,10 @@ export interface DashboardWidget {
  * từ service sở hữu dữ liệu nên không lặp lại thành thẻ số.
  */
 export const WIDGETS: readonly DashboardWidget[] = [
-  { id: 'approvals-documents', title: 'Chứng từ chờ duyệt', attention: true, counterKeys: ['documents.submitted', 'documents.pending_approval'], route: '/chung-tu', permission: 'document:approve' },
-  { id: 'documents-draft', title: 'Chứng từ nháp', counterKeys: ['documents.draft'], route: '/chung-tu', permission: 'document:read' },
-  { id: 'documents-rejected', title: 'Chứng từ bị từ chối', attention: true, counterKeys: ['documents.rejected'], route: '/chung-tu', permission: 'document:read' },
-  { id: 'documents-pending', title: 'Chứng từ đang chờ duyệt', counterKeys: ['documents.submitted', 'documents.pending_approval'], route: '/chung-tu', permission: 'document:read' },
+  { id: 'approvals-documents', title: 'Chứng từ chờ duyệt', attention: true, counterKeys: ['documents.submitted', 'documents.pending_approval'], route: '/documents', permission: 'document:approve' },
+  { id: 'documents-draft', title: 'Chứng từ nháp', counterKeys: ['documents.draft'], route: '/documents', permission: 'document:read' },
+  { id: 'documents-rejected', title: 'Chứng từ bị từ chối', attention: true, counterKeys: ['documents.rejected'], route: '/documents', permission: 'document:read' },
+  { id: 'documents-pending', title: 'Chứng từ đang chờ duyệt', counterKeys: ['documents.submitted', 'documents.pending_approval'], route: '/documents', permission: 'document:read' },
 ];
 
 /** Thẻ số theo vai trò nội bộ (contracts/permissions.md). Vai trò không có trong bảng không thấy thẻ nào. */

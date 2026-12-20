@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { XnkIconComponent, xnkT, XnkI18n } from 'shared-ui';
 import { notificationRoute } from './notification.logic';
 import { NotificationService } from './notification.service';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 
 /**
  * Chuông thông báo trên thanh bên (xnkSidebarTools). Số đếm chưa đọc, danh sách gần đây,
@@ -11,7 +12,7 @@ import { NotificationService } from './notification.service';
  */
 @Component({
   selector: 'xnk-notification-bell',
-  imports: [XnkIconComponent, OverlayModule],
+  imports: [NzButtonModule, XnkIconComponent, OverlayModule],
   styles: `
     :host {
       position: relative;
@@ -181,7 +182,7 @@ import { NotificationService } from './notification.service';
       <section #panel class="panel" role="dialog" [attr.aria-label]="i18n.t('Thông báo')" i18n-aria-label>
         <header class="panel__head">
           <h2 class="panel__title" i18n>{{ i18n.t('Thông báo') }}</h2>
-          <button type="button" class="link-btn" [disabled]="service.unreadCount() === 0" (click)="service.markAllRead()" i18n>{{ i18n.t('Đánh dấu tất cả đã đọc') }}</button>
+          <button type="button" nz-button nzType="link" [disabled]="service.unreadCount() === 0" (click)="service.markAllRead()" i18n>{{ i18n.t('Đánh dấu tất cả đã đọc') }}</button>
         </header>
 
         @if (service.connection() === 'retrying') {

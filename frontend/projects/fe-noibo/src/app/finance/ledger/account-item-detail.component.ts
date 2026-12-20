@@ -8,14 +8,16 @@ import { FINANCE_API } from '../finance.api';
 import type { AccountItem, ExchangeRateItem } from '../finance.models';
 import { accountKindLabel, accountStatusLabel, accountStatusTone, type FinanceTone } from '../finance-labels';
 import { isCarryOverRate } from '../rates/rate.logic';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 /**
- * Chi tiết khoản công nợ (/cong-no/:id): số gốc, còn lại, quy đổi, tỷ giá áp dụng và các lần phân bổ thanh toán.
+ * Chi tiết khoản công nợ (/ledger/:id): số gốc, còn lại, quy đổi, tỷ giá áp dụng và các lần phân bổ thanh toán.
  * Cảnh báo khi tỷ giá của ngày giao dịch là tỷ giá mang sang.
  */
 @Component({
   selector: 'xnk-account-item-detail-page',
-  imports: [RouterLink, HasPermissionDirective, TopbarComponent],
+  imports: [NzTableModule, NzButtonModule, RouterLink, HasPermissionDirective, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -70,7 +72,7 @@ import { isCarryOverRate } from '../rates/rate.logic';
       <div xnkActions>
         @if (item(); as i) {
           @if (i.status !== 'SETTLED' && i.status !== 'CANCELLED') {
-            <a *xnkHasPermission="'payment:record'" class="primary-btn" [routerLink]="['/cong-no/thanh-toan']" [queryParams]="{ accountItemId: i.id }" i18n>{{ i18n.t('Ghi thanh toán') }}</a>
+            <a nz-button nzType="primary" *xnkHasPermission="'payment:record'" [routerLink]="['/ledger/payments']" [queryParams]="{ accountItemId: i.id }" i18n>{{ i18n.t('Ghi thanh toán') }}</a>
           }
         }
       </div>
@@ -125,7 +127,7 @@ import { isCarryOverRate } from '../rates/rate.logic';
 
       <section class="table-wrap" aria-labelledby="alloc-title" style="max-width: 1080px">
         <h2 class="card__title" id="alloc-title" style="padding: 16px 16px 0; margin: 0" i18n>{{ i18n.t('Các lần thanh toán') }}</h2>
-        <table>
+        <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
           <thead>
             <tr>
               <th scope="col" i18n>{{ i18n.t('Mã thanh toán') }}</th>
@@ -136,7 +138,7 @@ import { isCarryOverRate } from '../rates/rate.logic';
           <tbody>
             @for (a of i.allocations ?? []; track $index) {
               <tr>
-                <td class="mono">{{ a.paymentId ?? '—' }}</td>
+                <td>{{ a.paymentId ?? '—' }}</td>
                 <td class="num xnk-num">{{ money(a.amount) }} {{ i.currency }}</td>
                 <td class="num xnk-num">{{ money(a.baseAmount) }}</td>
               </tr>
@@ -144,7 +146,7 @@ import { isCarryOverRate } from '../rates/rate.logic';
               <tr><td colspan="3" class="state" i18n>{{ i18n.t('Chưa có thanh toán nào.') }}</td></tr>
             }
           </tbody>
-        </table>
+        </nz-table>
       </section>
     } @else if (!loadError()) {
       <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
@@ -153,7 +155,7 @@ import { isCarryOverRate } from '../rates/rate.logic';
 })
 export class AccountItemDetailComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có từ route /cong-no/:id (withComponentInputBinding). */
+  /** Có từ route /ledger/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
   private readonly api = inject(FINANCE_API);

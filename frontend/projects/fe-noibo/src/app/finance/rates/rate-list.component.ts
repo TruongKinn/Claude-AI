@@ -7,6 +7,8 @@ import { todayInVietnam } from '../../trade/trade.logic';
 import { FINANCE_API } from '../finance.api';
 import type { ExchangeRateItem } from '../finance.models';
 import { isCarryOverRate, isRateStale } from './rate.logic';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
 const CURRENCY_PATTERN = /^[A-Z]{3}$/;
@@ -25,7 +27,7 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
  */
 @Component({
   selector: 'xnk-rate-list-page',
-  imports: [XnkPageSizeComponent, RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
+  imports: [NzTableModule, NzButtonModule, XnkPageSizeComponent, RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -45,8 +47,8 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Danh mục'), i18n.t('Tỷ giá')]">
       <div xnkActions class="bar" style="display: flex; gap: 8px">
-        <a *xnkHasPermission="'rate:manage'" class="ghost-btn" routerLink="/ty-gia/nhap-csv" i18n>{{ i18n.t('Nhập CSV') }}</a>
-        <a *xnkHasPermission="'rate:manage'" class="primary-btn" routerLink="/ty-gia/moi" i18n>{{ i18n.t('Nhập tỷ giá') }}</a>
+        <a nz-button nzType="default" *xnkHasPermission="'rate:manage'" routerLink="/exchange-rates/import-csv" i18n>{{ i18n.t('Nhập CSV') }}</a>
+        <a nz-button nzType="primary" *xnkHasPermission="'rate:manage'" routerLink="/exchange-rates/new" i18n>{{ i18n.t('Nhập tỷ giá') }}</a>
       </div>
     </xnk-topbar>
 
@@ -66,7 +68,7 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Ngày') }}</th>
@@ -81,7 +83,7 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
           @for (r of rows(); track r.id) {
             <tr>
               <td class="xnk-num">{{ dateText(r.rateDate) }}</td>
-              <td class="mono">{{ r.currency }}</td>
+              <td>{{ r.currency }}</td>
               <td class="num xnk-num">{{ money(r.rateToBase) }}</td>
               <td>{{ r.source }}</td>
               <td>{{ r.isManual ? yes : no }}</td>
@@ -97,14 +99,14 @@ export function toRateFilters(values: FilterValues): { currency?: string; rateDa
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="page() === 0 || loading()" (click)="go(page() - 1)" i18n>{{ i18n.t('Trước') }}</button>
       <span class="muted xnk-num" style="align-self: center">{{ page() + 1 }} / {{ pageCount() }}</span>
-      <button type="button" [disabled]="page() + 1 >= pageCount() || loading()"  (click)="go(page() + 1)" i18n>Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="page() + 1 >= pageCount() || loading()"  (click)="go(page() + 1)" i18n>Sau</button>
     </div>
   `,
 })

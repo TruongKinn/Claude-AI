@@ -1,6 +1,18 @@
 import { Injectable } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
-import type { BranchItem, CurrencyItem, PartnerItem, PartnerWriteBody, ProductItem, RoleItem, ScopeSetBody, UserCreateBody, UserItem, UserUpdateBody } from './models';
+import type {
+  BranchItem,
+  BranchWriteBody,
+  CurrencyItem,
+  PartnerItem,
+  PartnerWriteBody,
+  ProductItem,
+  RoleItem,
+  ScopeSetBody,
+  UserCreateBody,
+  UserItem,
+  UserUpdateBody,
+} from './models';
 import type {
   CursorPage,
   HsCodeOption,
@@ -19,27 +31,113 @@ type Branch = BranchItem;
 
 /** Dữ liệu mẫu trong bộ nhớ, chỉ để xem giao diện khi chưa có backend. Không chứa thông tin thật. */
 const BRANCHES: Branch[] = [
-  { id: '00000000-0000-4000-8000-000000000001', code: 'HN', name: 'Hà Nội', timezone: 'Asia/Ho_Chi_Minh', status: 'ACTIVE', version: 1 },
-  { id: '00000000-0000-4000-8000-000000000002', code: 'HCM', name: 'TP. Hồ Chí Minh', timezone: 'Asia/Ho_Chi_Minh', status: 'ACTIVE', version: 1 },
+  {
+    id: '00000000-0000-4000-8000-000000000001',
+    code: 'HN',
+    name: 'Hà Nội',
+    timezone: 'Asia/Ho_Chi_Minh',
+    status: 'ACTIVE',
+    version: 1,
+  },
+  {
+    id: '00000000-0000-4000-8000-000000000002',
+    code: 'HCM',
+    name: 'TP. Hồ Chí Minh',
+    timezone: 'Asia/Ho_Chi_Minh',
+    status: 'ACTIVE',
+    version: 1,
+  },
 ];
 
 const PARTNER_A = '10000000-0000-4000-8000-00000000000a';
 const PARTNER_B = '10000000-0000-4000-8000-00000000000b';
 
 const USERS: User[] = [
-  { id: '20000000-0000-4000-8000-000000000001', keycloakSub: 'kd-hn', realm: 'INTERNAL', email: 'kd.hn@example.test', fullName: 'Nhân viên kinh doanh HN', locale: 'vi', status: 'ACTIVE', roles: ['NV_KINH_DOANH'], version: 1 },
-  { id: '20000000-0000-4000-8000-000000000002', keycloakSub: 'gd', realm: 'INTERNAL', email: 'gd@example.test', fullName: 'Giám đốc XNK', locale: 'vi', status: 'ACTIVE', roles: ['GIAM_DOC_XNK'], version: 1 },
-  { id: '20000000-0000-4000-8000-000000000003', keycloakSub: 'a-partner', realm: 'PARTNER', email: 'a.partner@example.test', fullName: 'Đối tác A', locale: 'en', status: 'ACTIVE', partnerId: PARTNER_A, roles: ['DOI_TAC'], version: 1 },
+  {
+    id: '20000000-0000-4000-8000-000000000001',
+    keycloakSub: 'kd-hn',
+    realm: 'INTERNAL',
+    email: 'kd.hn@example.test',
+    fullName: 'Nhân viên kinh doanh HN',
+    locale: 'vi',
+    status: 'ACTIVE',
+    roles: ['NV_KINH_DOANH'],
+    version: 1,
+  },
+  {
+    id: '20000000-0000-4000-8000-000000000002',
+    keycloakSub: 'gd',
+    realm: 'INTERNAL',
+    email: 'gd@example.test',
+    fullName: 'Giám đốc XNK',
+    locale: 'vi',
+    status: 'ACTIVE',
+    roles: ['GIAM_DOC_XNK'],
+    version: 1,
+  },
+  {
+    id: '20000000-0000-4000-8000-000000000003',
+    keycloakSub: 'a-partner',
+    realm: 'PARTNER',
+    email: 'a.partner@example.test',
+    fullName: 'Đối tác A',
+    locale: 'en',
+    status: 'ACTIVE',
+    partnerId: PARTNER_A,
+    roles: ['DOI_TAC'],
+    version: 1,
+  },
 ];
 
 const PARTNERS: Partner[] = [
-  { id: PARTNER_A, code: 'DT-A', name: 'Shenzhen Lotus Trading', country: 'CN', type: 'SUPPLIER', address: 'Shenzhen', defaultCurrency: 'USD', taxNo: '****1234', bankAccount: '****5678', contacts: [], status: 'ACTIVE', version: 1 },
-  { id: PARTNER_B, code: 'DT-B', name: 'Kyoto Precision Parts', country: 'JP', type: 'CUSTOMER', address: 'Kyoto', defaultCurrency: 'JPY', taxNo: '****9876', contacts: [], status: 'ACTIVE', version: 1 },
+  {
+    id: PARTNER_A,
+    code: 'DT-A',
+    name: 'Shenzhen Lotus Trading',
+    country: 'CN',
+    type: 'SUPPLIER',
+    address: 'Shenzhen',
+    defaultCurrency: 'USD',
+    taxNo: '****1234',
+    bankAccount: '****5678',
+    contacts: [],
+    status: 'ACTIVE',
+    version: 1,
+  },
+  {
+    id: PARTNER_B,
+    code: 'DT-B',
+    name: 'Kyoto Precision Parts',
+    country: 'JP',
+    type: 'CUSTOMER',
+    address: 'Kyoto',
+    defaultCurrency: 'JPY',
+    taxNo: '****9876',
+    contacts: [],
+    status: 'ACTIVE',
+    version: 1,
+  },
 ];
 
 const PRODUCTS: Product[] = [
-  { id: '30000000-0000-4000-8000-000000000001', sku: 'SP-001', name: 'Vòng bi cầu', unit: 'Cái', hsCode: '8482.10', status: 'ACTIVE', version: 1 },
-  { id: '30000000-0000-4000-8000-000000000002', sku: 'SP-002', name: 'Bộ điều khiển PLC', unit: 'Bộ', hsCode: '8537.10', status: 'ACTIVE', version: 1 },
+  {
+    id: '30000000-0000-4000-8000-000000000001',
+    sku: 'SP-001',
+    name: 'Vòng bi cầu',
+    unit: 'Cái',
+    hsCode: '8482.10',
+    status: 'ACTIVE',
+    version: 1,
+  },
+  {
+    id: '30000000-0000-4000-8000-000000000002',
+    sku: 'SP-002',
+    name: 'Bộ điều khiển PLC',
+    unit: 'Bộ',
+    hsCode: '8537.10',
+    status: 'ACTIVE',
+    version: 1,
+  },
 ];
 
 const HS_CODES: HsCodeOption[] = [
@@ -69,6 +167,7 @@ export class FixtureMasterDataApi implements MasterDataApi {
   private readonly users = structuredClone(USERS);
   private readonly partners = structuredClone(PARTNERS);
   private readonly products = structuredClone(PRODUCTS);
+  private readonly branches = structuredClone(BRANCHES);
 
   listUsers(query: UserQuery): Observable<CursorPage<User>> {
     const items = this.users.filter(
@@ -81,7 +180,10 @@ export class FixtureMasterDataApi implements MasterDataApi {
   }
 
   getUser(id: string): Observable<WithEtag<User>> {
-    return this.found(this.users.find((u) => u.id === id), (u) => ({ value: structuredClone(u), etag: etagOf(u.version) }));
+    return this.found(
+      this.users.find((u) => u.id === id),
+      (u) => ({ value: structuredClone(u), etag: etagOf(u.version) }),
+    );
   }
 
   createUser(body: UserCreateBody, _idempotencyKey: string): Observable<User> {
@@ -141,7 +243,43 @@ export class FixtureMasterDataApi implements MasterDataApi {
   }
 
   listBranches(page: number, size: number): Observable<OffsetPage<Branch>> {
-    return of({ items: structuredClone(BRANCHES), page, size, totalItems: BRANCHES.length });
+    return of({
+      items: structuredClone(this.branches),
+      page,
+      size,
+      totalItems: this.branches.length,
+    });
+  }
+
+  createBranch(body: BranchWriteBody, _idempotencyKey: string): Observable<Branch> {
+    if (this.branches.some((b) => b.code === body.code)) {
+      return throwError(() => new Error('DUPLICATE_CODE'));
+    }
+    const branch: Branch = {
+      ...structuredClone(body),
+      id: newId(),
+      status: body.status ?? 'ACTIVE',
+      version: 1,
+    };
+    this.branches.push(branch);
+    return of(structuredClone(branch));
+  }
+
+  updateBranch(id: string, etag: string, body: BranchWriteBody): Observable<Branch> {
+    const branch = this.branches.find((b) => b.id === id);
+    if (!branch) {
+      return this.missing();
+    }
+    if (etag !== etagOf(branch.version)) {
+      return throwError(() => new Error('CONFLICT'));
+    }
+    // Giống backend: mã chi nhánh không đổi sau khi tạo.
+    Object.assign(
+      branch,
+      { name: body.name, timezone: body.timezone, status: body.status ?? branch.status },
+      { version: (branch.version ?? 1) + 1 },
+    );
+    return of(structuredClone(branch));
   }
 
   listPartners(query: PartnerQuery): Observable<CursorPage<Partner>> {
@@ -155,11 +293,19 @@ export class FixtureMasterDataApi implements MasterDataApi {
   }
 
   getPartner(id: string): Observable<WithEtag<Partner>> {
-    return this.found(this.partners.find((p) => p.id === id), (p) => ({ value: structuredClone(p), etag: etagOf(p.version) }));
+    return this.found(
+      this.partners.find((p) => p.id === id),
+      (p) => ({ value: structuredClone(p), etag: etagOf(p.version) }),
+    );
   }
 
   createPartner(body: PartnerWriteBody, _idempotencyKey: string): Observable<Partner> {
-    const partner: Partner = { ...structuredClone(body), id: newId(), status: 'ACTIVE', version: 1 };
+    const partner: Partner = {
+      ...structuredClone(body),
+      id: newId(),
+      status: 'ACTIVE',
+      version: 1,
+    };
     this.partners.push(partner);
     return of(structuredClone(partner));
   }
@@ -182,13 +328,20 @@ export class FixtureMasterDataApi implements MasterDataApi {
 
   listProducts(query: ProductQuery): Observable<CursorPage<Product>> {
     const items = this.products.filter(
-      (p) => (!query.hsCode || p.hsCode.startsWith(query.hsCode)) && (matches(p.name, query.q) || matches(p.sku, query.q)),
+      (p) =>
+        (!query.hsCode || p.hsCode.startsWith(query.hsCode)) &&
+        (matches(p.name, query.q) || matches(p.sku, query.q)),
     );
     return of({ items: structuredClone(items), nextCursor: null });
   }
 
   createProduct(body: Product, _idempotencyKey: string): Observable<Product> {
-    const product: Product = { ...structuredClone(body), id: newId(), status: 'ACTIVE', version: 1 };
+    const product: Product = {
+      ...structuredClone(body),
+      id: newId(),
+      status: 'ACTIVE',
+      version: 1,
+    };
     this.products.push(product);
     return of(structuredClone(product));
   }
@@ -215,7 +368,10 @@ export class FixtureMasterDataApi implements MasterDataApi {
   }
 
   listHsCodes(q: string, size: number): Observable<OffsetPage<HsCodeOption>> {
-    const items = HS_CODES.filter((h) => matches(h.code, q) || matches(h.description, q)).slice(0, size);
+    const items = HS_CODES.filter((h) => matches(h.code, q) || matches(h.description, q)).slice(
+      0,
+      size,
+    );
     return of({ items, page: 0, size, totalItems: items.length });
   }
 

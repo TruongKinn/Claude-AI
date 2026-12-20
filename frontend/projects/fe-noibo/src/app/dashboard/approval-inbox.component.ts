@@ -7,6 +7,7 @@ import { TRADE_API } from '../trade/trade.api';
 import type { ContractItem, OrderItem } from '../trade/models';
 import { approvalInboxSections } from '../trade/trade.logic';
 import { formatDate, formatMoney } from '../trade/trade-labels';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const INBOX_LIMIT = 20;
 
@@ -16,7 +17,7 @@ const INBOX_LIMIT = 20;
  */
 @Component({
   selector: 'xnk-approval-inbox',
-  imports: [RouterLink],
+  imports: [NzTableModule, RouterLink],
   styles: `
     :host {
       display: block;
@@ -114,7 +115,7 @@ const INBOX_LIMIT = 20;
             @if (contractError()) {
               <p class="note" role="alert" i18n>{{ i18n.t('Không tải được hợp đồng chờ duyệt.') }}</p>
             } @else {
-              <table>
+              <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
                 <thead>
                   <tr>
                     <th scope="col" i18n>{{ i18n.t('Số hợp đồng') }}</th>
@@ -127,7 +128,7 @@ const INBOX_LIMIT = 20;
                 <tbody>
                   @for (c of contractRows(); track c.id) {
                     <tr>
-                      <td class="mono">{{ c.no }}</td>
+                      <td>{{ c.no }}</td>
                       <td>
                         {{ partnerName(c.partnerId) }}
                         @if (c.requiresDirectorApproval) {
@@ -136,13 +137,13 @@ const INBOX_LIMIT = 20;
                       </td>
                       <td class="num xnk-num">{{ formatMoney(c.totalValue) }} {{ c.currency }}</td>
                       <td class="xnk-num">{{ dateText(c.signedDate) }}</td>
-                      <td><a class="link" [routerLink]="['/hop-dong', c.id]" i18n>{{ i18n.t('Mở') }}</a></td>
+                      <td><a class="link" [routerLink]="['/contracts', c.id]" i18n>{{ i18n.t('Mở') }}</a></td>
                     </tr>
                   } @empty {
                     <tr><td colspan="5" class="note" i18n>{{ i18n.t('Không có hợp đồng nào chờ duyệt.') }}</td></tr>
                   }
                 </tbody>
-              </table>
+              </nz-table>
             }
           </section>
         }
@@ -156,7 +157,7 @@ const INBOX_LIMIT = 20;
             @if (orderError()) {
               <p class="note" role="alert" i18n>{{ i18n.t('Không tải được đơn hàng chờ duyệt.') }}</p>
             } @else {
-              <table>
+              <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
                 <thead>
                   <tr>
                     <th scope="col" i18n>{{ i18n.t('Số đơn') }}</th>
@@ -169,17 +170,17 @@ const INBOX_LIMIT = 20;
                 <tbody>
                   @for (o of orderRows(); track o.id) {
                     <tr>
-                      <td class="mono">{{ o.no }}</td>
+                      <td>{{ o.no }}</td>
                       <td>{{ partnerName(o.partnerId) }}</td>
                       <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
                       <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
-                      <td><a class="link" [routerLink]="['/don-hang', o.id]" i18n>{{ i18n.t('Mở') }}</a></td>
+                      <td><a class="link" [routerLink]="['/orders', o.id]" i18n>{{ i18n.t('Mở') }}</a></td>
                     </tr>
                   } @empty {
                     <tr><td colspan="5" class="note" i18n>{{ i18n.t('Không có đơn hàng nào chờ duyệt.') }}</td></tr>
                   }
                 </tbody>
-              </table>
+              </nz-table>
             }
           </section>
         }

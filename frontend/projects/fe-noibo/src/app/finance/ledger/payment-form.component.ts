@@ -1,9 +1,19 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
+import {
+  TopbarComponent,
+  XnkDatePickerComponent,
+  XnkMoneyInputDirective,
+  xnkT,
+  XnkI18n,
+} from 'shared-ui';
 import { WorkingBranchStore } from '../../branch/working-branch.store';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzSelectModule } from 'ng-zorro-antd/select';
+import { NzTableModule } from 'ng-zorro-antd/table';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { FINANCE_API } from '../finance.api';
@@ -66,7 +76,17 @@ export function allocationErrorText(error: AllocationError): string {
  */
 @Component({
   selector: 'xnk-payment-form-page',
-  imports: [XnkDatePickerComponent, ReactiveFormsModule, RouterLink, TopbarComponent],
+  imports: [
+    XnkDatePickerComponent,
+    XnkMoneyInputDirective,
+    ReactiveFormsModule,
+    RouterLink,
+    TopbarComponent,
+    NzButtonModule,
+    NzInputModule,
+    NzSelectModule,
+    NzTableModule,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -75,11 +95,11 @@ export function allocationErrorText(error: AllocationError): string {
         border: 1px solid var(--xnk-rule);
         border-radius: 8px;
         padding: var(--xnk-space-4) var(--xnk-space-6);
-        max-width: 860px;
+        max-width: 1000px;
       }
       .grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--xnk-space-3) var(--xnk-space-4);
       }
       label {
@@ -98,6 +118,10 @@ export function allocationErrorText(error: AllocationError): string {
         background: var(--xnk-paper);
         color: var(--xnk-text);
         min-width: 0;
+      }
+      nz-select,
+      input[nz-input] {
+        width: 100%;
       }
       .wide {
         grid-column: 1 / -1;
@@ -126,35 +150,58 @@ export function allocationErrorText(error: AllocationError): string {
     <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Công nợ'), i18n.t('Ghi thanh toán')]" />
 
     <h1 class="page-title" i18n>{{ i18n.t('Ghi thanh toán') }}</h1>
-    <p class="sub" i18n>{{ i18n.t('Phân bổ số tiền thanh toán vào các khoản công nợ còn mở. Tổng phân bổ không vượt số tiền.') }}</p>
+    <p class="sub" i18n>
+      {{
+        i18n.t(
+          'Phân bổ số tiền thanh toán vào các khoản công nợ còn mở. Tổng phân bổ không vượt số tiền.'
+        )
+      }}
+    </p>
 
     <section class="card">
       <form [formGroup]="form" (ngSubmit)="save()" class="grid">
         <label>
           <span i18n>{{ i18n.t('Đối tác') }}</span>
-          <select class="field" formControlName="partnerId" aria-required="true">
-            <option value="" i18n>{{ i18n.t('Chọn đối tác') }}</option>
-            @for (p of partners.options(); track p.value) {
-              <option [value]="p.value">{{ p.label }}</option>
-            }
-          </select>
+          <nz-select
+            formControlName="partnerId"
+            [nzOptions]="partners.options()"
+            [nzPlaceHolder]="i18n.t('Chọn đối tác')"
+            nzShowSearch
+            nzAllowClear
+            [attr.aria-required]="true"
+          />
         </label>
         <label>
           <span i18n>{{ i18n.t('Chi nhánh') }}</span>
-          <select class="field" formControlName="branchId" aria-required="true">
-            <option value="" i18n>{{ i18n.t('Chọn chi nhánh') }}</option>
-            @for (b of branches(); track b.id) {
-              <option [value]="b.id">{{ b.name }}</option>
-            }
-          </select>
+          <nz-select
+            formControlName="branchId"
+            [nzOptions]="branchOptions()"
+            [nzPlaceHolder]="i18n.t('Chọn chi nhánh')"
+            [attr.aria-required]="true"
+          />
         </label>
         <label>
           <span i18n>{{ i18n.t('Đồng tiền (ví dụ USD)') }}</span>
-          <input class="field" style="text-transform: uppercase" formControlName="currency" maxlength="3" autocomplete="off" aria-required="true" (input)="onCurrencyInput()" />
+          <input
+            nz-input
+            style="text-transform: uppercase"
+            formControlName="currency"
+            maxlength="3"
+            autocomplete="off"
+            aria-required="true"
+            (input)="onCurrencyInput()"
+          />
         </label>
         <label>
           <span i18n>{{ i18n.t('Số tiền thanh toán') }}</span>
-          <input class="field" formControlName="amount" inputmode="decimal" placeholder="0.0000" aria-required="true" />
+          <input
+            nz-input
+            class="xnk-num"
+            formControlName="amount"
+            xnkMoney
+            placeholder="0.0000"
+            aria-required="true"
+          />
         </label>
         <label>
           <span i18n>{{ i18n.t('Ngày thanh toán') }}</span>
@@ -162,56 +209,88 @@ export function allocationErrorText(error: AllocationError): string {
         </label>
         <label>
           <span i18n>{{ i18n.t('Hướng') }}</span>
-          <input class="field" [value]="directionText()" disabled />
+          <input nz-input [value]="directionText()" disabled />
         </label>
 
         @if (carryOver()) {
           <div class="notice" role="status" i18n>
-            {{ i18n.t('Ngày thanh toán dùng tỷ giá mang sang vì nguồn lỗi. Quy đổi VND của khoản này sẽ dùng tỷ giá đó.') }}
+            {{
+              i18n.t(
+                'Ngày thanh toán dùng tỷ giá mang sang vì nguồn lỗi. Quy đổi VND của khoản này sẽ dùng tỷ giá đó.'
+              )
+            }}
           </div>
         }
 
         @if (noOpenItems()) {
           <div class="notice" role="status" i18n>
-            {{ i18n.t('Đối tác này không có khoản công nợ còn mở bằng đồng tiền đã chọn, nên chưa có khoản nào để phân bổ.') }}
+            {{
+              i18n.t(
+                'Đối tác này không có khoản công nợ còn mở bằng đồng tiền đã chọn, nên chưa có khoản nào để phân bổ.'
+              )
+            }}
           </div>
         }
 
         <div class="wide">
-          <h2 style="font-size: var(--xnk-text-md); font-weight: 600; margin: 8px 0" i18n>{{ i18n.t('Phân bổ vào khoản công nợ') }}</h2>
-          <table style="width: 100%; border-collapse: collapse">
+          <h2 style="font-size: var(--xnk-text-md); font-weight: 600; margin: 8px 0" i18n>
+            {{ i18n.t('Phân bổ vào khoản công nợ') }}
+          </h2>
+          <nz-table [nzData]="allocations.controls" [nzShowPagination]="false" nzSize="small">
             <thead>
               <tr>
-                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Khoản công nợ') }}</th>
-                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Còn lại') }}</th>
-                <th scope="col" style="text-align: left" i18n>{{ i18n.t('Số tiền phân bổ') }}</th>
-                <th scope="col"></th>
+                <th i18n>{{ i18n.t('Khoản công nợ') }}</th>
+                <th i18n>{{ i18n.t('Còn lại') }}</th>
+                <th i18n>{{ i18n.t('Hạn thanh toán') }}</th>
+                <th i18n>{{ i18n.t('Số tiền phân bổ') }}</th>
+                <th></th>
               </tr>
             </thead>
             <tbody formArrayName="allocations">
               @for (row of allocations.controls; track $index; let idx = $index) {
                 <tr [formGroupName]="idx">
                   <td>
-                    <select class="field" formControlName="accountItemId" [attr.aria-label]="i18n.t('Khoản công nợ')">
-                      <option value="" i18n>{{ i18n.t('Chọn khoản') }}</option>
-                      @for (o of openItems(); track o.id) {
-                        <option [value]="o.id">{{ kindText(o) }} · {{ o.currency }} · {{ o.id.slice(0, 8) }}</option>
-                      }
-                    </select>
+                    <nz-select
+                      formControlName="accountItemId"
+                      [nzOptions]="itemOptions()"
+                      [nzPlaceHolder]="i18n.t('Chọn khoản')"
+                      nzShowSearch
+                      [attr.aria-label]="i18n.t('Khoản công nợ')"
+                    />
                   </td>
                   <td class="xnk-num">{{ outstandingOf(row.controls.accountItemId.value) }}</td>
-                  <td><input class="field" formControlName="amount" inputmode="decimal" [attr.aria-label]="i18n.t('Số tiền phân bổ')" /></td>
-                  <td><button type="button" class="link" style="background: none; border: 0; cursor: pointer" (click)="removeLine(idx)" i18n>{{ i18n.t('Xóa') }}</button></td>
+                  <td>{{ dueOf(row.controls.accountItemId.value) }}</td>
+                  <td>
+                    <input
+                      nz-input
+                      class="xnk-num"
+                      formControlName="amount"
+                      xnkMoney
+                      [attr.aria-label]="i18n.t('Số tiền phân bổ')"
+                    />
+                  </td>
+                  <td>
+                    <button nz-button nzType="link" type="button" (click)="removeLine(idx)" i18n>
+                      {{ i18n.t('Xóa') }}
+                    </button>
+                  </td>
                 </tr>
               }
             </tbody>
-          </table>
-          <button type="button" class="ghost-btn" style="margin-top: 8px" (click)="addLine()" i18n>{{ i18n.t('Thêm dòng phân bổ') }}</button>
+          </nz-table>
+          <button nz-button type="button" style="margin-top: 8px" (click)="addLine()" i18n>
+            {{ i18n.t('Thêm dòng phân bổ') }}
+          </button>
         </div>
 
         <div class="wide" style="display: flex; gap: 24px" aria-live="polite">
-          <span i18n>{{ i18n.t('Tổng phân bổ:') }} <strong class="xnk-num">{{ totalText() }}</strong></span>
-          <span i18n>{{ i18n.t('Chưa phân bổ:') }} <strong class="xnk-num">{{ remainderText() }}</strong></span>
+          <span i18n
+            >{{ i18n.t('Tổng phân bổ:') }} <strong class="xnk-num">{{ totalText() }}</strong></span
+          >
+          <span i18n
+            >{{ i18n.t('Chưa phân bổ:') }}
+            <strong class="xnk-num">{{ remainderText() }}</strong></span
+          >
         </div>
 
         @if (formError(); as message) {
@@ -219,8 +298,17 @@ export function allocationErrorText(error: AllocationError): string {
         }
 
         <div class="wide bar">
-          <a class="ghost-btn" routerLink="/cong-no" i18n>{{ i18n.t('Hủy') }}</a>
-          <button type="submit" class="primary-btn" [disabled]="busy()" i18n>{{ i18n.t('Ghi thanh toán') }}</button>
+          <a nz-button nzType="default" routerLink="/ledger" i18n>{{ i18n.t('Hủy') }}</a>
+          <button
+            nz-button
+            nzType="primary"
+            type="submit"
+            [nzLoading]="busy()"
+            [disabled]="busy()"
+            i18n
+          >
+            {{ i18n.t('Ghi thanh toán') }}
+          </button>
         </div>
       </form>
     </section>
@@ -248,15 +336,40 @@ export class PaymentFormComponent implements OnInit {
   readonly noOpenItems = signal(false);
   /** Đã bấm ghi ít nhất một lần: từ đó thông báo lỗi cập nhật theo từng thay đổi trên form. */
   private attempted = false;
-  readonly branches = computed(() => this.working.allowed().filter((b) => b.id !== undefined).map((b) => ({ id: b.id as string, name: b.name })));
+  readonly branches = computed(() =>
+    this.working
+      .allowed()
+      .filter((b) => b.id !== undefined)
+      .map((b) => ({ id: b.id as string, name: b.name })),
+  );
+  readonly branchOptions = computed(() =>
+    this.branches().map((b) => ({ label: b.name, value: b.id })),
+  );
+  readonly itemOptions = computed(() =>
+    this.openItems().map((o) => ({
+      label: `${this.kindText(o)} · ${o.currency} · ${formatMoney(o.outstandingAmount)} · ${o.dueDate ? o.dueDate.slice(0, 10) : '—'}`,
+      value: o.id,
+    })),
+  );
 
   readonly form = new FormGroup({
     partnerId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     branchId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    currency: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(CURRENCY_PATTERN)] }),
-    amount: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(AMOUNT_PATTERN)] }),
-    paidAt: new FormControl(new Date().toISOString().slice(0, 10), { nonNullable: true, validators: [Validators.required] }),
-    allocations: new FormArray<FormGroup<{ accountItemId: FormControl<string>; amount: FormControl<string> }>>([]),
+    currency: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(CURRENCY_PATTERN)],
+    }),
+    amount: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(AMOUNT_PATTERN)],
+    }),
+    paidAt: new FormControl(new Date().toISOString().slice(0, 10), {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    allocations: new FormArray<
+      FormGroup<{ accountItemId: FormControl<string>; amount: FormControl<string> }>
+    >([]),
   });
 
   /** Hướng thanh toán theo loại khoản đã chọn; mặc định phải thu (IN). */
@@ -265,7 +378,13 @@ export class PaymentFormComponent implements OnInit {
   readonly allocations = this.form.controls.allocations;
 
   /** Số còn lại theo id khoản công nợ đang mở, để kiểm tra từng dòng. */
-  readonly outstandingById = computed(() => Object.fromEntries(this.openItems().map((o) => [o.id, o.outstandingAmount])) as Record<string, string>);
+  readonly outstandingById = computed(
+    () =>
+      Object.fromEntries(this.openItems().map((o) => [o.id, o.outstandingAmount])) as Record<
+        string,
+        string
+      >,
+  );
 
   readonly allocationLines = signal<{ accountItemId: string; amount: string }[]>([]);
 
@@ -294,7 +413,9 @@ export class PaymentFormComponent implements OnInit {
     return r === null ? '—' : formatMoney(r);
   });
 
-  readonly directionText = computed(() => (this.direction() === 'IN' ? xnkT('Thu tiền (phải thu)') : xnkT('Chi tiền (phải trả)')));
+  readonly directionText = computed(() =>
+    this.direction() === 'IN' ? xnkT('Thu tiền (phải thu)') : xnkT('Chi tiền (phải trả)'),
+  );
 
   ngOnInit(): void {
     this.partners.load();
@@ -317,7 +438,9 @@ export class PaymentFormComponent implements OnInit {
         next: (item) => {
           this.form.patchValue({ partnerId: item.partnerId, currency: item.currency });
           this.direction.set(paymentDirectionFor(item.kind));
-          this.allocations.at(0).patchValue({ accountItemId: item.id, amount: item.outstandingAmount });
+          this.allocations
+            .at(0)
+            .patchValue({ accountItemId: item.id, amount: item.outstandingAmount });
           this.form.controls.amount.setValue(item.outstandingAmount);
         },
         error: () => this.formError.set(financeErrorMessage(null)),
@@ -329,13 +452,23 @@ export class PaymentFormComponent implements OnInit {
     return item.kind === 'AR' ? xnkT('Phải thu') : xnkT('Phải trả');
   }
 
+  dueOf(id: string): string {
+    const item = this.openItems().find((o) => o.id === id);
+    return item?.dueDate ? item.dueDate.slice(0, 10) : '—';
+  }
+
   outstandingOf(id: string): string {
     const v = this.outstandingById()[id];
     return v === undefined ? '—' : formatMoney(v);
   }
 
   addLine(): void {
-    this.allocations.push(new FormGroup({ accountItemId: new FormControl('', { nonNullable: true }), amount: new FormControl('', { nonNullable: true }) }));
+    this.allocations.push(
+      new FormGroup({
+        accountItemId: new FormControl('', { nonNullable: true }),
+        amount: new FormControl('', { nonNullable: true }),
+      }),
+    );
   }
 
   removeLine(index: number): void {
@@ -371,7 +504,10 @@ export class PaymentFormComponent implements OnInit {
           currency: raw.currency,
           amount: raw.amount.trim(),
           paidAt: `${raw.paidAt}T00:00:00+07:00`,
-          allocations: this.allocationLines().map((l) => ({ accountItemId: l.accountItemId, amount: l.amount.trim() })),
+          allocations: this.allocationLines().map((l) => ({
+            accountItemId: l.accountItemId,
+            amount: l.amount.trim(),
+          })),
         },
         this.key,
       )
@@ -379,7 +515,7 @@ export class PaymentFormComponent implements OnInit {
         next: () => {
           this.busy.set(false);
           this.message.success(xnkT('Đã ghi nhận thanh toán.'));
-          void this.router.navigate(['/cong-no']);
+          void this.router.navigate(['/ledger']);
         },
         error: (err: unknown) => {
           this.busy.set(false);
@@ -426,7 +562,8 @@ export class PaymentFormComponent implements OnInit {
       return;
     }
     this.api.lookupExchangeRate(currency, paidAt).subscribe({
-      next: (rate: ExchangeRateItem) => this.carryOver.set(isCarryOverRate(rate) && rate.rateDate === paidAt),
+      next: (rate: ExchangeRateItem) =>
+        this.carryOver.set(isCarryOverRate(rate) && rate.rateDate === paidAt),
       error: () => this.carryOver.set(false),
     });
   }

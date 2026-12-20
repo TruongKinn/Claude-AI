@@ -3,7 +3,10 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AccessContextStore, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 import { TRADE_API } from '../../trade/trade.api';
 import type { OrderItem } from '../../trade/models';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -20,6 +23,7 @@ import {
   type LogisticsTone,
 } from '../logistics-labels';
 import { PartnerDirectory } from '../../shared/partner-directory';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const DOCUMENT_TYPES: readonly DocumentType[] = [
   'COMMERCIAL_INVOICE',
@@ -36,10 +40,21 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
  */
 @Component({
   selector: 'xnk-document-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TopbarComponent],
+  imports: [NzTableModule, 
+    ReactiveFormsModule,
+    RouterLink,
+    TopbarComponent,
+    NzButtonModule,
+    NzInputModule,
+    NzSelectModule,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
+      nz-select,
+      input[nz-input] {
+        width: 100%;
+      }
       .card {
         background: var(--xnk-paper);
         border: 1px solid var(--xnk-rule);
@@ -107,7 +122,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
       [status]="statusInfo()"
     >
       <div xnkActions class="bar">
-        <a class="ghost-btn" routerLink="/chung-tu" i18n>{{ i18n.t('Quay lại danh sách') }}</a>
+        <a nz-button nzType="default" routerLink="/documents" i18n>{{ i18n.t('Quay lại danh sách') }}</a>
       </div>
     </xnk-topbar>
 
@@ -132,29 +147,27 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
       <form [formGroup]="form" (ngSubmit)="save()" class="grid">
         <label>
           <span i18n>{{ i18n.t('Loại chứng từ') }}</span>
-          <select class="field" formControlName="type" aria-required="true">
-            @for (t of types; track t) {
-              <option [value]="t">{{ typeText(t) }}</option>
-            }
-          </select>
+          <nz-select formControlName="type" [nzOptions]="typeOptions" [attr.aria-required]="true" />
         </label>
         <label>
           <span i18n>{{ i18n.t('Đơn hàng đã duyệt') }}</span>
-          <select class="field" formControlName="orderId" aria-required="true">
-            <option value="" i18n>{{ i18n.t('Chọn đơn hàng') }}</option>
-            @for (o of orders(); track o.id) {
-              <option [value]="o.id">{{ o.no }} · {{ partners.name(o.partnerId) }}</option>
-            }
-          </select>
+          <nz-select
+            formControlName="orderId"
+            [nzOptions]="orderOptions()"
+            [nzPlaceHolder]="i18n.t('Chọn đơn hàng')"
+            nzShowSearch
+            [attr.aria-required]="true"
+          />
         </label>
         <label>
           <span i18n>{{ i18n.t('Lô hàng (không bắt buộc)') }}</span>
-          <select class="field" formControlName="shipmentId">
-            <option value="" i18n>{{ i18n.t('Không gắn lô hàng') }}</option>
-            @for (s of shipmentsForOrder(); track s.id) {
-              <option [value]="s.id">{{ s.no }}</option>
-            }
-          </select>
+          <nz-select
+            formControlName="shipmentId"
+            [nzOptions]="shipmentOptions()"
+            [nzPlaceHolder]="i18n.t('Không gắn lô hàng')"
+            nzAllowClear
+            nzShowSearch
+          />
         </label>
         <label class="wide">
           <span i18n>{{ i18n.t('Ghi chú') }}</span>
@@ -166,7 +179,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
         }
 
         <div class="wide bar">
-          <button type="submit" class="primary-btn" [disabled]="busy() || !canSave()" i18n>
+          <button nz-button nzType="primary" type="submit" [disabled]="busy() || !canSave()" i18n>
             {{ isEdit() ? i18n.t('Lưu thay đổi') : i18n.t('Tạo chứng từ nháp') }}
           </button>
         </div>
@@ -186,7 +199,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
             [disabled]="!editable() || busy()"
             (change)="onFileChosen($event)"
           />
-          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="reload()" i18n>{{ i18n.t('Làm mới trạng thái quét') }}</button>
+          <button nz-button nzType="default" type="button" [disabled]="busy()" (click)="reload()" i18n>{{ i18n.t('Làm mới trạng thái quét') }}</button>
         </div>
 
         @if (uploadError(); as message) {
@@ -194,7 +207,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
         }
 
         <div class="table-wrap">
-          <table>
+          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
             <thead>
               <tr>
                 <th scope="col" i18n>{{ i18n.t('Tên tệp') }}</th>
@@ -215,7 +228,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
                 <tr><td colspan="4" class="state" i18n>{{ i18n.t('Chưa có tệp đính kèm.') }}</td></tr>
               }
             </tbody>
-          </table>
+          </nz-table>
         </div>
       </section>
     }
@@ -223,7 +236,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
 })
 export class DocumentFormComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có khi sửa (/chung-tu/:id/sua); không có khi lập mới. */
+  /** Có khi sửa (/documents/:id/edit); không có khi lập mới. */
   readonly id = input<string>();
 
   private readonly api = inject(LOGISTICS_API);
@@ -237,6 +250,13 @@ export class DocumentFormComponent implements OnInit {
   readonly titleNew = xnkT('Lập chứng từ');
   readonly titleEdit = xnkT('Sửa chứng từ');
   readonly types = DOCUMENT_TYPES;
+  readonly typeOptions = DOCUMENT_TYPES.map((t) => ({ label: this.typeText(t), value: t }));
+  readonly orderOptions = computed(() =>
+    this.orders().map((o) => ({ label: `${o.no} · ${this.partners.name(o.partnerId)}`, value: o.id })),
+  );
+  readonly shipmentOptions = computed(() =>
+    this.shipmentsForOrder().map((s) => ({ label: s.no, value: s.id })),
+  );
 
   /** Khóa idempotency cho lần tạo; giữ nguyên khi thử lại (api-conventions). */
   private readonly createKey = crypto.randomUUID();
@@ -367,7 +387,7 @@ export class DocumentFormComponent implements OnInit {
           next: (created) => {
             this.busy.set(false);
             this.message.success(xnkT('Đã tạo chứng từ nháp. Tải tệp đính kèm rồi nộp.'));
-            void this.router.navigate(['/chung-tu', created.id, 'sua'], { replaceUrl: true });
+            void this.router.navigate(['/documents', created.id, 'edit'], { replaceUrl: true });
           },
           error: (err: unknown) => this.fail(err),
         });

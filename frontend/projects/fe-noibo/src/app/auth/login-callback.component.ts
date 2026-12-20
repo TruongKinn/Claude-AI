@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService, XnkI18n } from 'shared-ui';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 
 /**
  * Nhận callback OIDC (/callback): đổi code lấy token rồi quay lại đường dẫn đã lưu trước khi đăng nhập.
@@ -42,7 +43,7 @@ import { AuthService, XnkI18n } from 'shared-ui';
       @if (failed()) {
         <h1 i18n>{{ i18n.t('Không đăng nhập được') }}</h1>
         <p i18n>{{ i18n.t('Phiên đăng nhập không hợp lệ hoặc đã hết hạn. Hãy thử đăng nhập lại.') }}</p>
-        <button type="button" (click)="retry()" i18n>{{ i18n.t('Đăng nhập lại') }}</button>
+        <button nz-button nzType="default" type="button" (click)="retry()" i18n>{{ i18n.t('Đăng nhập lại') }}</button>
       } @else {
         <h1 i18n>{{ i18n.t('Đang hoàn tất đăng nhập') }}</h1>
         <p i18n>{{ i18n.t('Vui lòng đợi trong giây lát.') }}</p>

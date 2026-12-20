@@ -23,10 +23,10 @@ export const TAX_ROUTES: Routes = [
         data: { permissions: ['tax:read'] },
       },
       modalRoute({
-        path: 'moi',
+        path: 'new',
         title: 'Biểu thuế mới',
         perms: ['tax:manage'],
-        listPath: '/ma-hs',
+        listPath: '/hs-codes',
         list: async () => TaxRateAdminComponent,
         form: async () => TaxRateFormComponent,
         width: 760,

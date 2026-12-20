@@ -27,6 +27,9 @@ import {
   type OrderDraft,
   type ProviderInfo,
 } from './assistant.logic';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { FormsModule } from '@angular/forms';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 
 /** Khóa localStorage lưu nhà cung cấp người dùng đã chọn. */
 const PROVIDER_STORAGE_KEY = 'xnk.assistant.provider';
@@ -90,6 +93,7 @@ function errorText(key: AssistantErrorKey): string {
  */
 @Component({
   selector: 'xnk-assistant-chat',
+  imports: [FormsModule, NzSelectModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.fill]': 'fill()' },
   styles: `
@@ -249,17 +253,13 @@ function errorText(key: AssistantErrorKey): string {
   template: `
     <div class="provider">
       <label for="assistant-provider" i18n>{{ i18n.t('Nhà cung cấp') }}</label>
-      <select
+      <nz-select
         id="assistant-provider"
-        [disabled]="pending() || providers().length === 0"
-        (change)="onProviderChange($any($event.target).value)"
-      >
-        @for (p of providers(); track p.id) {
-          <option [value]="p.id" [disabled]="!p.available" [selected]="p.id === provider()">
-            {{ p.available ? p.label : p.label + ' ' + i18n.t('(chưa có khóa)') }}
-          </option>
-        }
-      </select>
+        [nzDisabled]="pending() || providers().length === 0"
+        [ngModel]="provider()"
+        (ngModelChange)="onProviderChange($event)"
+        [nzOptions]="providerOptions()"
+      />
     </div>
 
     @if (providersLoaded() && !hasAvailableProvider()) {
@@ -306,9 +306,9 @@ function errorText(key: AssistantErrorKey): string {
                 }
               }
               @if (canCreateOrder()) {
-                <button
+                <button nz-button nzType="primary"
                   type="button"
-                  class="primary-btn"
+                 
                   [disabled]="!canOpen(d)"
                   (click)="openDraft(d)"
                 >
@@ -328,9 +328,9 @@ function errorText(key: AssistantErrorKey): string {
         </p>
         <div class="samples">
           @for (q of samples; track q) {
-            <button
+            <button nz-button nzType="default"
               type="button"
-              class="ghost-btn"
+             
               [disabled]="pending() || !provider()"
               (click)="ask(q)"
             >
@@ -363,17 +363,17 @@ function errorText(key: AssistantErrorKey): string {
         (input)="text.set($any($event.target).value)"
         (keydown.enter)="onEnter($event)"
       ></textarea>
-      <button
+      <button nz-button nzType="primary"
         type="submit"
-        class="primary-btn"
+       
         [disabled]="pending() || !provider() || !text().trim()"
         i18n
       >
         {{ i18n.t('Gửi') }}
       </button>
-      <button
+      <button nz-button nzType="default"
         type="button"
-        class="ghost-btn"
+       
         [disabled]="pending() || messages().length === 0"
         (click)="reset()"
         i18n
@@ -400,12 +400,19 @@ export class AssistantChatComponent {
   readonly pending = signal(false);
   readonly error = signal<string | null>(null);
   readonly providers = signal<ProviderInfo[]>([]);
+  readonly providerOptions = computed(() =>
+    this.providers().map((p) => ({
+      label: p.available ? p.label : `${p.label} ${this.i18n.t('(chưa có khóa)')}`,
+      value: p.id,
+      disabled: !p.available,
+    })),
+  );
   readonly providersLoaded = signal(false);
   /** Nhà cung cấp đang chọn (null khi chưa có cái nào khả dụng). */
   readonly provider = signal<string | null>(null);
   readonly hasAvailableProvider = computed(() => this.providers().some((p) => p.available));
 
-  /** Câu hỏi mẫu chỉ đọc dữ liệu, bấm là gửi (xem docs/tro-ly-bo-cau-hoi.md). */
+  /** Câu hỏi mẫu chỉ đọc dữ liệu, bấm là gửi (xem docs/assistant-sample-questions.md). */
   readonly samples: readonly string[] = [
     'Liệt kê 5 sản phẩm đang hoạt động.',
     'Có những hợp đồng nào đang hiệu lực?',
@@ -472,7 +479,7 @@ export class AssistantChatComponent {
     }
     const discard = (): void => sessionStorage.removeItem(ORDER_DRAFT_STORAGE_KEY);
     this.router
-      .navigate(['/don-hang/moi'], { queryParams: { contractId: prefill.contractId } })
+      .navigate(['/orders/new'], { queryParams: { contractId: prefill.contractId } })
       .then((ok) => {
         if (!ok) discard(); // điều hướng bị chặn: không để nháp rơi lại cho lần mở form sau
       }, discard);

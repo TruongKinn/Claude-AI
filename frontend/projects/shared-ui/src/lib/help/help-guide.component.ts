@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal, inject } f
 import { FLOW_ACTORS, FlowEdge, FlowNode, XnkFlowDiagramComponent } from './flow-diagram.component';
 
 import { xnkT, XnkI18n } from '../i18n/xnk-i18n';
+import { NzTableModule } from 'ng-zorro-antd/table';
 interface GuideRole {
   role: string;
   account: string;
@@ -240,7 +241,7 @@ function partnerTabs(): GuideTab[] {
 /** Hướng dẫn sử dụng hệ thống: sơ đồ luồng và ma trận quyền theo nhóm nghiệp vụ. Nội dung theo loại tài khoản. */
 @Component({
   selector: 'xnk-help-guide',
-  imports: [XnkFlowDiagramComponent],
+  imports: [NzTableModule, XnkFlowDiagramComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: `
     :host {
@@ -366,7 +367,7 @@ function partnerTabs(): GuideTab[] {
     }
 
     @if (current().rights; as rights) {
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col">{{ i18n.t('Hành động') }}</th>
@@ -389,11 +390,11 @@ function partnerTabs(): GuideTab[] {
             </tr>
           }
         </tbody>
-      </table>
+      </nz-table>
     }
 
     @if (current().roles; as roles) {
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col">{{ i18n.t('Vai trò') }}</th>
@@ -414,7 +415,7 @@ function partnerTabs(): GuideTab[] {
             </tr>
           }
         </tbody>
-      </table>
+      </nz-table>
     }
 
     @if (current().points; as points) {

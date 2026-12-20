@@ -4,9 +4,15 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { ScopeEditError, cleanScopeSet, upsertValueLimit } from './scope-set.logic';
-import type { ContractValueLimit, CurrencyItem, ScopeSetBody, PartnerItem, BranchItem } from '../../master-data/models';
+import type {
+  ContractValueLimit,
+  CurrencyItem,
+  ScopeSetBody,
+  PartnerItem,
+  BranchItem,
+} from '../../master-data/models';
 
-import { xnkT, XnkI18n } from 'shared-ui';
+import { xnkT, XnkI18n, XnkMoneyInputDirective } from 'shared-ui';
 /** Thông báo lỗi cho từng mã lỗi của hạn mức. */
 export function scopeErrorMessage(error: ScopeEditError): string {
   switch (error) {
@@ -29,7 +35,7 @@ export function scopeErrorMessage(error: ScopeEditError): string {
  */
 @Component({
   selector: 'xnk-user-scope-editor',
-  imports: [FormsModule, NzButtonModule, NzInputModule, NzSelectModule],
+  imports: [FormsModule, NzButtonModule, NzInputModule, NzSelectModule, XnkMoneyInputDirective],
   styles: `
     :host {
       display: block;
@@ -92,7 +98,9 @@ export function scopeErrorMessage(error: ScopeEditError): string {
 
     <section class="section">
       <h3 i18n>{{ i18n.t('Đối tác') }}</h3>
-      <p class="hint" i18n>{{ i18n.t('Để trống nếu vai trò nội bộ không giới hạn theo đối tác.') }}</p>
+      <p class="hint" i18n>
+        {{ i18n.t('Để trống nếu vai trò nội bộ không giới hạn theo đối tác.') }}
+      </p>
       <nz-select
         nzMode="multiple"
         style="width: 100%"
@@ -120,7 +128,13 @@ export function scopeErrorMessage(error: ScopeEditError): string {
 
     <section class="section">
       <h3 i18n>{{ i18n.t('Hạn mức giá trị hợp đồng') }}</h3>
-      <p class="hint" i18n>{{ i18n.t('Hợp đồng vượt hạn mức theo đồng tiền sẽ bị từ chối. Không có dòng nghĩa là không giới hạn.') }}</p>
+      <p class="hint" i18n>
+        {{
+          i18n.t(
+            'Hợp đồng vượt hạn mức theo đồng tiền sẽ bị từ chối. Không có dòng nghĩa là không giới hạn.'
+          )
+        }}
+      </p>
       <div class="row">
         <nz-select
           style="width: 140px"
@@ -131,14 +145,17 @@ export function scopeErrorMessage(error: ScopeEditError): string {
           [attr.aria-label]="i18n.t('Đồng tiền của hạn mức')"
         />
         <input
-         nz-input
+          nz-input
+          xnkMoney
           style="width: 200px"
           [ngModel]="newAmount()"
           (ngModelChange)="newAmount.set($event)"
           [placeholder]="amountPlaceholder"
           [attr.aria-label]="i18n.t('Số tiền tối đa')"
         />
-        <button nz-button type="button" (click)="addLimit()" i18n>{{ i18n.t('Thêm hạn mức') }}</button>
+        <button nz-button type="button" (click)="addLimit()" i18n>
+          {{ i18n.t('Thêm hạn mức') }}
+        </button>
       </div>
       @if (limitError(); as message) {
         <p class="error" role="alert">{{ message }}</p>
@@ -148,7 +165,9 @@ export function scopeErrorMessage(error: ScopeEditError): string {
           <li>
             <span>{{ l.currency }}</span>
             <span class="xnk-num">{{ l.maxContractValue }}</span>
-            <button nz-button nzType="link" type="button" (click)="removeLimit(l.currency)" i18n>{{ i18n.t('Xóa') }}</button>
+            <button nz-button nzType="link" type="button" (click)="removeLimit(l.currency)" i18n>
+              {{ i18n.t('Xóa') }}
+            </button>
           </li>
         }
       </ul>
@@ -177,9 +196,15 @@ export class UserScopeEditorComponent implements OnInit {
   readonly newAmount = signal('');
   readonly limitError = signal<string | null>(null);
 
-  readonly branchOptions = computed(() => this.branches().map((b) => ({ label: b.name, value: b.id ?? '' })));
-  readonly partnerOptions = computed(() => this.partners().map((p) => ({ label: `${p.code} · ${p.name}`, value: p.id })));
-  readonly currencyOptions = computed(() => this.currencies().map((c) => ({ label: c.code, value: c.code })));
+  readonly branchOptions = computed(() =>
+    this.branches().map((b) => ({ label: b.name, value: b.id ?? '' })),
+  );
+  readonly partnerOptions = computed(() =>
+    this.partners().map((p) => ({ label: `${p.code} · ${p.name}`, value: p.id })),
+  );
+  readonly currencyOptions = computed(() =>
+    this.currencies().map((c) => ({ label: c.code, value: c.code })),
+  );
 
   ngOnInit(): void {
     const scope = this.initial();

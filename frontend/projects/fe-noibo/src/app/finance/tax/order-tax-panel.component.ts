@@ -1,4 +1,12 @@
-import { Component, OnChanges, SimpleChanges, computed, inject, input, signal } from '@angular/core';
+import {
+  Component,
+  OnChanges,
+  SimpleChanges,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { AccessContextStore, XnkI18n } from 'shared-ui';
 import { formatMoney } from '../../trade/trade-labels';
 import { FINANCE_API } from '../finance.api';
@@ -11,6 +19,7 @@ import {
   taxStageOfOrder,
   taxTotal,
 } from './tax.logic';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 /**
  * Thuế của một đơn (finance:view), đặt trong chi tiết đơn hàng. Khi đã có số chốt (FINAL) thì hiện "Thuế đã chốt";
@@ -18,6 +27,7 @@ import {
  */
 @Component({
   selector: 'xnk-order-tax-panel',
+  imports: [NzTableModule],
   styles: `
     :host {
       display: block;
@@ -79,7 +89,9 @@ import {
         <p class="note">{{ note() }}</p>
 
         @if (calcs().length === 0) {
-          <p class="note" i18n>{{ i18n.t('Chưa có thuế cho đơn này. Thuế ước tính được tính khi đơn được duyệt.') }}</p>
+          <p class="note" i18n>
+            {{ i18n.t('Chưa có thuế cho đơn này. Thuế ước tính được tính khi đơn được duyệt.') }}
+          </p>
         } @else {
           <div class="totals">
             <div>
@@ -98,7 +110,7 @@ import {
             }
           </div>
 
-          <table>
+          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
             <thead>
               <tr>
                 <th scope="col" i18n>{{ i18n.t('Mã HS') }}</th>
@@ -121,7 +133,7 @@ import {
                 </tr>
               }
             </tbody>
-          </table>
+          </nz-table>
         }
       </section>
     }
@@ -137,7 +149,9 @@ export class OrderTaxPanelComponent implements OnChanges {
 
   readonly calcs = signal<TaxCalculationItem[]>([]);
 
-  readonly visible = computed(() => this.access.user()?.permissions.includes('finance:view') ?? false);
+  readonly visible = computed(
+    () => this.access.user()?.permissions.includes('finance:view') ?? false,
+  );
 
   /** Mỗi (dòng, loại thuế) lấy một bản: FINAL nếu có, không thì ESTIMATE. */
   readonly lines = computed(() => effectiveTaxCalculations(this.calcs()));
@@ -147,7 +161,9 @@ export class OrderTaxPanelComponent implements OnChanges {
 
   readonly importTotal = computed(() => taxTotal(this.lines(), 'IMPORT_DUTY'));
   readonly vatTotal = computed(() => taxTotal(this.lines(), 'VAT'));
-  readonly delta = computed(() => (this.stage() === 'FINAL' ? estimateDelta(this.calcs(), 'IMPORT_DUTY') : null));
+  readonly delta = computed(() =>
+    this.stage() === 'FINAL' ? estimateDelta(this.calcs(), 'IMPORT_DUTY') : null,
+  );
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['orderId'] && this.visible()) {

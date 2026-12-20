@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { AuthService, XnkI18n } from 'shared-ui';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 
 /**
  * Nhắc khi mở cổng đối tác bằng localhost: Keycloak (realm xnk-partner) chỉ cho chuyển hướng về doitac.localhost.
@@ -55,7 +56,7 @@ import { AuthService, XnkI18n } from 'shared-ui';
       </p>
       <div class="actions">
         <a href="https://doitac.localhost">{{ i18n.t('Mở https://doitac.localhost') }}</a>
-        <button type="button" (click)="tryLogin()">
+        <button nz-button nzType="default" type="button" (click)="tryLogin()">
           {{ i18n.t('Vẫn thử đăng nhập tại đây') }}
         </button>
       </div>

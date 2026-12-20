@@ -31,7 +31,7 @@ export function partnerSaveErrorMessage(err: unknown): string {
 }
 
 /**
- * Tạo (/doi-tac/moi) hoặc xem, sửa (/doi-tac/:id) đối tác.
+ * Tạo (/partners/new) hoặc xem, sửa (/partners/:id) đối tác.
  * Mã số thuế và tài khoản ngân hàng: hiện đúng giá trị che của API. Chỉ gửi khi người dùng nhập giá trị mới.
  */
 @Component({
@@ -40,6 +40,10 @@ export function partnerSaveErrorMessage(err: unknown): string {
   styles: [
     LIST_PAGE_STYLES,
     `
+      nz-select,
+      input[nz-input] {
+        width: 100%;
+      }
       .card {
         max-width: 720px;
         background: var(--xnk-paper);
@@ -164,9 +168,9 @@ export function partnerSaveErrorMessage(err: unknown): string {
       </form>
 
       <div class="actions">
-        <a class="ghost-btn" routerLink="/doi-tac" i18n>{{ i18n.t('Hủy') }}</a>
+        <a nz-button nzType="default" routerLink="/partners" i18n>{{ i18n.t('Hủy') }}</a>
         @if (canManage()) {
-          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu') }}</button>
+          <button nz-button nzType="primary" type="button" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu') }}</button>
         }
       </div>
     }
@@ -174,7 +178,7 @@ export function partnerSaveErrorMessage(err: unknown): string {
 })
 export class PartnerFormComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có khi mở /doi-tac/:id. Không có khi tạo mới. */
+  /** Có khi mở /partners/:id. Không có khi tạo mới. */
   readonly id = input<string>();
 
   private readonly api = inject(MASTER_DATA_API);
@@ -284,7 +288,7 @@ export class PartnerFormComponent implements OnInit {
         await firstValueFrom(this.api.createPartner(body, this.idempotencyKey));
       }
       this.message.success(xnkT('Đã lưu đối tác.'));
-      void this.router.navigateByUrl('/doi-tac');
+      void this.router.navigateByUrl('/partners');
     } catch (err) {
       this.message.error(partnerSaveErrorMessage(err));
     } finally {

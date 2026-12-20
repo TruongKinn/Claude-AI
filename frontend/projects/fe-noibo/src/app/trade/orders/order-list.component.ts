@@ -10,6 +10,8 @@ import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
 import type { Direction, OrderItem, OrderQuery, OrderStatus } from '../models';
 import { directionLabel, formatDate, formatMoney, orderStatusLabel, orderStatusTone, type TradeTone } from '../trade-labels';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
 const ORDER_STATUSES: readonly OrderStatus[] = [
@@ -32,13 +34,13 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
 /** Danh sách đơn hàng (order:read). Đối tác chỉ thấy đơn của mình: backend tự giới hạn. */
 @Component({
   selector: 'xnk-order-list-page',
-  imports: [XnkIconButtonComponent, XnkPageSizeComponent, NgClass, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, NgClass, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng')]">
       <div xnkActions>
-        <a *xnkHasPermission="'order:import'" class="ghost-btn" routerLink="/don-hang/nhap" i18n>{{ i18n.t('Nhập từ XLSX') }}</a>
-        <a *xnkHasPermission="'order:create'" class="primary-btn" routerLink="/don-hang/moi" i18n>{{ i18n.t('Tạo đơn hàng') }}</a>
+        <a nz-button nzType="default" *xnkHasPermission="'order:import'" routerLink="/orders/import" i18n>{{ i18n.t('Nhập từ XLSX') }}</a>
+        <a nz-button nzType="primary" *xnkHasPermission="'order:create'" routerLink="/orders/new" i18n>{{ i18n.t('Tạo đơn hàng') }}</a>
       </div>
     </xnk-topbar>
 
@@ -54,7 +56,7 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Số đơn') }}</th>
@@ -70,8 +72,8 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
         <tbody>
           @for (o of rows(); track o.id) {
             <tr>
-              <td class="mono">{{ o.no }}</td>
-              <td class="mono">{{ contractNo(o.contractId) }}</td>
+              <td>{{ o.no }}</td>
+              <td>{{ contractNo(o.contractId) }}</td>
               <td>{{ partnerName(o) }}</td>
               <td>{{ directionText(o.direction) }}</td>
               <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
@@ -79,7 +81,7 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
               <td>
                 <span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{ statusText(o.status) }}</span>
               </td>
-              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem đơn hàng')" [routerLink]="['/don-hang', o.id]"></a>@if (o.status === 'DRAFT') {<ng-container *xnkHasPermission="'order:update'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa đơn hàng')" [routerLink]="['/don-hang', o.id, 'sua']"></a></ng-container>}</td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem đơn hàng')" [routerLink]="['/orders', o.id]"></a>@if (o.status === 'DRAFT') {<ng-container *xnkHasPermission="'order:update'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa đơn hàng')" [routerLink]="['/orders', o.id, 'edit']"></a></ng-container>}</td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -87,13 +89,13 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })

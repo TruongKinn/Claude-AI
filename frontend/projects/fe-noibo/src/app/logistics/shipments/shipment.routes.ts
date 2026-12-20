@@ -22,7 +22,7 @@ export const SHIPMENT_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['shipment:read'] },
       },
-      modalRoute({ path: ':id', title: 'Chi tiết lô hàng', perms: ['shipment:read'], listPath: '/lo-hang', list: async () => ShipmentListComponent, form: async () => ShipmentDetailComponent, width: 1000, detail: true }),
+      modalRoute({ path: ':id', title: 'Chi tiết lô hàng', perms: ['shipment:read'], listPath: '/shipments', list: async () => ShipmentListComponent, form: async () => ShipmentDetailComponent, width: 1000, detail: true }),
     ],
   },
 ];

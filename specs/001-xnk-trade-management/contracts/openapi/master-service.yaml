@@ -711,6 +711,7 @@ components:
         roles:
           type: array
           items: { type: string }
+        scopes: { $ref: '#/components/schemas/ScopeSet' }
         version: { type: integer }
     UserCreate:
       type: object

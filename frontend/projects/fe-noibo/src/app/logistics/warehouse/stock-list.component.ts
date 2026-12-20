@@ -9,6 +9,9 @@ import { LOGISTICS_API } from '../logistics.api';
 import type { StockBalanceItem, StockMovementItem, WarehouseItem } from '../logistics.models';
 import { movementTypeLabel } from '../logistics-labels';
 import { movementSign } from './stock.logic';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 
 interface ProductInfo {
   sku: string;
@@ -22,7 +25,7 @@ interface ProductInfo {
  */
 @Component({
   selector: 'xnk-stock-list-page',
-  imports: [RouterLink, FormsModule, HasPermissionDirective, TopbarComponent],
+  imports: [NzSelectModule, NzTableModule, NzButtonModule, RouterLink, FormsModule, HasPermissionDirective, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -46,7 +49,7 @@ interface ProductInfo {
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Tồn kho')]">
       <div xnkActions>
-        <a *xnkHasPermission="'stock:move'" class="primary-btn" routerLink="/ton-kho/nhap-xuat" i18n>{{ i18n.t('Nhập, xuất kho') }}</a>
+        <a nz-button nzType="primary" *xnkHasPermission="'stock:move'" routerLink="/inventory/stock-movements" i18n>{{ i18n.t('Nhập, xuất kho') }}</a>
       </div>
     </xnk-topbar>
 
@@ -55,12 +58,12 @@ interface ProductInfo {
 
     <label style="display: block; font-size: var(--xnk-text-sm); color: var(--xnk-text-muted)">
       <span i18n>Kho</span><br />
-      <select class="field" [ngModel]="warehouseId()" (ngModelChange)="selectWarehouse($event)" [attr.aria-label]="i18n.t('Chọn kho')">
-        <option value="" i18n>{{ i18n.t('Tất cả kho') }}</option>
-        @for (w of warehouses(); track w.id) {
-          <option [value]="w.id">{{ w.name }} ({{ w.code }})</option>
-        }
-      </select>
+      <nz-select
+        [ngModel]="warehouseId()"
+        (ngModelChange)="selectWarehouse($event ?? '')"
+        [nzOptions]="warehouseOptions()"
+        [attr.aria-label]="i18n.t('Chọn kho')"
+      />
     </label>
 
     @if (error()) {
@@ -68,7 +71,7 @@ interface ProductInfo {
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>Kho</th>
@@ -82,7 +85,7 @@ interface ProductInfo {
           @for (b of balances(); track b.warehouseId + b.productId) {
             <tr>
               <td>{{ warehouseName(b.warehouseId) }}</td>
-              <td class="mono">{{ product(b.productId).sku }}</td>
+              <td>{{ product(b.productId).sku }}</td>
               <td>{{ product(b.productId).name }}</td>
               <td>{{ product(b.productId).unit }}</td>
               <td class="num xnk-num">{{ b.quantity }}</td>
@@ -93,12 +96,12 @@ interface ProductInfo {
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <h2 class="section-title" i18n>{{ i18n.t('Lượt ghi gần nhất') }}</h2>
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Thời điểm') }}</th>
@@ -117,13 +120,13 @@ interface ProductInfo {
               <td>{{ product(m.productId).name }}</td>
               <td>{{ typeText(m.type) }}</td>
               <td class="num xnk-num">{{ sign(m) }}{{ m.quantity }}</td>
-              <td class="mono">{{ m.reference || '—' }}</td>
+              <td>{{ m.reference || '—' }}</td>
             </tr>
           } @empty {
             <tr><td colspan="6" class="state" i18n>{{ i18n.t('Chưa có lượt ghi nào.') }}</td></tr>
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
   `,
 })
@@ -133,6 +136,10 @@ export class StockListComponent implements OnInit {
   private readonly master = inject(MASTER_DATA_API);
 
   readonly warehouses = signal<WarehouseItem[]>([]);
+  readonly warehouseOptions = computed(() => [
+    { label: this.i18n.t('Tất cả kho'), value: '' },
+    ...this.warehouses().map((w) => ({ label: `${w.name} (${w.code})`, value: w.id })),
+  ]);
   readonly warehouseId = signal('');
   readonly balances = signal<StockBalanceItem[]>([]);
   readonly movements = signal<StockMovementItem[]>([]);

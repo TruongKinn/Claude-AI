@@ -7,6 +7,7 @@
  * https://openapi-generator.tech
  * Do not edit the class manually.
  */
+import { ScopeSet } from './scope-set.model';
 
 
 export interface User { 
@@ -19,6 +20,7 @@ export interface User {
     status: UserStatusEnum;
     partnerId?: string | null;
     roles?: Array<string>;
+    scopes?: ScopeSet;
     version?: number;
 }
 export enum UserRealmEnum {

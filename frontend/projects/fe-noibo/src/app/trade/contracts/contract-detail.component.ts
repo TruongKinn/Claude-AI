@@ -25,14 +25,15 @@ import {
   orderStatusTone,
   tradeErrorMessage,
 } from '../trade-labels';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 /**
- * Chi tiết hợp đồng (/hop-dong/:id). Nút hiện theo trạng thái và vai trò (contractActions).
+ * Chi tiết hợp đồng (/contracts/:id). Nút hiện theo trạng thái và vai trò (contractActions).
  * Người nộp không tự duyệt được. Hợp đồng vượt ngưỡng hiện cảnh báo cần Giám đốc XNK; backend vẫn kiểm tra khi duyệt.
  */
 @Component({
   selector: 'xnk-contract-detail-page',
-  imports: [ReactiveFormsModule, RouterLink, TopbarComponent, HasPermissionDirective, NzButtonModule, NzInputModule],
+  imports: [NzTableModule, ReactiveFormsModule, RouterLink, TopbarComponent, HasPermissionDirective, NzButtonModule, NzInputModule],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -115,22 +116,22 @@ import {
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Hợp đồng'), contract()?.no ?? '…']" [status]="statusInfo()">
       <div xnkActions class="bar">
         @if (actions().canEdit) {
-          <a class="ghost-btn" [routerLink]="['/hop-dong', id(), 'sua']" i18n>{{ i18n.t('Sửa') }}</a>
+          <a nz-button nzType="default" [routerLink]="['/contracts', id(), 'edit']" i18n>{{ i18n.t('Sửa') }}</a>
         }
         @if (actions().canSubmit) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
+          <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
         }
         @if (actions().canApprove) {
-          <button type="button" class="primary-btn" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
+          <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
         }
         @if (actions().canReject) {
-          <button type="button" class="ghost-btn" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
+          <button nz-button nzType="default" type="button" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
         }
         @if (actions().canCancel) {
-          <button type="button" class="danger-btn" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy hợp đồng') }}</button>
+          <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy hợp đồng') }}</button>
         }
         @if (canCreateOrder()) {
-          <a *xnkHasPermission="'order:create'" class="ghost-btn" routerLink="/don-hang/moi" [queryParams]="orderQueryParams()" i18n>{{ i18n.t('Tạo đơn hàng') }}</a>
+          <a nz-button nzType="default" *xnkHasPermission="'order:create'" routerLink="/orders/new" [queryParams]="orderQueryParams()" i18n>{{ i18n.t('Tạo đơn hàng') }}</a>
         }
       </div>
     </xnk-topbar>
@@ -160,8 +161,8 @@ import {
             <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do từ chối.') }}</small>
           }
           <div class="bar">
-            <button type="button" class="ghost-btn" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
-            <button type="button" class="danger-btn" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
+            <button nz-button nzType="default" type="button" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
+            <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
           </div>
         </section>
       }
@@ -206,7 +207,7 @@ import {
 
       <section class="table-wrap" aria-labelledby="orders-title" style="max-width: 1080px">
         <h2 class="card__title" id="orders-title" style="padding: 16px 16px 0; margin: 0" i18n>{{ i18n.t('Đơn hàng thuộc hợp đồng') }}</h2>
-        <table>
+        <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
           <thead>
             <tr>
               <th scope="col" i18n>{{ i18n.t('Số đơn') }}</th>
@@ -219,17 +220,17 @@ import {
           <tbody>
             @for (o of orders(); track o.id) {
               <tr>
-                <td class="mono">{{ o.no }}</td>
+                <td>{{ o.no }}</td>
                 <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
                 <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
                 <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + orderTone(o.status)">{{ orderText(o.status) }}</span></td>
-                <td><a class="link" [routerLink]="['/don-hang', o.id]" i18n>{{ i18n.t('Mở') }}</a></td>
+                <td><a class="link" [routerLink]="['/orders', o.id]" i18n>{{ i18n.t('Mở') }}</a></td>
               </tr>
             } @empty {
               <tr><td colspan="5" class="state" i18n>{{ i18n.t('Chưa có đơn hàng nào.') }}</td></tr>
             }
           </tbody>
-        </table>
+        </nz-table>
       </section>
     } @else if (!loadError()) {
       <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
@@ -238,7 +239,7 @@ import {
 })
 export class ContractDetailComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có từ route /hop-dong/:id (withComponentInputBinding). */
+  /** Có từ route /contracts/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
   private readonly api = inject(TRADE_API);

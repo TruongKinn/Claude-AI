@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TopbarComponent, XnkI18n } from 'shared-ui';
 import { AssistantChatComponent } from './assistant-chat.component';
 
-/** Trang đầy đủ "Trợ lý XNK" (route /tro-ly): thanh trên + khung chat dùng chung. */
+/** Trang đầy đủ "Trợ lý XNK" (route /assistant): thanh trên + khung chat dùng chung. */
 @Component({
   selector: 'xnk-assistant',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -7,19 +7,20 @@ import { WorkingBranchStore } from '../branch/working-branch.store';
 import { PLATFORM_API, type SearchHit, type SearchType } from '../platform/platform.api';
 import { SearchResultsComponent } from './search-results.component';
 import { SEARCH_TYPES, isSearchable, normalizeSearchQuery, scopeLabels, searchFailure, searchTypeLabel, type SearchFailure } from './search.logic';
+import { NzInputModule } from 'ng-zorro-antd/input';
 
 const DEBOUNCE_MS = 300;
 const PREVIEW_LIMIT = 8;
 
 /**
- * Tìm kiếm toàn cục: overlay ô nhập và kết quả xem nhanh; Enter mở trang đầy đủ /tim-kiem.
+ * Tìm kiếm toàn cục: overlay ô nhập và kết quả xem nhanh; Enter mở trang đầy đủ /search.
  * Mở bằng nút tìm kiếm có sẵn trên thanh bên của shell (aria-label "Tìm kiếm") hoặc Ctrl+K.
  * Chỉ mở khi có quyền report:view (quyền của platform-service /search).
  * Gắn vào nút của shell bằng DOM là tạm thời: shared-ui cần phát sự kiện khi bấm nút đó (xem báo cáo).
  */
 @Component({
   selector: 'xnk-global-search',
-  imports: [SearchResultsComponent],
+  imports: [NzInputModule, SearchResultsComponent],
   styles: `
     :host {
       display: inline-flex;
@@ -93,6 +94,7 @@ const PREVIEW_LIMIT = 8;
         <form class="search-form" role="search" (submit)="submit($event)">
           <input
            #field
+            nz-input
             class="field"
             type="search"
             name="q"
@@ -240,7 +242,7 @@ export class GlobalSearchComponent {
     const q = normalizeSearchQuery(this.term());
     if (!isSearchable(q)) return;
     this.close();
-    void this.router.navigate(['/tim-kiem'], { queryParams: { q } });
+    void this.router.navigate(['/search'], { queryParams: { q } });
   }
 
   @HostListener('document:keydown', ['$event'])

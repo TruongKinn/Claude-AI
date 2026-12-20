@@ -8,23 +8,64 @@ import {
   contractBars,
   debtGroups,
   documentBars,
+  DONUT_CIRCUMFERENCE,
+  donutSegments,
   hasDebt,
   jobHealthBars,
   jobHealthOf,
   orderBars,
   shipmentBars,
+  type ChartBar,
   type DueItem,
 } from './dashboard-charts.logic';
 
 const keys = (roles: string[], perms: string[]) => chartWidgetsFor(roles, perms).map((w) => w.key);
 
+const bar = (key: string, value: number): ChartBar => ({
+  key,
+  label: key,
+  value,
+  valueText: String(value),
+  percent: 0,
+  tone: 'pending',
+  link: null,
+  aria: key,
+});
+
+describe('donutSegments (vòng tỷ trọng)', () => {
+  it('tỷ trọng cộng lại xấp xỉ 100% và đoạn theo đúng tỷ lệ', () => {
+    const segs = donutSegments([bar('a', 1), bar('b', 3)]);
+    expect(segs.map((s) => s.share)).toEqual([25, 75]);
+    const [first, second] = segs;
+    expect(Number(first.dash.split(' ')[0])).toBeCloseTo(DONUT_CIRCUMFERENCE * 0.25 - 2, 5);
+    expect(second.offset).toBeCloseTo(-DONUT_CIRCUMFERENCE * 0.25, 5);
+  });
+
+  it('cột bằng 0 vẫn có mặt nhưng không có độ dài', () => {
+    const segs = donutSegments([bar('a', 0), bar('b', 5)]);
+    expect(segs).toHaveLength(2);
+    expect(segs[0].share).toBe(0);
+    expect(Number(segs[0].dash.split(' ')[0])).toBe(0);
+  });
+
+  it('tổng bằng 0 thì không đoạn nào được vẽ', () => {
+    const segs = donutSegments([bar('a', 0), bar('b', 0)]);
+    expect(segs.every((s) => s.share === 0 && Number(s.dash.split(' ')[0]) === 0)).toBe(true);
+  });
+});
+
 describe('chartWidgetsFor (biểu đồ theo vai trò và quyền)', () => {
   it('nhân viên kinh doanh thấy đơn hàng và hợp đồng', () => {
-    expect(keys(['NV_KINH_DOANH'], ['order:read', 'contract:read', 'shipment:read'])).toEqual(['orders-by-status', 'contracts-by-status']);
+    expect(keys(['NV_KINH_DOANH'], ['order:read', 'contract:read', 'shipment:read'])).toEqual([
+      'orders-by-status',
+      'contracts-by-status',
+    ]);
   });
 
   it('nhân viên chứng từ chỉ thấy chứng từ', () => {
-    expect(keys(['NV_CHUNG_TU'], ['order:read', 'document:read', 'shipment:read'])).toEqual(['documents-by-status']);
+    expect(keys(['NV_CHUNG_TU'], ['order:read', 'document:read', 'shipment:read'])).toEqual([
+      'documents-by-status',
+    ]);
   });
 
   it('thủ kho và logistics thấy lô hàng', () => {
@@ -59,7 +100,10 @@ describe('chartWidgetsFor (biểu đồ theo vai trò và quyền)', () => {
   });
 
   it('nhiều vai trò: hợp không trùng lặp', () => {
-    expect(keys(['THU_KHO', 'LOGISTICS', 'KE_TOAN'], ['shipment:read', 'finance:view'])).toEqual(['shipments-in-flight', 'receivables-due']);
+    expect(keys(['THU_KHO', 'LOGISTICS', 'KE_TOAN'], ['shipment:read', 'finance:view'])).toEqual([
+      'shipments-in-flight',
+      'receivables-due',
+    ]);
   });
 });
 
@@ -81,7 +125,7 @@ describe('thanh theo trạng thái', () => {
       { status: 'CANCELLED', count: 0 },
     ]);
     expect(bars.map((b) => b.label)).toEqual(['Nháp', 'Đã duyệt', 'Đã hủy']);
-    expect(bars[1].link).toEqual({ route: '/don-hang', query: { status: 'APPROVED' } });
+    expect(bars[1].link).toEqual({ route: '/orders', query: { status: 'APPROVED' } });
     expect(bars[1].percent).toBe(100);
     expect(bars[0].percent).toBe(25);
     expect(bars[2].percent).toBe(0);
@@ -89,9 +133,12 @@ describe('thanh theo trạng thái', () => {
   });
 
   it('hợp đồng và lô hàng dẫn tới đúng danh sách', () => {
-    expect(contractBars([{ status: 'PENDING_APPROVAL', count: 1 }])[0].link).toEqual({ route: '/hop-dong', query: { status: 'PENDING_APPROVAL' } });
+    expect(contractBars([{ status: 'PENDING_APPROVAL', count: 1 }])[0].link).toEqual({
+      route: '/contracts',
+      query: { status: 'PENDING_APPROVAL' },
+    });
     const ship = shipmentBars([{ status: 'IN_TRANSIT', count: 4 }])[0];
-    expect(ship.link).toEqual({ route: '/lo-hang', query: { status: 'IN_TRANSIT' } });
+    expect(ship.link).toEqual({ route: '/shipments', query: { status: 'IN_TRANSIT' } });
     expect(ship.aria).toContain('4 lô hàng');
   });
 
@@ -110,7 +157,7 @@ describe('documentBars', () => {
       ['Nháp', 3],
       ['Chờ duyệt', 1],
     ]);
-    expect(bars[0].link).toEqual({ route: '/chung-tu', query: { status: 'DRAFT' } });
+    expect(bars[0].link).toEqual({ route: '/documents', query: { status: 'DRAFT' } });
     expect(bars[0].aria).toBe('Nháp: 3 chứng từ');
   });
 });
@@ -142,7 +189,10 @@ describe('debtGroups (công nợ đến hạn)', () => {
 
   it('tách phải thu và phải trả; cột dẫn tới danh sách công nợ cùng loại', () => {
     expect(debtGroups(items, 'AP').map((g) => g.currency)).toEqual(['EUR']);
-    expect(debtGroups(items, 'AP')[0].bars[0].link).toEqual({ route: '/cong-no', query: { kind: 'AP' } });
+    expect(debtGroups(items, 'AP')[0].bars[0].link).toEqual({
+      route: '/ledger',
+      query: { kind: 'AP' },
+    });
   });
 
   it('hasDebt: false khi không có khoản nào còn số dư của loại đó', () => {
@@ -182,13 +232,18 @@ describe('sức khỏe job', () => {
   });
 
   it('thanh theo thứ tự có lỗi, đang chạy, ổn định, đã tắt và dẫn tới màn hình job', () => {
-    const bars = jobHealthBars([job({}), job({}), job({ failureAlert: true }), job({ enabled: false })]);
+    const bars = jobHealthBars([
+      job({}),
+      job({}),
+      job({ failureAlert: true }),
+      job({ enabled: false }),
+    ]);
     expect(bars.map((b) => [b.key, b.value])).toEqual([
       ['failing', 1],
       ['running', 0],
       ['ok', 2],
       ['disabled', 1],
     ]);
-    expect(bars[0].link?.route).toBe('/job-dinh-ky');
+    expect(bars[0].link?.route).toBe('/scheduled-jobs');
   });
 });

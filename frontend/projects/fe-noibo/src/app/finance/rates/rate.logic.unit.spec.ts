@@ -26,9 +26,9 @@ describe('rate staleness', () => {
 
 describe('checkRateCsvFile', () => {
   it('accepts a small CSV and rejects other files', () => {
-    expect(checkRateCsvFile({ name: 'ty-gia.csv', size: 1024 })).toBeNull();
-    expect(checkRateCsvFile({ name: 'ty-gia.xlsx', size: 1024 })).toBe('NOT_CSV');
-    expect(checkRateCsvFile({ name: 'ty-gia.csv', size: 0 })).toBe('EMPTY');
-    expect(checkRateCsvFile({ name: 'ty-gia.csv', size: 6 * 1024 * 1024 })).toBe('TOO_LARGE');
+    expect(checkRateCsvFile({ name: 'exchange-rates.csv', size: 1024 })).toBeNull();
+    expect(checkRateCsvFile({ name: 'exchange-rates.xlsx', size: 1024 })).toBe('NOT_CSV');
+    expect(checkRateCsvFile({ name: 'exchange-rates.csv', size: 0 })).toBe('EMPTY');
+    expect(checkRateCsvFile({ name: 'exchange-rates.csv', size: 6 * 1024 * 1024 })).toBe('TOO_LARGE');
   });
 });

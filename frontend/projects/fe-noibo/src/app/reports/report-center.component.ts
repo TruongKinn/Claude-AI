@@ -17,6 +17,9 @@ import {
   reportStatusTone,
   reportTypeLabel,
 } from './report-download.logic';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 
 const REFRESH_MS = 5000;
 
@@ -27,10 +30,14 @@ const REFRESH_MS = 5000;
  */
 @Component({
   selector: 'xnk-report-center-page',
-  imports: [XnkDatePickerComponent, NgClass, DatePipe, FormsModule, HasPermissionDirective, TopbarComponent],
+  imports: [NzSelectModule, NzTableModule, NzButtonModule, XnkDatePickerComponent, NgClass, DatePipe, FormsModule, HasPermissionDirective, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
+      nz-select,
+      input[nz-input] {
+        width: 100%;
+      }
     .card {
       background: var(--xnk-paper);
       border: 1px solid var(--xnk-rule);
@@ -117,11 +124,12 @@ const REFRESH_MS = 5000;
       <form class="form" (ngSubmit)="submit()">
         <label>
           <span i18n>{{ i18n.t('Loại báo cáo') }}</span>
-          <select name="type" [(ngModel)]="type" [attr.aria-label]="i18n.t('Loại báo cáo')" i18n-aria-label>
-            @for (t of types; track t) {
-              <option [value]="t">{{ typeLabel(t) }}</option>
-            }
-          </select>
+          <nz-select
+            name="type"
+            [(ngModel)]="type"
+            [nzOptions]="typeOptions"
+            [attr.aria-label]="i18n.t('Loại báo cáo')"
+          />
         </label>
         <label>
           <span i18n>{{ i18n.t('Từ ngày') }}</span>
@@ -131,7 +139,7 @@ const REFRESH_MS = 5000;
           <span i18n>{{ i18n.t('Đến ngày') }}</span>
           <xnk-date-picker name="dateTo" [(ngModel)]="dateTo" [ariaLabel]="i18n.t('Đến ngày')" />
         </label>
-        <button type="submit" class="primary-btn" [disabled]="submitting() || !rangeValid()">
+        <button nz-button nzType="primary" type="submit" [disabled]="submitting() || !rangeValid()">
           @if (submitting()) {
             <span i18n>{{ i18n.t('Đang gửi…') }}</span>
           } @else {
@@ -153,7 +161,7 @@ const REFRESH_MS = 5000;
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Loại báo cáo') }}</th>
@@ -176,7 +184,7 @@ const REFRESH_MS = 5000;
               <td>
                 @switch (state(job)) {
                   @case ('ready') {
-                    <button type="button" class="link-btn" (click)="download(job)" [attr.aria-label]="downloadLabel(job)">
+                    <button type="button" nz-button nzType="link" (click)="download(job)" [attr.aria-label]="downloadLabel(job)">
                       <span i18n>{{ i18n.t('Tải về') }}</span>
                     </button>
                   }
@@ -196,7 +204,7 @@ const REFRESH_MS = 5000;
             <tr><td colspan="4" class="note" i18n>{{ i18n.t('Chưa có báo cáo nào.') }}</td></tr>
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
   `,
 })
@@ -207,6 +215,7 @@ export class ReportCenterComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly types = REPORT_TYPES;
+  readonly typeOptions = REPORT_TYPES.map((t) => ({ label: this.typeLabel(t), value: t }));
   type: ReportJobType = 'ORDERS';
   dateFrom = '';
   dateTo = '';

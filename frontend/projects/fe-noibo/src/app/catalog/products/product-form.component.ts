@@ -27,7 +27,7 @@ export function productSaveErrorMessage(err: unknown): string {
 }
 
 /**
- * Tạo (/san-pham/moi) hoặc sửa (/san-pham/:id) sản phẩm.
+ * Tạo (/products/new) hoặc sửa (/products/:id) sản phẩm.
  * Contract chưa có GET /products/{id}: màn hình sửa nhận sản phẩm từ danh sách (history.state) để có giá trị và phiên bản If-Match.
  */
 @Component({
@@ -36,6 +36,10 @@ export function productSaveErrorMessage(err: unknown): string {
   styles: [
     LIST_PAGE_STYLES,
     `
+      nz-select,
+      input[nz-input] {
+        width: 100%;
+      }
       .card {
         max-width: 720px;
         background: var(--xnk-paper);
@@ -71,7 +75,7 @@ export function productSaveErrorMessage(err: unknown): string {
       <p class="state error" role="alert" i18n>
         {{ i18n.t('Không có dữ liệu chi tiết cho sản phẩm này. Mở sản phẩm từ danh sách để sửa.') }}
       </p>
-      <p><a class="link" routerLink="/san-pham" i18n>{{ i18n.t('Về danh sách sản phẩm') }}</a></p>
+      <p><a class="link" routerLink="/products" i18n>{{ i18n.t('Về danh sách sản phẩm') }}</a></p>
     } @else {
       <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
         <label class="field">
@@ -123,9 +127,9 @@ export function productSaveErrorMessage(err: unknown): string {
       </form>
 
       <div class="actions">
-        <a class="ghost-btn" routerLink="/san-pham" i18n>{{ i18n.t('Hủy') }}</a>
+        <a nz-button nzType="default" routerLink="/products" i18n>{{ i18n.t('Hủy') }}</a>
         @if (canManage()) {
-          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu') }}</button>
+          <button nz-button nzType="primary" type="button" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu') }}</button>
         }
       </div>
     }
@@ -133,7 +137,7 @@ export function productSaveErrorMessage(err: unknown): string {
 })
 export class ProductFormComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có khi mở /san-pham/:id. Không có khi tạo mới. */
+  /** Có khi mở /products/:id. Không có khi tạo mới. */
   readonly id = input<string>();
 
   private readonly api = inject(MASTER_DATA_API);
@@ -238,7 +242,7 @@ export class ProductFormComponent implements OnInit {
         await firstValueFrom(this.api.createProduct(body, this.idempotencyKey));
       }
       this.message.success(xnkT('Đã lưu sản phẩm.'));
-      void this.router.navigateByUrl('/san-pham');
+      void this.router.navigateByUrl('/products');
     } catch (err) {
       this.message.error(productSaveErrorMessage(err));
     } finally {

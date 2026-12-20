@@ -17,6 +17,7 @@ export interface UserItem {
   status: UserStatus;
   partnerId?: string | null;
   roles?: string[];
+  scopes?: ScopeSetBody;
   version?: number;
 }
 
@@ -48,6 +49,14 @@ export interface BranchItem {
   timezone: string;
   status?: 'ACTIVE' | 'INACTIVE';
   version?: number;
+}
+
+/** Thân yêu cầu tạo/sửa chi nhánh (Branch trong contract). Mã không đổi sau khi tạo. */
+export interface BranchWriteBody {
+  code: string;
+  name: string;
+  timezone: string;
+  status?: 'ACTIVE' | 'INACTIVE';
 }
 
 export type PartnerType = 'SUPPLIER' | 'CUSTOMER' | 'BOTH';

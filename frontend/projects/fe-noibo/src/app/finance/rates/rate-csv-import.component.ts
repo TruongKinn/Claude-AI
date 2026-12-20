@@ -6,6 +6,7 @@ import { FINANCE_API } from '../finance.api';
 import type { JobRefItem } from '../finance.models';
 import { financeErrorMessage, jobStatusLabel, jobStatusTone, type FinanceTone } from '../finance-labels';
 import { checkRateCsvFile } from './rate.logic';
+import { NzButtonModule } from 'ng-zorro-antd/button';
 
 /**
  * Nhập tỷ giá từ tệp CSV (rate:manage). Backend xử lý nền; màn hình hiện trạng thái công việc trả về.
@@ -13,7 +14,7 @@ import { checkRateCsvFile } from './rate.logic';
  */
 @Component({
   selector: 'xnk-rate-csv-import-page',
-  imports: [RouterLink, TopbarComponent],
+  imports: [NzButtonModule, RouterLink, TopbarComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -66,7 +67,7 @@ import { checkRateCsvFile } from './rate.logic';
       }
 
       <div class="bar">
-        <a class="ghost-btn" routerLink="/ty-gia" i18n>{{ i18n.t('Quay lại danh sách') }}</a>
+        <a nz-button nzType="default" routerLink="/exchange-rates" i18n>{{ i18n.t('Quay lại danh sách') }}</a>
       </div>
     </section>
   `,

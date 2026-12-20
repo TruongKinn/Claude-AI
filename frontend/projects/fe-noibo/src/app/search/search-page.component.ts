@@ -7,16 +7,18 @@ import { WorkingBranchStore } from '../branch/working-branch.store';
 import { PLATFORM_API, type SearchHit, type SearchType } from '../platform/platform.api';
 import { SearchResultsComponent } from './search-results.component';
 import { SEARCH_TYPES, isSearchable, normalizeSearchQuery, scopeLabels, searchFailure, searchTypeLabel, type SearchFailure } from './search.logic';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
 
 const PAGE_LIMIT = 50;
 
 /**
- * Trang tìm kiếm đầy đủ (/tim-kiem?q=...). Từ khóa nằm trên URL để tải lại hoặc chia sẻ vẫn giữ kết quả.
+ * Trang tìm kiếm đầy đủ (/search?q=...). Từ khóa nằm trên URL để tải lại hoặc chia sẻ vẫn giữ kết quả.
  * Đường dẫn cũ của thanh bên không đổi: đây là nơi Enter ở ô tìm kiếm toàn cục đưa tới.
  */
 @Component({
   selector: 'xnk-search-page',
-  imports: [SearchResultsComponent, TopbarComponent],
+  imports: [NzInputModule, NzButtonModule, SearchResultsComponent, TopbarComponent],
   styles: `
     :host {
       display: block;
@@ -90,6 +92,7 @@ const PAGE_LIMIT = 50;
 
     <form class="search-row" role="search" (submit)="submit($event)">
       <input
+        nz-input
         class="field"
         type="search"
         name="q"
@@ -101,7 +104,7 @@ const PAGE_LIMIT = 50;
         [value]="term()"
         (input)="term.set($any($event.target).value)"
       />
-      <button type="submit" class="primary-btn" i18n>{{ i18n.t('Tìm') }}</button>
+      <button nz-button nzType="primary" type="submit" i18n>{{ i18n.t('Tìm') }}</button>
     </form>
 
     <div class="types" role="group" [attr.aria-label]="i18n.t('Loại kết quả')" i18n-aria-label>

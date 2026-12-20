@@ -12,7 +12,7 @@ import { NzProgressModule } from 'ng-zorro-antd/progress';
 import { NzRadioModule } from 'ng-zorro-antd/radio';
 import { NzSkeletonModule } from 'ng-zorro-antd/skeleton';
 import { NzTagModule } from 'ng-zorro-antd/tag';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, XnkI18n } from 'shared-ui';
 import type { Observable } from 'rxjs';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { CRYPTO_ADMIN_API, HttpCryptoAdminApi } from './crypto.api';
@@ -95,10 +95,10 @@ interface TableGroup {
 
     <div class="head">
       <div>
-        <h1 class="page-title">Mã hóa dữ liệu tiền</h1>
-        <p class="sub">Số tiền, tỷ giá, thuế suất và ngưỡng được mã hóa AES-256-GCM trước khi ghi xuống DB. Mỗi service có khóa riêng trong schema của mình.</p>
+        <h1 class="page-title">{{ i18n.t('Mã hóa dữ liệu tiền') }}</h1>
+        <p class="sub">{{ i18n.t('Số tiền, tỷ giá, thuế suất và ngưỡng được mã hóa AES-256-GCM trước khi ghi xuống DB. Mỗi service có khóa riêng trong schema của mình.') }}</p>
       </div>
-      <button nz-button (click)="reload()" [disabled]="loading() || busy()">Tải lại</button>
+      <button nz-button (click)="reload()" [disabled]="loading() || busy()">{{ i18n.t('Tải lại') }}</button>
     </div>
 
     @if (loadError()) {
@@ -114,18 +114,18 @@ interface TableGroup {
               <div class="card-title">{{ row.service.label }}</div>
               <div class="muted mono">{{ row.service.code }}</div>
             </div>
-            <button nz-button nzType="primary" [disabled]="busy() || row.keys === null" (click)="requestRotate(row.service)">Xoay khóa</button>
+            <button nz-button nzType="primary" [disabled]="busy() || row.keys === null" (click)="requestRotate(row.service)">{{ i18n.t('Xoay khóa') }}</button>
           </div>
 
           @if (row.keys === null || row.fields === null) {
             <div class="card-error">
-              <nz-tag nzColor="warning" style="width: fit-content">Không đọc được</nz-tag>
+              <nz-tag nzColor="warning" style="width: fit-content">{{ i18n.t('Không đọc được') }}</nz-tag>
               <span class="muted">Service {{ row.service.code }} chưa phản hồi.</span>
             </div>
           } @else {
             <div class="card-body">
               <div>
-                <div class="block-label">Khóa</div>
+                <div class="block-label">{{ i18n.t('Khóa') }}</div>
                 @for (k of row.keys; track k.version) {
                   <div class="key-line">
                     <nz-tag [nzColor]="k.status === 'ACTIVE' ? 'green' : 'default'">v{{ k.version }} · {{ keyStatus(k) }}</nz-tag>
@@ -135,25 +135,25 @@ interface TableGroup {
               </div>
 
               <div class="summary">
-                <div class="block-label" style="margin-bottom: 0">Tiến độ mã hóa</div>
+                <div class="block-label" style="margin-bottom: 0">{{ i18n.t('Tiến độ mã hóa') }}</div>
                 <div class="summary-top">
                   <span class="summary-num">{{ totals(row).encrypted }}<span class="muted" style="font-size: 14px; font-weight: 400"> / {{ totals(row).withValue }} giá trị</span></span>
                   @if (plainTotal(row) > 0) {
                     <nz-tag nzColor="warning">Còn {{ plainTotal(row) }} bản rõ</nz-tag>
                   } @else {
-                    <nz-tag nzColor="green">Đã mã hóa đủ</nz-tag>
+                    <nz-tag nzColor="green">{{ i18n.t('Đã mã hóa đủ') }}</nz-tag>
                   }
                 </div>
                 <nz-progress [nzPercent]="rowPct(row)" [nzStatus]="plainTotal(row) > 0 ? 'exception' : 'success'" [nzShowInfo]="false" nzSize="small" />
                 @if (plainTotal(row) > 0) {
-                  <span class="muted">Bản rõ sẽ được mã hóa khi xoay khóa hoặc khi service khởi động lại.</span>
+                  <span class="muted">{{ i18n.t('Bản rõ sẽ được mã hóa khi xoay khóa hoặc khi service khởi động lại.') }}</span>
                 }
               </div>
 
               <div>
                 <div class="block-label">Cột tiền ({{ row.fields.length }})</div>
                 @if (row.fields.length === 0) {
-                  <span class="muted">Service này không có cột tiền.</span>
+                  <span class="muted">{{ i18n.t('Service này không có cột tiền.') }}</span>
                 } @else {
                   <div class="fields">
                     @for (g of groups(row); track g.table) {
@@ -162,7 +162,7 @@ interface TableGroup {
                         <div class="field-row">
                           <span class="mono" [title]="f.table + '.' + f.column">{{ f.column }}</span>
                           @if (f.withValue === 0) {
-                            <span class="muted">trống</span>
+                            <span class="muted">{{ i18n.t('trống') }}</span>
                           } @else {
                             <nz-progress [nzPercent]="pct(f)" [nzStatus]="hasPlain(f) ? 'exception' : 'success'" [nzShowInfo]="false" nzSize="small" />
                           }
@@ -186,8 +186,8 @@ interface TableGroup {
     <section class="card test">
       <div class="card-head">
         <div>
-          <div class="card-title">Thử mã hóa và giải mã</div>
-          <div class="muted">Kiểm tra khóa của một service. Nội dung nhập không được ghi lại; kết quả chỉ hiển thị trên màn hình này.</div>
+          <div class="card-title">{{ i18n.t('Thử mã hóa và giải mã') }}</div>
+          <div class="muted">{{ i18n.t('Kiểm tra khóa của một service. Nội dung nhập không được ghi lại; kết quả chỉ hiển thị trên màn hình này.') }}</div>
         </div>
       </div>
       <div class="test-body">
@@ -201,17 +201,17 @@ interface TableGroup {
         </div>
         <div class="test-cols">
           <div class="field">
-            <label class="lbl" for="crypto-plain">Nội dung cần mã hóa</label>
+            <label class="lbl" for="crypto-plain">{{ i18n.t('Nội dung cần mã hóa') }}</label>
             <textarea id="crypto-plain" nz-input rows="3" maxlength="4000" [ngModel]="plain()" (ngModelChange)="plain.set($event)" name="plain"></textarea>
           </div>
           <div class="field">
-            <label class="lbl" for="crypto-cipher">Chuỗi đã mã hóa (enc:v1:…)</label>
+            <label class="lbl" for="crypto-cipher">{{ i18n.t('Chuỗi đã mã hóa (enc:v1:…)') }}</label>
             <textarea id="crypto-cipher" nz-input rows="3" maxlength="8000" [ngModel]="cipher()" (ngModelChange)="cipher.set($event)" name="cipher"></textarea>
           </div>
         </div>
         <div class="actions">
-          <button nz-button nzType="primary" [disabled]="busy() || plain().trim() === ''" (click)="encryptTest()">Mã hóa</button>
-          <button nz-button [disabled]="busy() || cipher().trim() === ''" (click)="decryptTest()">Giải mã</button>
+          <button nz-button nzType="primary" [disabled]="busy() || plain().trim() === ''" (click)="encryptTest()">{{ i18n.t('Mã hóa') }}</button>
+          <button nz-button [disabled]="busy() || cipher().trim() === ''" (click)="decryptTest()">{{ i18n.t('Giải mã') }}</button>
         </div>
         @if (testResult(); as r) {
           <div class="result mono">{{ r }}</div>
@@ -224,6 +224,7 @@ interface TableGroup {
   `,
 })
 export class CryptoAdminPageComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api: CryptoAdminApi = inject(CRYPTO_ADMIN_API);
   private readonly modal = inject(NzModalService);
   private readonly message = inject(NzMessageService);

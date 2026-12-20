@@ -23,8 +23,8 @@ export const RATE_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['finance:view'] },
       },
-      modalRoute({ path: 'moi', title: 'Nhập tỷ giá', perms: ['rate:manage'], listPath: '/ty-gia', list: async () => RateListComponent, form: async () => RateFormComponent, width: 860 }),
-      modalRoute({ path: 'nhap-csv', title: 'Nhập tỷ giá từ CSV', perms: ['rate:manage'], listPath: '/ty-gia', list: async () => RateListComponent, form: async () => RateCsvImportComponent, width: 860 }),
+      modalRoute({ path: 'new', title: 'Nhập tỷ giá', perms: ['rate:manage'], listPath: '/exchange-rates', list: async () => RateListComponent, form: async () => RateFormComponent, width: 860 }),
+      modalRoute({ path: 'import-csv', title: 'Nhập tỷ giá từ CSV', perms: ['rate:manage'], listPath: '/exchange-rates', list: async () => RateListComponent, form: async () => RateCsvImportComponent, width: 860 }),
     ],
   },
 ];

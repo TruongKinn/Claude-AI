@@ -2,11 +2,19 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzSelectModule } from 'ng-zorro-antd/select';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { LOGISTICS_API } from '../logistics.api';
-import type { MovementType, ShipmentItem, StockBalanceItem, WarehouseItem } from '../logistics.models';
+import type {
+  MovementType,
+  ShipmentItem,
+  StockBalanceItem,
+  WarehouseItem,
+} from '../logistics.models';
 import { isInboundAllowed } from '../shipments/shipment.logic';
 import { logisticsErrorMessage, movementTypeLabel } from '../logistics-labels';
 import { projectStock, type StockProjectionError } from './stock.logic';
@@ -36,7 +44,14 @@ export function stockErrorText(error: StockProjectionError): string {
  */
 @Component({
   selector: 'xnk-stock-movement-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TopbarComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TopbarComponent,
+    NzButtonModule,
+    NzInputModule,
+    NzSelectModule,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -45,11 +60,11 @@ export function stockErrorText(error: StockProjectionError): string {
         border: 1px solid var(--xnk-rule);
         border-radius: 8px;
         padding: var(--xnk-space-4) var(--xnk-space-6);
-        max-width: 760px;
+        max-width: 1000px;
       }
       .grid {
         display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--xnk-space-3) var(--xnk-space-4);
       }
       label {
@@ -67,6 +82,13 @@ export function stockErrorText(error: StockProjectionError): string {
         border-radius: 6px;
         background: var(--xnk-paper);
         color: var(--xnk-text);
+      }
+      nz-select,
+      input[nz-input] {
+        width: 100%;
+      }
+      .span-2 {
+        grid-column: span 2;
       }
       .wide {
         grid-column: 1 / -1;
@@ -99,61 +121,83 @@ export function stockErrorText(error: StockProjectionError): string {
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Tồn kho'), i18n.t('Nhập, xuất kho')]" />
 
     <h1 class="page-title" i18n>{{ i18n.t('Nhập, xuất kho') }}</h1>
-    <p class="sub" i18n>{{ i18n.t('Ghi nhập, xuất hoặc điều chỉnh tồn. Mọi lượt ghi được lưu vĩnh viễn.') }}</p>
+    <p class="sub" i18n>
+      {{ i18n.t('Ghi nhập, xuất hoặc điều chỉnh tồn. Mọi lượt ghi được lưu vĩnh viễn.') }}
+    </p>
 
     <section class="card">
       <form [formGroup]="form" (ngSubmit)="save()">
         <div class="grid">
           <label>
             <span i18n>Kho</span>
-            <select class="field" formControlName="warehouseId" aria-required="true">
-              <option value="" i18n>{{ i18n.t('Chọn kho') }}</option>
-              @for (w of warehouses(); track w.id) {
-                <option [value]="w.id">{{ w.name }} ({{ w.code }})</option>
-              }
-            </select>
+            <nz-select
+              formControlName="warehouseId"
+              [nzOptions]="warehouseOptions()"
+              [nzPlaceHolder]="i18n.t('Chọn kho')"
+              nzShowSearch
+              [attr.aria-required]="true"
+            />
           </label>
           <label>
             <span i18n>{{ i18n.t('Sản phẩm') }}</span>
-            <select class="field" formControlName="productId" aria-required="true">
-              <option value="" i18n>{{ i18n.t('Chọn sản phẩm') }}</option>
-              @for (p of products(); track p.id) {
-                <option [value]="p.id">{{ p.sku }} · {{ p.name }}</option>
-              }
-            </select>
+            <nz-select
+              formControlName="productId"
+              [nzOptions]="productOptions()"
+              [nzPlaceHolder]="i18n.t('Chọn sản phẩm')"
+              nzShowSearch
+              [attr.aria-required]="true"
+            />
           </label>
           <label>
             <span i18n>{{ i18n.t('Loại lượt ghi') }}</span>
-            <select class="field" formControlName="type" aria-required="true">
-              @for (t of types; track t) {
-                <option [value]="t">{{ typeText(t) }}</option>
-              }
-            </select>
+            <nz-select
+              formControlName="type"
+              [nzOptions]="typeOptions"
+              [attr.aria-required]="true"
+            />
           </label>
           <label>
             <span i18n>{{ i18n.t('Số lượng') }}</span>
-            <input class="field" formControlName="quantity" inputmode="decimal" placeholder="0.0000" aria-required="true" />
+            <input
+              nz-input
+              formControlName="quantity"
+              inputmode="decimal"
+              placeholder="0.0000"
+              aria-required="true"
+            />
           </label>
-          <label class="wide">
-            <span i18n>{{ i18n.t('Lô hàng liên quan (không bắt buộc, bắt buộc khi nhập từ lô hàng)') }}</span>
-            <select class="field" formControlName="shipmentId">
-              <option value="" i18n>{{ i18n.t('Không gắn lô hàng') }}</option>
-              @for (s of shipmentOptions(); track s.id) {
-                <option [value]="s.id" [disabled]="!inboundOk(s)">{{ s.no }}{{ inboundOk(s) ? '' : (' ' + i18n.t('(chưa đến cảng)')) }}</option>
-              }
-            </select>
+          <label class="span-2">
+            <span i18n>{{
+              i18n.t('Lô hàng liên quan (không bắt buộc, bắt buộc khi nhập từ lô hàng)')
+            }}</span>
+            <nz-select
+              formControlName="shipmentId"
+              [nzOptions]="shipmentSelectOptions()"
+              [nzPlaceHolder]="i18n.t('Không gắn lô hàng')"
+              nzAllowClear
+              nzShowSearch
+            />
           </label>
           <label class="wide">
             <span i18n>{{ i18n.t('Tham chiếu') }}</span>
-            <input class="field" formControlName="reference" maxlength="120" />
+            <input nz-input formControlName="reference" maxlength="120" />
           </label>
         </div>
 
         @if (balance(); as b) {
           <div class="figures" style="margin-top: var(--xnk-space-4)" aria-live="polite">
-            <div><span class="muted" i18n>{{ i18n.t('Tồn hiện tại') }}</span><strong class="xnk-num">{{ b.current }}</strong></div>
+            <div>
+              <span class="muted" i18n>{{ i18n.t('Tồn hiện tại') }}</span><strong class="xnk-num">{{
+                b.current
+              }}</strong>
+            </div>
             @if (b.projected !== null) {
-              <div><span class="muted" i18n>{{ i18n.t('Tồn sau lượt ghi') }}</span><strong class="xnk-num">{{ b.projected }}</strong></div>
+              <div>
+                <span class="muted" i18n>{{ i18n.t('Tồn sau lượt ghi') }}</span><strong
+                  class="xnk-num"
+                  >{{ b.projected }}</strong
+                >
+              </div>
             }
           </div>
         }
@@ -163,8 +207,17 @@ export function stockErrorText(error: StockProjectionError): string {
         }
 
         <div class="bar">
-          <a class="ghost-btn" routerLink="/ton-kho" i18n>{{ i18n.t('Hủy') }}</a>
-          <button type="submit" class="primary-btn" [disabled]="busy() || !canSubmit()" i18n>Ghi kho</button>
+          <a nz-button nzType="default" routerLink="/inventory" i18n>{{ i18n.t('Hủy') }}</a>
+          <button
+            nz-button
+            nzType="primary"
+            type="submit"
+            [nzLoading]="busy()"
+            [disabled]="busy() || !canSubmit()"
+            i18n
+          >
+            Ghi kho
+          </button>
         </div>
       </form>
     </section>
@@ -181,6 +234,20 @@ export class StockMovementFormComponent implements OnInit {
   private readonly key = crypto.randomUUID();
 
   readonly types = MOVEMENT_TYPES;
+  readonly typeOptions = MOVEMENT_TYPES.map((t) => ({ label: movementTypeLabel(t), value: t }));
+  readonly warehouseOptions = computed(() =>
+    this.warehouses().map((w) => ({ label: `${w.name} (${w.code})`, value: w.id })),
+  );
+  readonly productOptions = computed(() =>
+    this.products().map((p) => ({ label: `${p.sku} · ${p.name}`, value: p.id })),
+  );
+  readonly shipmentSelectOptions = computed(() =>
+    this.shipmentOptions().map((s) => ({
+      label: this.inboundOk(s) ? s.no : `${s.no} ${this.i18n.t('(chưa đến cảng)')}`,
+      value: s.id,
+      disabled: !this.inboundOk(s),
+    })),
+  );
   readonly busy = signal(false);
   readonly formError = signal<string | null>(null);
 
@@ -192,8 +259,14 @@ export class StockMovementFormComponent implements OnInit {
   readonly form = new FormGroup({
     warehouseId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     productId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    type: new FormControl<MovementType>('IN', { nonNullable: true, validators: [Validators.required] }),
-    quantity: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(QUANTITY_PATTERN)] }),
+    type: new FormControl<MovementType>('IN', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    quantity: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.pattern(QUANTITY_PATTERN)],
+    }),
     shipmentId: new FormControl('', { nonNullable: true }),
     reference: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(120)] }),
   });
@@ -206,7 +279,9 @@ export class StockMovementFormComponent implements OnInit {
     if (!v.warehouseId || !v.productId) {
       return null;
     }
-    const row = this.stockRows().find((r) => r.warehouseId === v.warehouseId && r.productId === v.productId);
+    const row = this.stockRows().find(
+      (r) => r.warehouseId === v.warehouseId && r.productId === v.productId,
+    );
     const current = row?.quantity ?? '0.0000';
     if (!QUANTITY_PATTERN.test(v.quantity)) {
       return { current, projected: null };
@@ -221,7 +296,9 @@ export class StockMovementFormComponent implements OnInit {
     if (!v.warehouseId || !v.productId || !QUANTITY_PATTERN.test(v.quantity)) {
       return null;
     }
-    const row = this.stockRows().find((r) => r.warehouseId === v.warehouseId && r.productId === v.productId);
+    const row = this.stockRows().find(
+      (r) => r.warehouseId === v.warehouseId && r.productId === v.productId,
+    );
     const result = projectStock(row?.quantity ?? '0.0000', v.type, v.quantity);
     return result.ok ? null : result.error;
   });
@@ -234,13 +311,25 @@ export class StockMovementFormComponent implements OnInit {
   });
 
   ngOnInit(): void {
-    this.api.listWarehouses().subscribe({ next: (rows) => this.warehouses.set(rows), error: () => this.warehouses.set([]) });
+    this.api.listWarehouses().subscribe({
+      next: (rows) => this.warehouses.set(rows),
+      error: () => this.warehouses.set([]),
+    });
     this.master.listProducts({ limit: 200 }).subscribe({
-      next: (page) => this.products.set(page.items.flatMap((p) => (p.id ? [{ id: p.id, sku: p.sku, name: p.name }] : []))),
+      next: (page) =>
+        this.products.set(
+          page.items.flatMap((p) => (p.id ? [{ id: p.id, sku: p.sku, name: p.name }] : [])),
+        ),
       error: () => this.products.set([]),
     });
-    this.api.listShipments({ limit: 100 }).subscribe({ next: (page) => this.shipments.set(page.items), error: () => this.shipments.set([]) });
-    this.api.listStockBalances({ limit: 200 }).subscribe({ next: (page) => this.stockRows.set(page.items), error: () => this.stockRows.set([]) });
+    this.api.listShipments({ limit: 100 }).subscribe({
+      next: (page) => this.shipments.set(page.items),
+      error: () => this.shipments.set([]),
+    });
+    this.api.listStockBalances({ limit: 200 }).subscribe({
+      next: (page) => this.stockRows.set(page.items),
+      error: () => this.stockRows.set([]),
+    });
     this.form.valueChanges.subscribe(() => this.values.set(this.form.getRawValue()));
   }
 
@@ -278,7 +367,7 @@ export class StockMovementFormComponent implements OnInit {
         next: () => {
           this.busy.set(false);
           this.message.success(xnkT('Đã ghi lượt kho.'));
-          void this.router.navigate(['/ton-kho']);
+          void this.router.navigate(['/inventory']);
         },
         error: (err: unknown) => {
           this.busy.set(false);

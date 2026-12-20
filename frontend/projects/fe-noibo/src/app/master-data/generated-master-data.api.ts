@@ -14,6 +14,7 @@ import type {
 } from './master-data.api';
 import type {
   BranchItem,
+  BranchWriteBody,
   CurrencyItem,
   PartnerItem,
   PartnerWriteBody,
@@ -51,7 +52,11 @@ export class GeneratedMasterDataApi implements MasterDataApi {
   }
 
   updateUser(id: string, etag: string, body: UserUpdateBody): Observable<UserItem> {
-    return this.users.updateUser({ id, ifMatch: etag, userUpdate: body as MasterService.UserUpdate });
+    return this.users.updateUser({
+      id,
+      ifMatch: etag,
+      userUpdate: body as MasterService.UserUpdate,
+    });
   }
 
   setUserRoles(id: string, roles: string[]): Observable<void> {
@@ -74,6 +79,14 @@ export class GeneratedMasterDataApi implements MasterDataApi {
     return this.catalog.listBranches({ page, size });
   }
 
+  createBranch(body: BranchWriteBody, idempotencyKey: string): Observable<BranchItem> {
+    return this.catalog.createBranch({ idempotencyKey, branch: body as MasterService.Branch });
+  }
+
+  updateBranch(id: string, etag: string, body: BranchWriteBody): Observable<BranchItem> {
+    return this.catalog.updateBranch({ id, ifMatch: etag, branch: body as MasterService.Branch });
+  }
+
   listPartners(query: PartnerQuery): Observable<CursorPage<PartnerItem>> {
     return this.catalog
       .listPartners({ ...query })
@@ -87,11 +100,18 @@ export class GeneratedMasterDataApi implements MasterDataApi {
   }
 
   createPartner(body: PartnerWriteBody, idempotencyKey: string): Observable<PartnerItem> {
-    return this.catalog.createPartner({ idempotencyKey, partnerWrite: body as MasterService.PartnerWrite });
+    return this.catalog.createPartner({
+      idempotencyKey,
+      partnerWrite: body as MasterService.PartnerWrite,
+    });
   }
 
   updatePartner(id: string, etag: string, body: PartnerWriteBody): Observable<PartnerItem> {
-    return this.catalog.updatePartner({ id, ifMatch: etag, partnerWrite: body as MasterService.PartnerWrite });
+    return this.catalog.updatePartner({
+      id,
+      ifMatch: etag,
+      partnerWrite: body as MasterService.PartnerWrite,
+    });
   }
 
   listProducts(query: ProductQuery): Observable<CursorPage<ProductItem>> {
@@ -105,7 +125,11 @@ export class GeneratedMasterDataApi implements MasterDataApi {
   }
 
   updateProduct(id: string, etag: string, body: ProductItem): Observable<ProductItem> {
-    return this.catalog.updateProduct({ id, ifMatch: etag, product: body as MasterService.Product });
+    return this.catalog.updateProduct({
+      id,
+      ifMatch: etag,
+      product: body as MasterService.Product,
+    });
   }
 
   listCurrencies(): Observable<CurrencyItem[]> {
@@ -113,15 +137,13 @@ export class GeneratedMasterDataApi implements MasterDataApi {
   }
 
   listHsCodes(q: string, size: number): Observable<OffsetPage<HsCodeOption>> {
-    return this.catalog
-      .listHsCodes({ q, size, page: 0 })
-      .pipe(
-        map((page) => ({
-          items: page.items.map((h) => ({ code: h.code ?? '', description: h.description })),
-          page: page.page,
-          size: page.size,
-          totalItems: page.totalItems,
-        })),
-      );
+    return this.catalog.listHsCodes({ q, size, page: 0 }).pipe(
+      map((page) => ({
+        items: page.items.map((h) => ({ code: h.code ?? '', description: h.description })),
+        page: page.page,
+        size: page.size,
+        totalItems: page.totalItems,
+      })),
+    );
   }
 }

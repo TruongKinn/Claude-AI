@@ -45,6 +45,7 @@ public final class IdentityDtos {
             UserStatus status,
             UUID partnerId,
             List<String> roles,
+            ScopeSet scopes,
             long version) {
     }
 

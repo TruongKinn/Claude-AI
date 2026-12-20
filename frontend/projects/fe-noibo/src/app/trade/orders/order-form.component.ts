@@ -1,19 +1,38 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { AbstractControl, FormArray, FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormArray,
+  FormControl,
+  FormGroup,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { firstValueFrom, catchError, map, merge, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
+import {
+  AccessContextStore,
+  TopbarComponent,
+  XnkDatePickerComponent,
+  XnkMoneyInputDirective,
+  xnkT,
+  XnkI18n,
+} from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
 import type { OrderWriteBody } from '../models';
 import { lineTotal, parseDecimal, sumDecimal, todayInVietnam } from '../trade.logic';
-import { ORDER_DRAFT_STORAGE_KEY, parseStoredOrderPrefill, type OrderPrefill } from '../../assistant/assistant.logic';
+import {
+  ORDER_DRAFT_STORAGE_KEY,
+  parseStoredOrderPrefill,
+  type OrderPrefill,
+} from '../../assistant/assistant.logic';
 import { formatMoney, tradeErrorMessage } from '../trade-labels';
 
 type LineGroup = FormGroup<{
@@ -34,17 +53,25 @@ function priceValidator(control: AbstractControl) {
 }
 
 /**
- * Tạo đơn (/don-hang/moi?contractId=...) hoặc sửa đơn nháp, bị từ chối (/don-hang/:id/sua).
+ * Tạo đơn (/orders/new?contractId=...) hoặc sửa đơn nháp, bị từ chối (/orders/:id/edit).
  * Đơn kế thừa đối tác, chi nhánh, đồng tiền, hướng từ hợp đồng đã duyệt. Thành tiền chỉ để xem trước; backend tính lại.
  */
 @Component({
   selector: 'xnk-order-form-page',
-  imports: [XnkDatePickerComponent, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, NzSelectModule],
+  imports: [
+    XnkDatePickerComponent,
+    XnkMoneyInputDirective,
+    ReactiveFormsModule,
+    RouterLink,
+    TopbarComponent,
+    NzButtonModule,
+    NzInputModule,
+    NzSelectModule,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
       .card {
-        max-width: 960px;
         background: var(--xnk-paper);
         border: 1px solid var(--xnk-rule);
         border-radius: 8px;
@@ -81,12 +108,19 @@ function priceValidator(control: AbstractControl) {
         color: var(--xnk-text-muted);
         margin: 0 0 var(--xnk-space-4);
       }
+      nz-select,
+      input[nz-input] {
+        width: 100%;
+      }
       .line {
         display: grid;
-        grid-template-columns: minmax(0, 2.2fr) 1fr 1fr 1fr auto;
+        grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) 64px;
         gap: 8px;
         align-items: start;
         margin-bottom: 8px;
+      }
+      .line > * {
+        min-width: 0;
       }
       .line-head {
         font-size: var(--xnk-text-sm);
@@ -104,7 +138,6 @@ function priceValidator(control: AbstractControl) {
         display: flex;
         gap: 8px;
         justify-content: flex-end;
-        max-width: 960px;
       }
       @media (max-width: 900px) {
         .grid,
@@ -120,21 +153,32 @@ function priceValidator(control: AbstractControl) {
     <h1 class="page-title">{{ isEdit() ? editTitle : newTitle }}</h1>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được đơn hàng. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được đơn hàng. Thử lại sau.') }}
+      </p>
     }
 
     @if (!loading() && !loadError()) {
       @if (readOnly()) {
-        <p class="summary" role="status" i18n>{{ i18n.t('Đơn ở trạng thái này không sửa được.') }}</p>
+        <p class="summary" role="status" i18n>
+          {{ i18n.t('Đơn ở trạng thái này không sửa được.') }}
+        </p>
       }
 
       <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
         <div class="grid">
           <label class="field">
             <span i18n>{{ i18n.t('Hợp đồng đã duyệt') }}</span>
-            <nz-select formControlName="contractId" [nzOptions]="contractOptions()" nzShowSearch [attr.aria-label]="i18n.t('Hợp đồng đã duyệt')" />
+            <nz-select
+              formControlName="contractId"
+              [nzOptions]="contractOptions()"
+              nzShowSearch
+              [attr.aria-label]="i18n.t('Hợp đồng đã duyệt')"
+            />
             @if (form.controls.contractId.touched && form.controls.contractId.invalid) {
-              <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn hợp đồng đã duyệt.') }}</small>
+              <small class="error-text" role="alert" i18n>{{
+                i18n.t('Chọn hợp đồng đã duyệt.')
+              }}</small>
             }
           </label>
 
@@ -149,8 +193,12 @@ function priceValidator(control: AbstractControl) {
 
         @if (contract(); as c) {
           <p class="summary" role="note">
-            <span i18n>{{ i18n.t('Đối tác, chi nhánh, đồng tiền và hướng lấy từ hợp đồng:') }}</span>
-            <span class="xnk-num">{{ c.direction === 'IMPORT' ? importText : exportText }} · {{ c.currency }}</span>
+            <span i18n>{{
+              i18n.t('Đối tác, chi nhánh, đồng tiền và hướng lấy từ hợp đồng:')
+            }}</span>
+            <span class="xnk-num"
+              >{{ c.direction === 'IMPORT' ? importText : exportText }} · {{ c.currency }}</span
+            >
           </p>
         }
 
@@ -166,26 +214,58 @@ function priceValidator(control: AbstractControl) {
           @for (line of lines.controls; track $index; let i = $index) {
             <div class="line" [formGroupName]="i">
               <div>
-                <nz-select formControlName="productId" [nzOptions]="productOptions()" nzShowSearch [attr.aria-label]="(i18n.t('Hàng hóa dòng') + ' ') + (i + 1)" />
+                <nz-select
+                  formControlName="productId"
+                  [nzOptions]="productOptions()"
+                  nzShowSearch
+                  [attr.aria-label]="i18n.t('Hàng hóa dòng') + ' ' + (i + 1)"
+                />
                 @if (line.controls.productId.touched && line.controls.productId.invalid) {
                   <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn hàng hóa.') }}</small>
                 }
               </div>
-              <span class="mono" style="padding-top: 6px">{{ hsCodeOf(line.controls.productId.value) }}</span>
+              <span class="mono" style="padding-top: 6px">{{
+                hsCodeOf(line.controls.productId.value)
+              }}</span>
               <div>
-                <input nz-input formControlName="quantity" inputmode="decimal" class="xnk-num" [attr.aria-label]="(i18n.t('Số lượng dòng') + ' ') + (i + 1)" />
+                <input
+                  nz-input
+                  formControlName="quantity"
+                  inputmode="decimal"
+                  class="xnk-num"
+                  [attr.aria-label]="i18n.t('Số lượng dòng') + ' ' + (i + 1)"
+                />
                 @if (line.controls.quantity.touched && line.controls.quantity.invalid) {
-                  <small class="error-text" role="alert" i18n>{{ i18n.t('Số lượng lớn hơn 0.') }}</small>
+                  <small class="error-text" role="alert" i18n>{{
+                    i18n.t('Số lượng lớn hơn 0.')
+                  }}</small>
                 }
               </div>
               <div>
-                <input nz-input formControlName="unitPrice" inputmode="decimal" class="xnk-num" [attr.aria-label]="(i18n.t('Đơn giá dòng') + ' ') + (i + 1)" />
+                <input
+                  nz-input
+                  formControlName="unitPrice"
+                  xnkMoney
+                  class="xnk-num"
+                  [attr.aria-label]="i18n.t('Đơn giá dòng') + ' ' + (i + 1)"
+                />
                 @if (line.controls.unitPrice.touched && line.controls.unitPrice.invalid) {
-                  <small class="error-text" role="alert" i18n>{{ i18n.t('Đơn giá không âm.') }}</small>
+                  <small class="error-text" role="alert" i18n>{{
+                    i18n.t('Đơn giá không âm.')
+                  }}</small>
                 }
               </div>
               @if (!readOnly()) {
-                <button nz-button nzType="link" type="button" [disabled]="lines.length === 1" (click)="removeLine(i)" i18n>{{ i18n.t('Xóa') }}</button>
+                <button
+                  nz-button
+                  nzType="link"
+                  type="button"
+                  [disabled]="lines.length === 1"
+                  (click)="removeLine(i)"
+                  i18n
+                >
+                  {{ i18n.t('Xóa') }}
+                </button>
               } @else {
                 <span></span>
               }
@@ -198,7 +278,11 @@ function priceValidator(control: AbstractControl) {
         </div>
 
         @if (!readOnly()) {
-          <div><button nz-button type="button" (click)="addLine()" i18n>{{ i18n.t('Thêm dòng hàng') }}</button></div>
+          <div>
+            <button nz-button type="button" (click)="addLine()" i18n>
+              {{ i18n.t('Thêm dòng hàng') }}
+            </button>
+          </div>
         }
 
         <div class="total">
@@ -208,9 +292,11 @@ function priceValidator(control: AbstractControl) {
       </form>
 
       <div class="actions">
-        <a class="ghost-btn" [routerLink]="cancelLink()" i18n>{{ i18n.t('Hủy') }}</a>
+        <a nz-button nzType="default" [routerLink]="cancelLink()" i18n>{{ i18n.t('Hủy') }}</a>
         @if (!readOnly()) {
-          <button type="button" class="primary-btn" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu nháp') }}</button>
+          <button nz-button nzType="primary" type="button" [disabled]="saving()" (click)="save()" i18n>
+            {{ i18n.t('Lưu nháp') }}
+          </button>
         }
       </div>
     }
@@ -218,7 +304,7 @@ function priceValidator(control: AbstractControl) {
 })
 export class OrderFormComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có khi mở /don-hang/:id/sua. Không có khi tạo mới. */
+  /** Có khi mở /orders/:id/edit. Không có khi tạo mới. */
   readonly id = input<string>();
 
   private readonly api = inject(TRADE_API);
@@ -243,14 +329,20 @@ export class OrderFormComponent implements OnInit {
   readonly saving = signal(false);
   readonly readOnly = signal(false);
   readonly orderNo = signal('');
-  readonly breadcrumb = computed(() => [xnkT('Nghiệp vụ'), xnkT('Đơn hàng'), this.isEdit() ? this.orderNo() || this.editTitle : this.newTitle]);
-  readonly cancelLink = computed(() => (this.isEdit() ? ['/don-hang', this.id()] : ['/don-hang']));
+  readonly breadcrumb = computed(() => [
+    xnkT('Nghiệp vụ'),
+    xnkT('Đơn hàng'),
+    this.isEdit() ? this.orderNo() || this.editTitle : this.newTitle,
+  ]);
+  readonly cancelLink = computed(() => (this.isEdit() ? ['/orders', this.id()] : ['/orders']));
 
   readonly contractOptions = signal<{ label: string; value: string }[]>([]);
   readonly productOptions = signal<{ label: string; value: string }[]>([]);
   private readonly hsCodes = signal<Map<string, string>>(new Map());
   private readonly currencyScales = signal<Map<string, number>>(new Map());
-  private readonly contracts = signal<Map<string, { currency: string; direction: string }>>(new Map());
+  private readonly contracts = signal<Map<string, { currency: string; direction: string }>>(
+    new Map(),
+  );
 
   readonly form = this.fb.group({
     contractId: this.fb.control('', Validators.required),
@@ -277,11 +369,15 @@ export class OrderFormComponent implements OnInit {
     return info ? info : null;
   });
 
-  private readonly scale = computed(() => this.currencyScales().get(this.contract()?.currency ?? '') ?? 2);
+  private readonly scale = computed(
+    () => this.currencyScales().get(this.contract()?.currency ?? '') ?? 2,
+  );
 
   /** Thành tiền từng dòng, làm tròn theo đồng tiền của hợp đồng. Dòng chưa hợp lệ hiện dấu gạch. */
   readonly lineAmounts = computed(() =>
-    (this.formValue().lines ?? []).map((l) => lineTotal(l?.quantity ?? '', l?.unitPrice ?? '', this.scale()) ?? null),
+    (this.formValue().lines ?? []).map(
+      (l) => lineTotal(l?.quantity ?? '', l?.unitPrice ?? '', this.scale()) ?? null,
+    ),
   );
 
   readonly total = computed(() => {
@@ -303,14 +399,36 @@ export class OrderFormComponent implements OnInit {
     }
     try {
       const [contracts, products, currencies] = await Promise.all([
-        firstValueFrom(this.api.listContracts({ status: 'APPROVED', limit: 100 }).pipe(catchError(() => of({ items: [], nextCursor: null })))),
-        firstValueFrom(this.master.listProducts({ limit: 100 }).pipe(catchError(() => of({ items: [], nextCursor: null })))),
+        firstValueFrom(
+          this.api
+            .listContracts({ status: 'APPROVED', limit: 100 })
+            .pipe(catchError(() => of({ items: [], nextCursor: null }))),
+        ),
+        firstValueFrom(
+          this.master
+            .listProducts({ limit: 100 })
+            .pipe(catchError(() => of({ items: [], nextCursor: null }))),
+        ),
         firstValueFrom(this.master.listCurrencies().pipe(catchError(() => of([])))),
       ]);
-      this.contracts.set(new Map(contracts.items.map((c) => [c.id, { currency: c.currency, direction: c.direction }])));
-      this.contractOptions.set(contracts.items.map((c) => ({ label: `${c.no} · ${c.currency}`, value: c.id })));
-      this.productOptions.set(products.items.flatMap((p) => (p.id ? [{ label: `${p.sku} · ${p.name}`, value: p.id }] : [])));
-      this.hsCodes.set(new Map(products.items.flatMap((p) => (p.id ? [[p.id, p.hsCode] as [string, string]] : []))));
+      this.contracts.set(
+        new Map(
+          contracts.items.map((c) => [c.id, { currency: c.currency, direction: c.direction }]),
+        ),
+      );
+      this.contractOptions.set(
+        contracts.items.map((c) => ({ label: `${c.no} · ${c.currency}`, value: c.id })),
+      );
+      this.productOptions.set(
+        products.items.flatMap((p) =>
+          p.id ? [{ label: `${p.sku} · ${p.name}`, value: p.id }] : [],
+        ),
+      );
+      this.hsCodes.set(
+        new Map(
+          products.items.flatMap((p) => (p.id ? [[p.id, p.hsCode] as [string, string]] : [])),
+        ),
+      );
       this.currencyScales.set(new Map(currencies.map((c) => [c.code, c.scale])));
 
       if (this.isEdit()) {
@@ -321,9 +439,18 @@ export class OrderFormComponent implements OnInit {
           this.form.disable();
           this.readOnly.set(true);
         }
-        this.form.patchValue({ contractId: value.contractId, orderDate: value.orderDate ?? todayInVietnam() });
+        this.form.patchValue({
+          contractId: value.contractId,
+          orderDate: value.orderDate ?? todayInVietnam(),
+        });
         for (const line of value.lines) {
-          this.lines.push(this.lineGroup({ productId: line.productId, quantity: line.quantity, unitPrice: line.unitPrice }));
+          this.lines.push(
+            this.lineGroup({
+              productId: line.productId,
+              quantity: line.quantity,
+              unitPrice: line.unitPrice,
+            }),
+          );
         }
       } else {
         const preset = this.route.snapshot.queryParamMap.get('contractId');
@@ -382,7 +509,11 @@ export class OrderFormComponent implements OnInit {
       const body: OrderWriteBody = {
         contractId: raw.contractId,
         orderDate: raw.orderDate,
-        lines: raw.lines.map((l) => ({ productId: l.productId, quantity: l.quantity.trim(), unitPrice: l.unitPrice.trim() })),
+        lines: raw.lines.map((l) => ({
+          productId: l.productId,
+          quantity: l.quantity.trim(),
+          unitPrice: l.unitPrice.trim(),
+        })),
         ...(this.fromAiDraft && !this.isEdit() ? { origin: 'AI_DRAFT' as const } : {}),
       };
       let savedId: string;
@@ -391,14 +522,16 @@ export class OrderFormComponent implements OnInit {
           // PATCH cần If-Match; không có phiên bản thì không sửa để tránh ghi đè.
           throw new Error('ETAG_MISSING');
         }
-        const saved = await firstValueFrom(this.api.updateOrder(this.id() as string, this.etag, body));
+        const saved = await firstValueFrom(
+          this.api.updateOrder(this.id() as string, this.etag, body),
+        );
         savedId = saved.id;
       } else {
         const created = await firstValueFrom(this.api.createOrder(body, this.idempotencyKey));
         savedId = created.id;
       }
       this.message.success(xnkT('Đã lưu đơn hàng.'));
-      void this.router.navigate(['/don-hang', savedId]);
+      void this.router.navigate(['/orders', savedId]);
     } catch (err) {
       this.message.error(tradeErrorMessage(err));
     } finally {

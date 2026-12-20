@@ -14,7 +14,7 @@ import { NzSwitchModule } from 'ng-zorro-antd/switch';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzTabsModule } from 'ng-zorro-antd/tabs';
 import { NzTooltipDirective } from 'ng-zorro-antd/tooltip';
-import { TopbarComponent, XnkIconComponent } from 'shared-ui';
+import { TopbarComponent, XnkIconComponent, XnkI18n } from 'shared-ui';
 import { ApiBuilderComponent } from './api-builder.component';
 import { showSecret } from './secret-dialog';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -133,7 +133,7 @@ const COMMON_API_STYLES = `
     <div class="head">
       <h1 class="page-title">API common</h1>
       <p class="sub">
-        Mỗi API có UUID và khóa truy cập riêng: đối tác gọi POST tới
+        {{ i18n.t('Mỗi API có UUID và khóa truy cập riêng: đối tác gọi POST tới') }}
         <code class="mono">/api/common/v1/&#123;uuid&#125;</code> kèm x-api-key hoặc Basic (mật khẩu
         là khóa của API). "Khóa mã hóa" là tùy chọn: API nào chọn khóa thì phản hồi được mã hóa và
         đối tác phải dùng đúng khóa đó để giải mã. Mỗi lần gọi đều được ghi nhật ký.
@@ -149,8 +149,12 @@ const COMMON_API_STYLES = `
         <div class="keybox-top">
           <span class="keybox-title">Khóa mã hóa của {{ k.client.code }}</span>
           <span class="actions">
-            <button type="button" class="ghost" (click)="copy(k.key)">Sao chép khóa</button>
-            <button type="button" class="ghost" (click)="lastKey.set(null)">Đã lưu, ẩn đi</button>
+            <button type="button" nz-button nzType="default" (click)="copy(k.key)">
+              {{ i18n.t('Sao chép khóa') }}
+            </button>
+            <button type="button" nz-button nzType="default" (click)="lastKey.set(null)">
+              {{ i18n.t('Đã lưu, ẩn đi') }}
+            </button>
           </span>
         </div>
         <code>{{ k.key }}</code>
@@ -164,7 +168,7 @@ const COMMON_API_STYLES = `
     <nz-tabs [nzSelectedIndex]="tabIndex()" (nzSelectedIndexChange)="tabIndex.set($event)">
       <nz-tab [nzTitle]="tClients">
         <ng-template #tClients
-          >Khóa mã hóa <span class="count">{{ clients().length }}</span></ng-template
+          >{{ i18n.t('Khóa mã hóa') }} <span class="count">{{ clients().length }}</span></ng-template
         >
         <div class="panel">
           <div class="form-row">
@@ -172,7 +176,7 @@ const COMMON_API_STYLES = `
               nz-input
               name="newCode"
               maxlength="64"
-              placeholder="Mã khóa, vd: doi-tac-abc"
+              [placeholder]="i18n.t('Mã khóa, vd: doi-tac-abc')"
               [ngModel]="newCode()"
               (ngModelChange)="newCode.set($event)"
             />
@@ -180,7 +184,7 @@ const COMMON_API_STYLES = `
               nz-input
               name="newName"
               maxlength="255"
-              placeholder="Tên đối tác / mô tả"
+              [placeholder]="i18n.t('Tên đối tác / mô tả')"
               [ngModel]="newName()"
               (ngModelChange)="newName.set($event)"
             />
@@ -190,7 +194,7 @@ const COMMON_API_STYLES = `
               [disabled]="busy() || !canCreate()"
               (click)="createClient()"
             >
-              Tạo khóa mã hóa
+              {{ i18n.t('Tạo khóa mã hóa') }}
             </button>
           </div>
           <p class="panel-note" style="padding: 8px 16px 0">
@@ -200,17 +204,17 @@ const COMMON_API_STYLES = `
           <nz-table [nzData]="clients()" [nzShowPagination]="false" nzSize="middle">
             <thead>
               <tr>
-                <th>Mã</th>
-                <th>Tên</th>
-                <th>Trạng thái</th>
-                <th>Khóa xoay lần cuối</th>
-                <th nzWidth="260px">Thao tác</th>
+                <th>{{ i18n.t('Mã') }}</th>
+                <th>{{ i18n.t('Tên') }}</th>
+                <th>{{ i18n.t('Trạng thái') }}</th>
+                <th>{{ i18n.t('Khóa xoay lần cuối') }}</th>
+                <th nzWidth="260px">{{ i18n.t('Thao tác') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (c of clients(); track c.id) {
                 <tr>
-                  <td class="mono">{{ c.code }}</td>
+                  <td>{{ c.code }}</td>
                   <td>{{ c.name }}</td>
                   <td>
                     <span class="dot" [class.ok]="c.enabled"></span
@@ -231,8 +235,8 @@ const COMMON_API_STYLES = `
                         nzSize="small"
                         class="icon-btn"
                         nz-tooltip
-                        nzTooltipTitle="Xem khóa"
-                        aria-label="Xem khóa"
+                        [nzTooltipTitle]="i18n.t('Xem khóa')"
+                        [attr.aria-label]="i18n.t('Xem khóa')"
                         [disabled]="busy()"
                         (click)="viewClientKey(c)"
                       >
@@ -258,7 +262,7 @@ const COMMON_API_STYLES = `
                 <tr>
                   <td colspan="5">
                     <div class="empty">
-                      <b>Chưa có khóa mã hóa nào</b>Không bắt buộc. Nhập mã và tên ở trên rồi bấm
+                      <b>{{ i18n.t('Chưa có khóa mã hóa nào') }}</b>Không bắt buộc. Nhập mã và tên ở trên rồi bấm
                       "Tạo khóa mã hóa" nếu muốn mã hóa phản hồi của một API.
                     </div>
                   </td>
@@ -269,7 +273,7 @@ const COMMON_API_STYLES = `
         </div>
       </nz-tab>
 
-      <nz-tab nzTitle="Cấu hình API (SQL)">
+      <nz-tab [nzTitle]="i18n.t('Cấu hình API (SQL)')">
         <xnk-api-builder
           [endpoints]="endpoints()"
           [clients]="clients()"
@@ -279,12 +283,12 @@ const COMMON_API_STYLES = `
 
       <nz-tab [nzTitle]="tApis">
         <ng-template #tApis
-          >API và giới hạn <span class="count">{{ endpoints().length }}</span></ng-template
+          >{{ i18n.t('API và giới hạn') }} <span class="count">{{ endpoints().length }}</span></ng-template
         >
         <div class="panel">
           <div class="panel-head">
             <div>
-              <div class="panel-title">API đang mở ra ngoài</div>
+              <div class="panel-title">{{ i18n.t('API đang mở ra ngoài') }}</div>
               <p class="panel-note">
                 Chỉ API trong danh sách này mới gọi được. Giới hạn tính theo từng API và từng địa
                 chỉ IP gọi tới, mỗi 60 giây. Mỗi API có khóa truy cập riêng.
@@ -300,17 +304,17 @@ const COMMON_API_STYLES = `
             <thead>
               <tr>
                 <th nzWidth="160px">API</th>
-                <th>Đường dẫn</th>
-                <th nzWidth="240px">Mô tả</th>
-                <th nzWidth="80px" nzAlign="center">Bật</th>
-                <th nzWidth="140px">Khóa truy cập</th>
-                <th nzWidth="200px">Giới hạn / phút</th>
+                <th>{{ i18n.t('Đường dẫn') }}</th>
+                <th nzWidth="240px">{{ i18n.t('Mô tả') }}</th>
+                <th nzWidth="80px" nzAlign="center">{{ i18n.t('Bật') }}</th>
+                <th nzWidth="140px">{{ i18n.t('Khóa truy cập') }}</th>
+                <th nzWidth="200px">{{ i18n.t('Giới hạn / phút') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (e of endpoints(); track e.code) {
                 <tr>
-                  <td class="mono">{{ e.code }}</td>
+                  <td>{{ e.code }}</td>
                   <td>
                     <span class="path">
                       <span class="method" [class.post]="e.method === 'POST'">{{ e.method }}</span>
@@ -321,8 +325,8 @@ const COMMON_API_STYLES = `
                         nzSize="small"
                         class="icon-btn"
                         nz-tooltip
-                        nzTooltipTitle="Sao chép đường dẫn"
-                        aria-label="Sao chép đường dẫn"
+                        [nzTooltipTitle]="i18n.t('Sao chép đường dẫn')"
+                        [attr.aria-label]="i18n.t('Sao chép đường dẫn')"
                         (click)="copy(e.path)"
                       >
                         <xnk-icon name="link" />
@@ -348,8 +352,8 @@ const COMMON_API_STYLES = `
                         nzSize="small"
                         class="icon-btn"
                         nz-tooltip
-                        nzTooltipTitle="Xem khóa"
-                        aria-label="Xem khóa"
+                        [nzTooltipTitle]="i18n.t('Xem khóa')"
+                        [attr.aria-label]="i18n.t('Xem khóa')"
                         [disabled]="busy() || !e.hasAccessKey"
                         (click)="viewAccessKey(e)"
                       >
@@ -388,8 +392,8 @@ const COMMON_API_STYLES = `
                         nzSize="small"
                         class="icon-btn"
                         nz-tooltip
-                        nzTooltipTitle="Lưu giới hạn"
-                        aria-label="Lưu giới hạn"
+                        [nzTooltipTitle]="i18n.t('Lưu giới hạn')"
+                        [attr.aria-label]="i18n.t('Lưu giới hạn')"
                         [disabled]="busy() || !rateChanged(e)"
                         (click)="saveRate(e)"
                       >
@@ -402,7 +406,7 @@ const COMMON_API_STYLES = `
                 <tr>
                   <td colspan="6">
                     <div class="empty">
-                      <b>Chưa có API nào</b>Tạo API ở tab "Cấu hình API (SQL)".
+                      <b>{{ i18n.t('Chưa có API nào') }}</b>{{ i18n.t('Tạo API ở tab "Cấu hình API (SQL)".') }}
                     </div>
                   </td>
                 </tr>
@@ -412,36 +416,36 @@ const COMMON_API_STYLES = `
         </div>
       </nz-tab>
 
-      <nz-tab nzTitle="Nhật ký">
+      <nz-tab [nzTitle]="i18n.t('Nhật ký')">
         <div class="stats">
           <div class="stat">
-            <span>Tổng số lần gọi</span><b>{{ totalCalls() }}</b>
+            <span>{{ i18n.t('Tổng số lần gọi') }}</span><b>{{ totalCalls() }}</b>
           </div>
           <div class="stat">
-            <span>Không thành công</span><b [class.bad]="totalFailed() > 0">{{ totalFailed() }}</b>
+            <span>{{ i18n.t('Không thành công') }}</span><b [class.bad]="totalFailed() > 0">{{ totalFailed() }}</b>
           </div>
           <div class="stat">
-            <span>Tỷ lệ thành công</span><b>{{ successRate() }}</b>
+            <span>{{ i18n.t('Tỷ lệ thành công') }}</span><b>{{ successRate() }}</b>
           </div>
         </div>
         <div class="panel">
           <div class="panel-head">
-            <div class="panel-title">Tổng hợp theo API</div>
+            <div class="panel-title">{{ i18n.t('Tổng hợp theo API') }}</div>
           </div>
           <nz-table [nzData]="summary()" [nzShowPagination]="false" nzSize="middle">
             <thead>
               <tr>
                 <th>API</th>
-                <th nzWidth="130px" class="num">Số lần gọi</th>
-                <th nzWidth="160px" class="num">Không thành công</th>
-                <th nzWidth="200px">Gọi gần nhất</th>
-                <th nzWidth="200px">Thao tác</th>
+                <th nzWidth="130px" class="num">{{ i18n.t('Số lần gọi') }}</th>
+                <th nzWidth="160px" class="num">{{ i18n.t('Không thành công') }}</th>
+                <th nzWidth="200px">{{ i18n.t('Gọi gần nhất') }}</th>
+                <th nzWidth="200px">{{ i18n.t('Thao tác') }}</th>
               </tr>
             </thead>
             <tbody>
               @for (s of summary(); track s.apiCode) {
                 <tr>
-                  <td class="mono">{{ s.apiCode }}</td>
+                  <td>{{ s.apiCode }}</td>
                   <td class="num">{{ s.total }}</td>
                   <td class="num" [class.num-bad]="s.failed > 0">{{ s.failed }}</td>
                   <td class="muted time">
@@ -459,8 +463,8 @@ const COMMON_API_STYLES = `
                         nzSize="small"
                         class="icon-btn"
                         nz-tooltip
-                        nzTooltipTitle="Xem nhật ký của API"
-                        aria-label="Xem nhật ký của API"
+                        [nzTooltipTitle]="i18n.t('Xem nhật ký của API')"
+                        [attr.aria-label]="i18n.t('Xem nhật ký của API')"
                         (click)="filterApi(s.apiCode)"
                       >
                         <xnk-icon name="search" />
@@ -471,8 +475,8 @@ const COMMON_API_STYLES = `
                         nzSize="small"
                         class="icon-btn danger"
                         nz-tooltip
-                        nzTooltipTitle="Xóa nhật ký"
-                        aria-label="Xóa nhật ký"
+                        [nzTooltipTitle]="i18n.t('Xóa nhật ký')"
+                        [attr.aria-label]="i18n.t('Xóa nhật ký')"
                         [disabled]="busy()"
                         (click)="requestPurge(s)"
                       >
@@ -485,7 +489,7 @@ const COMMON_API_STYLES = `
                 <tr>
                   <td colspan="5">
                     <div class="empty">
-                      <b>Chưa có dữ liệu</b>Nhật ký xuất hiện sau lần gọi API đầu tiên.
+                      <b>{{ i18n.t('Chưa có dữ liệu') }}</b>{{ i18n.t('Nhật ký xuất hiện sau lần gọi API đầu tiên.') }}
                     </div>
                   </td>
                 </tr>
@@ -497,7 +501,7 @@ const COMMON_API_STYLES = `
         <div class="panel">
           <div class="panel-head">
             <div class="panel-title">
-              Nhật ký gọi API <span class="count">{{ logs().length }}</span>
+              {{ i18n.t('Nhật ký gọi API') }} <span class="count">{{ logs().length }}</span>
             </div>
           </div>
           <div class="filters">
@@ -511,7 +515,7 @@ const COMMON_API_STYLES = `
               nz-input
               name="fClient"
               maxlength="64"
-              placeholder="Mã client"
+              [placeholder]="i18n.t('Mã client')"
               [ngModel]="fClient()"
               (ngModelChange)="fClient.set($event)"
             />
@@ -524,7 +528,7 @@ const COMMON_API_STYLES = `
                 <nz-option [nzValue]="o.value" [nzLabel]="o.label" />
               }
             </nz-select>
-            <button nz-button nzType="primary" [disabled]="busy()" (click)="loadLogs()">Tìm</button>
+            <button nz-button nzType="primary" [disabled]="busy()" (click)="loadLogs()">{{ i18n.t('Tìm') }}</button>
             <span class="spacer"></span>
             <span class="muted">{{ logs().length }} bản ghi gần nhất</span>
           </div>
@@ -536,12 +540,12 @@ const COMMON_API_STYLES = `
           >
             <thead>
               <tr>
-                <th nzWidth="170px">Thời điểm</th>
+                <th nzWidth="170px">{{ i18n.t('Thời điểm') }}</th>
                 <th nzWidth="130px">API</th>
                 <th nzWidth="110px">Client</th>
-                <th>Yêu cầu</th>
+                <th>{{ i18n.t('Yêu cầu') }}</th>
                 <th nzWidth="80px">HTTP</th>
-                <th nzWidth="190px">Kết quả</th>
+                <th nzWidth="190px">{{ i18n.t('Kết quả') }}</th>
                 <th nzWidth="80px" class="num">ms</th>
                 <th nzWidth="150px">IP</th>
               </tr>
@@ -554,7 +558,7 @@ const COMMON_API_STYLES = `
                     }}<small>{{ l.occurredAt | date: 'HH:mm:ss' }}</small>
                   </td>
                   <td class="mono col-api">{{ l.apiCode ?? '—' }}</td>
-                  <td class="mono">{{ l.clientCode ?? '—' }}</td>
+                  <td>{{ l.clientCode ?? '—' }}</td>
                   <td>
                     <span class="path">
                       <span class="method" [class.post]="l.method === 'POST'">{{ l.method }}</span>
@@ -576,13 +580,13 @@ const COMMON_API_STYLES = `
                     >{{ outcomeText(l.outcome) }}
                   </td>
                   <td class="num muted">{{ l.durationMs }}</td>
-                  <td class="mono">{{ l.remoteIp ?? '—' }}</td>
+                  <td>{{ l.remoteIp ?? '—' }}</td>
                 </tr>
               } @empty {
                 <tr>
                   <td colspan="8">
                     <div class="empty">
-                      <b>Không có lần gọi nào khớp</b>Đổi bộ lọc hoặc bấm "Tìm" để tải lại.
+                      <b>{{ i18n.t('Không có lần gọi nào khớp') }}</b>{{ i18n.t('Đổi bộ lọc hoặc bấm "Tìm" để tải lại.') }}
                     </div>
                   </td>
                 </tr>
@@ -595,6 +599,7 @@ const COMMON_API_STYLES = `
   `,
 })
 export class CommonApiAdminPageComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api: CommonApiAdminApi = inject(COMMON_API_ADMIN_API);
   private readonly modal = inject(NzModalService);
   private readonly message = inject(NzMessageService);

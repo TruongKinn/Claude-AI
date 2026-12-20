@@ -8,6 +8,8 @@ import { PartnerDirectory } from '../../shared/partner-directory';
 import { LOGISTICS_API } from '../logistics.api';
 import type { DocumentItem, DocumentQuery, DocumentStatus, DocumentType } from '../logistics.models';
 import { documentStatusLabel, documentStatusTone, documentTypeLabel, type LogisticsTone } from '../logistics-labels';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
 const DOCUMENT_STATUSES: readonly DocumentStatus[] = ['DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'SUPERSEDED'];
@@ -30,12 +32,12 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
 /** Danh sách chứng từ (document:read). Đối tác chỉ thấy chứng từ của mình; backend áp phạm vi. */
 @Component({
   selector: 'xnk-document-list-page',
-  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Chứng từ')]">
       <div xnkActions>
-        <a *xnkHasPermission="'document:create'" class="primary-btn" routerLink="/chung-tu/moi" i18n>{{ i18n.t('Tạo chứng từ') }}</a>
+        <a nz-button nzType="primary" *xnkHasPermission="'document:create'" routerLink="/documents/new" i18n>{{ i18n.t('Tạo chứng từ') }}</a>
       </div>
     </xnk-topbar>
 
@@ -51,7 +53,7 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Số chứng từ') }}</th>
@@ -66,7 +68,7 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
         <tbody>
           @for (d of rows(); track d.id) {
             <tr>
-              <td class="mono">{{ d.no }}</td>
+              <td>{{ d.no }}</td>
               <td>{{ typeText(d.type) }}</td>
               <td>{{ partners.name(d.partnerId) }}</td>
               <td>
@@ -74,7 +76,7 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
               </td>
               <td class="xnk-num">{{ d.files?.length ?? 0 }}</td>
               <td class="xnk-num">{{ d.currentVersion ?? 1 }}</td>
-              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem chứng từ')" [routerLink]="['/chung-tu', d.id]"></a>@if (d.status === 'DRAFT') {<ng-container *xnkHasPermission="'document:update'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa chứng từ')" [routerLink]="['/chung-tu', d.id, 'sua']"></a></ng-container>}</td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem chứng từ')" [routerLink]="['/documents', d.id]"></a>@if (d.status === 'DRAFT') {<ng-container *xnkHasPermission="'document:update'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa chứng từ')" [routerLink]="['/documents', d.id, 'edit']"></a></ng-container>}</td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -82,13 +84,13 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!pager.hasPrevious || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })

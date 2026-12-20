@@ -2,7 +2,7 @@ import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzModalService } from 'ng-zorro-antd/modal';
-import { TopbarComponent } from 'shared-ui';
+import { TopbarComponent, XnkI18n } from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { HttpOtpSecurityApi, OTP_SECURITY_API, otpErrorDetail } from './otp-security.api';
 import type { OtpSecurityStatus } from './otp-security.logic';
@@ -13,6 +13,7 @@ import {
   otpSwitchState,
   realmSummary,
 } from './otp-security.logic';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const OTP_STYLES = `
   .switch-row { display: flex; align-items: center; gap: var(--xnk-space-3); margin: var(--xnk-space-4) 0; }
@@ -39,20 +40,20 @@ const OTP_STYLES = `
  */
 @Component({
   selector: 'xnk-otp-security-page',
-  imports: [NgClass, TopbarComponent],
+  imports: [NzTableModule, NgClass, TopbarComponent],
   providers: [{ provide: OTP_SECURITY_API, useClass: HttpOtpSecurityApi }],
   styles: [LIST_PAGE_STYLES, OTP_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="['Quản trị', 'Bảo mật đăng nhập']" />
 
-    <h1 class="page-title" i18n>Xác thực hai lớp (OTP)</h1>
-    <p class="sub" i18n>Bật hoặc tắt yêu cầu mã OTP khi đăng nhập cho mọi realm nội bộ và đối tác. Trạng thái đọc trực tiếp từ Keycloak.</p>
+    <h1 class="page-title" i18n>{{ i18n.t('Xác thực hai lớp (OTP)') }}</h1>
+    <p class="sub" i18n>{{ i18n.t('Bật hoặc tắt yêu cầu mã OTP khi đăng nhập cho mọi realm nội bộ và đối tác. Trạng thái đọc trực tiếp từ Keycloak.') }}</p>
 
     @if (notice(); as n) {
       <p class="notice" [ngClass]="'notice--' + n.tone" role="status">{{ n.text }}</p>
     }
     @if (loadError()) {
-      <p class="notice notice--error" role="alert" i18n>Không đọc được trạng thái OTP từ Keycloak. Thử lại sau.</p>
+      <p class="notice notice--error" role="alert" i18n>{{ i18n.t('Không đọc được trạng thái OTP từ Keycloak. Thử lại sau.') }}</p>
     }
 
     @if (status(); as s) {
@@ -64,23 +65,23 @@ const OTP_STYLES = `
           (click)="requestToggle(s)"></button>
         <span class="state-label" [ngClass]="{ 'state-label--mixed': switchState(s) === 'mixed' }">{{ stateLabel(s) }}</span>
         @if (busy()) {
-          <span class="muted" i18n>Đang cập nhật…</span>
+          <span class="muted" i18n>{{ i18n.t('Đang cập nhật…') }}</span>
         }
       </div>
 
       @if (switchState(s) === 'mixed') {
         <p class="notice notice--error" role="alert" i18n>
-          Cấu hình OTP chưa đồng bộ (bước đăng nhập và thiết lập OTP không khớp nhau, hoặc các realm khác nhau). Bấm công tắc để bật OTP ở mọi realm và đồng bộ lại.
+          {{ i18n.t('Cấu hình OTP chưa đồng bộ (bước đăng nhập và thiết lập OTP không khớp nhau, hoặc các realm khác nhau). Bấm công tắc để bật OTP ở mọi realm và đồng bộ lại.') }}
         </p>
       }
 
       <div class="table-wrap">
-        <table>
+        <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
           <thead>
             <tr>
               <th scope="col" i18n>Realm</th>
-              <th scope="col" i18n>Bước OTP trong luồng đăng nhập</th>
-              <th scope="col" i18n>Thiết lập OTP khi đăng nhập</th>
+              <th scope="col" i18n>{{ i18n.t('Bước OTP trong luồng đăng nhập') }}</th>
+              <th scope="col" i18n>{{ i18n.t('Thiết lập OTP khi đăng nhập') }}</th>
             </tr>
           </thead>
           <tbody>
@@ -92,16 +93,17 @@ const OTP_STYLES = `
               </tr>
             }
           </tbody>
-        </table>
+        </nz-table>
       </div>
 
       <p class="hint" i18n>
-        Tắt OTP làm yếu bảo mật vì đăng nhập chỉ cần mật khẩu. Thay đổi áp dụng ngay cho lần đăng nhập tiếp theo và được ghi vào nhật ký kiểm toán.
+        {{ i18n.t('Tắt OTP làm yếu bảo mật vì đăng nhập chỉ cần mật khẩu. Thay đổi áp dụng ngay cho lần đăng nhập tiếp theo và được ghi vào nhật ký kiểm toán.') }}
       </p>
     }
   `,
 })
 export class OtpSecurityPageComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly api = inject(OTP_SECURITY_API);
   private readonly modal = inject(NzModalService);
   private readonly destroyRef = inject(DestroyRef);

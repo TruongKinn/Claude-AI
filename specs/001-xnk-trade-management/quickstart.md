@@ -75,10 +75,11 @@ Dữ liệu mẫu cần có để các kịch bản chạy được:
 | Chi nhánh | `HN` (Hà Nội), `HCM` (TP.HCM) |
 | Đối tác | `PARTNER-A`, `PARTNER-B` (nước ngoài, mỗi bên một tài khoản cổng) |
 | Đồng tiền | `VND` (gốc), `USD`, `EUR`, `JPY` |
-| Người dùng nội bộ | một người cho mỗi role; `kd.hn` (`NV_KINH_DOANH`, chi nhánh HN, đối tác A, USD và EUR), `ct.hn`, `ct2.hn` (`NV_CHUNG_TU`), `gd` (`GIAM_DOC_XNK`), `tk.hn`, `tk.hcm` (`THU_KHO`), `kt` (`KE_TOAN`) |
+| Người dùng nội bộ | một người cho mỗi role; `kd.hn` (`NV_KINH_DOANH`, chi nhánh HN, đối tác A, USD và EUR), `ct.hn`, `ct2.hn` (`NV_CHUNG_TU`), `gd` (`GIAM_DOC_XNK`), `tk.hn`, `tk.hcm` (`THU_KHO`), `kt` (`KE_TOAN`); HCM: `kd.hcm` (`NV_KINH_DOANH`, chi nhánh HCM, đối tác B, JPY), `ct.hcm` (`NV_CHUNG_TU`), `tk.hcm` (`THU_KHO`) |
 | Người dùng đối tác | `a.partner` (`DOI_TAC`, đối tác A), `b.partner` (đối tác B) |
 | Biểu thuế | mã HS mẫu có thuế nhập khẩu và VAT, trong đó một mã có **hai** biểu với ngày hiệu lực khác nhau |
 | Ngưỡng duyệt | hợp đồng USD từ 100.000 trở lên cần Giám đốc XNK |
+| Dữ liệu hai chi nhánh | chạy `deploy/seed/two-branch-demo.sql` (sau SeedRunner): HCM có hợp đồng `HD-DEMO-HCM-*`, đơn `DH-DEMO-HCM-*`, lô hàng `LH-DEMO-HCM-*`, chứng từ `CT-DEMO-HCM-*`, kho `HCM-KHO-01`; HN có kho `HN-KHO-01`. Dọn dẹp: `deploy/seed/two-branch-demo-clean.sql` |
 
 Mật khẩu của tài khoản mẫu sinh ngẫu nhiên khi seed và ghi vào `deploy/.env.local` (không commit). Không có mật khẩu mặc định trong mã.
 

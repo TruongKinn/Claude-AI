@@ -1,4 +1,4 @@
-<xnk-app-shell title="XNK Nội bộ" [navItems]="navItems" [branches]="branches()">
+<xnk-app-shell [attr.title]="i18n.t('XNK Nội bộ')" [navItems]="navItems" [branches]="branches()">
   @if (branchOptions().length) {
     <xnk-branch-switcher
       xnkSidebarBranch

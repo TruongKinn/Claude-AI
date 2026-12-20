@@ -134,7 +134,7 @@ const JOB_STYLES = `
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col">{{ t('Job') }}</th>
@@ -197,14 +197,14 @@ const JOB_STYLES = `
                 }
               </td>
               <td class="actions">
-                <button type="button" class="ghost-btn icon-only" nz-tooltip [nzTooltipTitle]="t('Lịch sử')"
+                <button nz-button nzType="default" type="button" class="icon-only" nz-tooltip [nzTooltipTitle]="t('Lịch sử')"
                   [attr.aria-label]="t('Lịch sử')" [attr.aria-pressed]="selected()?.name === job.name"
                   (click)="showHistory(job)"><xnk-icon class="btn-icon" name="clock" /></button>
-                <button *xnkHasPermission="'user:manage'" type="button" class="ghost-btn icon-only" nz-tooltip
+                <button nz-button nzType="default" *xnkHasPermission="'user:manage'" type="button" class="icon-only" nz-tooltip
                   [nzTooltipTitle]="t('Sửa lịch')" [attr.aria-label]="t('Sửa lịch')"
                   [attr.aria-pressed]="editing()?.name === job.name" (click)="openEditor(job)"><xnk-icon class="btn-icon" name="edit" /></button>
                 @if (job.manualRunnable) {
-                  <button *xnkHasPermission="'user:manage'" type="button" class="primary-btn icon-only" nz-tooltip
+                  <button nz-button nzType="primary" *xnkHasPermission="'user:manage'" type="button" class="icon-only" nz-tooltip
                     [nzTooltipTitle]="busyJob() === job.name ? t('Đang chạy…') : t('Chạy ngay')"
                     [attr.aria-label]="busyJob() === job.name ? t('Đang chạy…') : t('Chạy ngay')"
                     [disabled]="!canRunNow(job, true) || busyJob() === job.name"
@@ -220,7 +220,7 @@ const JOB_STYLES = `
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <ng-template #editorTpl>
@@ -314,7 +314,7 @@ const JOB_STYLES = `
       }
       <nz-table #runsTable [nzData]="runs()" [nzLoading]="runsLoading()" [nzFrontPagination]="false"
         [nzShowPagination]="false" nzSize="small"
-        [nzNoResult]="t('Chưa có lần chạy nào khớp bộ lọc.')" aria-label="Lịch sử chạy">
+        [nzNoResult]="t('Chưa có lần chạy nào khớp bộ lọc.')" [attr.aria-label]="i18n.t('Lịch sử chạy')">
         <thead>
           <tr>
             <th>{{ t('Bắt đầu') }}</th>
@@ -341,7 +341,7 @@ const JOB_STYLES = `
               <td class="num">{{ formatCount(r.processed) }}</td>
               <td class="num">{{ formatCount(r.failed) }}</td>
               <td><span [title]="r.errorMessage ?? ''">{{ shortError(r.errorMessage) }}</span></td>
-              <td class="mono">{{ r.triggeredBy ? r.triggeredBy.slice(0, 8) : '—' }}</td>
+              <td>{{ r.triggeredBy ? r.triggeredBy.slice(0, 8) : '—' }}</td>
             </tr>
           }
         </tbody>
@@ -356,7 +356,7 @@ const JOB_STYLES = `
       }
       <nz-table #changesTable [nzData]="changes()" [nzLoading]="changesLoading()" [nzFrontPagination]="false"
         [nzShowPagination]="false" nzSize="small"
-        [nzNoResult]="t('Chưa có lần đổi lịch nào.')" aria-label="Lịch sử thay đổi lịch">
+        [nzNoResult]="t('Chưa có lần đổi lịch nào.')" [attr.aria-label]="i18n.t('Lịch sử thay đổi lịch')">
         <thead>
           <tr>
             <th>{{ t('Thời điểm') }}</th>
@@ -372,11 +372,11 @@ const JOB_STYLES = `
           @for (c of changes(); track c.id) {
             <tr>
               <td class="nowrap">{{ c.changedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-              <td class="mono">{{ c.oldCron ?? '—' }}</td>
-              <td class="mono">{{ c.newCron }}</td>
+              <td>{{ c.oldCron ?? '—' }}</td>
+              <td>{{ c.newCron }}</td>
               <td>{{ c.oldTimeZone ?? '—' }} → {{ c.newTimeZone }}</td>
               <td>{{ c.oldEnabled === null ? '—' : enabledLabel(c.oldEnabled) }} → {{ enabledLabel(c.newEnabled) }}</td>
-              <td class="mono">{{ c.changedBy ? c.changedBy.slice(0, 8) : '—' }}</td>
+              <td>{{ c.changedBy ? c.changedBy.slice(0, 8) : '—' }}</td>
               <td>{{ c.reason ?? '—' }}</td>
             </tr>
           }

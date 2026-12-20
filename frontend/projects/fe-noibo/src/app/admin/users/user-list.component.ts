@@ -6,6 +6,8 @@ import { MASTER_DATA_API, UserQuery } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import type { UserItem } from '../../master-data/models';
+import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
 
@@ -20,12 +22,12 @@ export function toUserQuery(values: FilterValues): UserQuery {
 /** Danh sách người dùng (user:read). Nút thêm chỉ hiện khi có user:manage. */
 @Component({
   selector: 'xnk-user-list-page',
-  imports: [XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
+  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
   styles: [LIST_PAGE_STYLES],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Quản trị'), i18n.t('Người dùng')]">
       <div xnkActions>
-        <a *xnkHasPermission="'user:manage'" class="primary-btn" routerLink="/nguoi-dung/moi" i18n>{{ i18n.t('Thêm người dùng') }}</a>
+        <a nz-button nzType="primary" *xnkHasPermission="'user:manage'" routerLink="/users/new" i18n>{{ i18n.t('Thêm người dùng') }}</a>
       </div>
     </xnk-topbar>
 
@@ -41,7 +43,7 @@ export function toUserQuery(values: FilterValues): UserQuery {
     }
 
     <div class="table-wrap">
-      <table>
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Họ tên') }}</th>
@@ -62,7 +64,7 @@ export function toUserQuery(values: FilterValues): UserQuery {
               <td>
                 <span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(u.status)">{{ statusLabel(u.status) }}</span>
               </td>
-              <td class="actions"><a xnkIconBtn="edit" [label]="i18n.t('Sửa người dùng')" [routerLink]="['/nguoi-dung', u.id]"></a></td>
+              <td class="actions"><a xnkIconBtn="edit" [label]="i18n.t('Sửa người dùng')" [routerLink]="['/users', u.id]"></a></td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -70,13 +72,13 @@ export function toUserQuery(values: FilterValues): UserQuery {
             }
           }
         </tbody>
-      </table>
+      </nz-table>
     </div>
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
-      <button type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
     </div>
   `,
 })

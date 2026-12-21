@@ -15,25 +15,17 @@ function splitCanonical(
   return { sign: match[1], int: match[2], dec: match[3] };
 }
 
-/** Nhóm hàng nghìn: mặc định "." (vi-VN), "1234567" → "1.234.567". Truyền "," để ra "1,234,567". */
-export function groupThousands(digits: string, separator = '.'): string {
+/** Nhóm hàng nghìn bằng ",": "1234567" → "1,234,567". */
+export function groupThousands(digits: string, separator = ','): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, separator);
 }
 
 /**
  * Chuỗi người dùng nhập → chuỗi số chuẩn với dấu chấm thập phân (giữ nguyên giá trị gửi API).
- * Quy ước vi-VN: "." là phân cách nghìn, "," là thập phân. Nếu không có dấu phẩy và chuỗi
- * đúng dạng nhóm nghìn ("1.234", "1.234.567") thì coi dấu chấm là phân cách nghìn.
- * Các trường hợp khác (ví dụ "1234.5") giữ nguyên để validator phía form xử lý.
+ * Quy ước hiển thị: "," là phân cách nghìn, "." là thập phân ("1,234,567.50" → "1234567.50").
  */
 export function parseMoneyText(text: string): string {
-  let s = text.replace(/\s/g, '');
-  if (s.includes(',')) {
-    s = s.replace(/\./g, '').replace(',', '.');
-  } else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) {
-    s = s.replace(/\./g, '');
-  }
-  return s;
+  return text.replace(/[\s,]/g, '');
 }
 
 /**
@@ -45,7 +37,7 @@ export function sanitizeMoneyInput(text: string): string {
 }
 
 /**
- * Chuỗi số chuẩn → chuỗi hiển thị "1.234.567,50".
+ * Chuỗi số chuẩn → chuỗi hiển thị "1,234,567.50".
  * - `trimZeros = true` (khi rời ô nhập / nạp giá trị từ API): bỏ số 0 thừa ở cuối phần thập phân.
  * - `trimZeros = false` (khi đang gõ): giữ nguyên phần thập phân để không mất ký tự người dùng đang nhập.
  * Chuỗi không đúng dạng số được trả nguyên để validator báo lỗi.
@@ -60,7 +52,7 @@ export function formatMoneyText(canonical: string, trimZeros: boolean): string {
     dec = dec.replace(/0+$/, '');
   }
   const int = parts.int ? groupThousands(parts.int) : dec !== undefined ? '0' : '';
-  return parts.sign + int + (dec !== undefined ? ',' + dec : '');
+  return parts.sign + int + (dec !== undefined ? '.' + dec : '');
 }
 
 /**
@@ -89,13 +81,12 @@ export function parseMoneyForScale(text: string, scale: number | null): string {
 }
 
 /**
- * Chuỗi số chuẩn → chuỗi hiển thị theo scale: VND "100,000,000", đồng tiền khác "1.234.567,50".
+ * Chuỗi số chuẩn → chuỗi hiển thị theo scale: VND "100,000,000", đồng tiền khác "1,234,567.50".
  */
 export function formatMoneyForScale(
   canonical: string,
   trimZeros: boolean,
   scale: number | null,
-  thousandsSeparator = ',',
 ): string {
   if (scale !== 0) {
     return formatMoneyText(limitDecimals(canonical, scale), trimZeros);
@@ -104,11 +95,11 @@ export function formatMoneyForScale(
   if (!parts) {
     return canonical;
   }
-  return parts.sign + (parts.int ? groupThousands(parts.int, thousandsSeparator) : '');
+  return parts.sign + (parts.int ? groupThousands(parts.int) : '');
 }
 
 /**
- * Ô nhập số tiền: hiển thị có dấu phân cách hàng nghìn (1.234.567,50) nhưng giá trị của form
+ * Ô nhập số tiền: hiển thị có dấu phân cách hàng nghìn (1,234,567.50) nhưng giá trị của form
  * vẫn là chuỗi số chuẩn (1234567.50) nên payload API không đổi.
  *
  * Dùng: `<input nz-input formControlName="amount" xnkMoney [xnkMoneyScale]="scale" />`.
@@ -140,17 +131,9 @@ export class XnkMoneyInputDirective implements ControlValueAccessor {
   private onChange: (value: string) => void = () => {};
   private onTouched: () => void = () => {};
 
-  /** Dấu phân cách nghìn người dùng gõ gần nhất (VND). Mặc định ",". */
-  private thousandsSeparator = ',';
-
   writeValue(value: unknown): void {
     const canonical = value === null || value === undefined ? '' : String(value);
-    this.el.nativeElement.value = formatMoneyForScale(
-      canonical,
-      true,
-      this.scale,
-      this.thousandsSeparator,
-    );
+    this.el.nativeElement.value = formatMoneyForScale(canonical, true, this.scale);
   }
 
   registerOnChange(fn: (value: string) => void): void {
@@ -171,19 +154,10 @@ export class XnkMoneyInputDirective implements ControlValueAccessor {
     const caret = input.selectionStart ?? input.value.length;
     const digitsBeforeCaret = (input.value.slice(0, caret).match(/\d/g) ?? []).length;
 
-    const typedSeparators = input.value.match(/[.,]/g);
-    if (typedSeparators) {
-      this.thousandsSeparator = typedSeparators[typedSeparators.length - 1];
-    }
-
     const canonical = parseMoneyForScale(input.value, this.scale);
     this.onChange(canonical);
 
-    let display = formatMoneyForScale(canonical, false, this.scale, this.thousandsSeparator);
-    // VND: giữ dấu phân cách vừa gõ ở cuối ("1.") để người dùng gõ tiếp các nhóm nghìn.
-    if (this.scale === 0 && display !== '' && /[.,]$/.test(sanitizeMoneyInput(input.value))) {
-      display += this.thousandsSeparator;
-    }
+    const display = formatMoneyForScale(canonical, false, this.scale);
     input.value = display;
 
     let pos = 0;
@@ -201,7 +175,7 @@ export class XnkMoneyInputDirective implements ControlValueAccessor {
   onBlur(): void {
     const input = this.el.nativeElement;
     const canonical = parseMoneyForScale(input.value, this.scale);
-    input.value = formatMoneyForScale(canonical, true, this.scale, this.thousandsSeparator);
+    input.value = formatMoneyForScale(canonical, true, this.scale);
     this.onTouched();
   }
 }

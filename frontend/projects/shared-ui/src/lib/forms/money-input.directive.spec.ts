@@ -30,15 +30,14 @@ class VndHostComponent {
 }
 
 describe('money-input helpers', () => {
-  it('nhóm hàng nghìn bằng dấu chấm', () => {
-    expect(groupThousands('1234567')).toBe('1.234.567');
+  it('nhóm hàng nghìn bằng dấu phẩy', () => {
+    expect(groupThousands('1234567')).toBe('1,234,567');
     expect(groupThousands('999')).toBe('999');
   });
 
-  it('chuyển chuỗi nhập vi-VN sang chuỗi số chuẩn', () => {
-    expect(parseMoneyText('1.234.567,50')).toBe('1234567.50');
-    expect(parseMoneyText('1.234')).toBe('1234');
-    expect(parseMoneyText('1234,5')).toBe('1234.5');
+  it('chuyển chuỗi nhập sang chuỗi số chuẩn ("," nghìn, "." thập phân)', () => {
+    expect(parseMoneyText('1,234,567.50')).toBe('1234567.50');
+    expect(parseMoneyText('100,000.2')).toBe('100000.2');
     expect(parseMoneyText('1234.5')).toBe('1234.5');
     expect(parseMoneyText(' 1 000 ')).toBe('1000');
   });
@@ -53,10 +52,11 @@ describe('money-input helpers', () => {
     expect(limitDecimals('abc', 0)).toBe('abc');
   });
 
-  it('VND hiển thị 100,000,000 và đồng tiền khác giữ 1.234.567,50', () => {
+  it('VND hiển thị 100,000,000 và đồng tiền khác 1,234,567.50', () => {
     expect(formatMoneyForScale('100000000', false, 0)).toBe('100,000,000');
     expect(formatMoneyForScale('1000.7', true, 0)).toBe('1,000');
-    expect(formatMoneyForScale('1234567.50', true, 2)).toBe('1.234.567,5');
+    expect(formatMoneyForScale('100000.2', true, 2)).toBe('100,000.2');
+    expect(formatMoneyForScale('1234567.50', true, 2)).toBe('1,234,567.5');
     expect(formatMoneyForScale('', true, 0)).toBe('');
   });
 
@@ -64,12 +64,11 @@ describe('money-input helpers', () => {
     expect(parseMoneyForScale('1,000,000', 0)).toBe('1000000');
     expect(parseMoneyForScale('1.000.000', 0)).toBe('1000000');
     expect(parseMoneyForScale('100000000', 0)).toBe('100000000');
-    expect(parseMoneyForScale('1,0000', 2)).toBe('1.00');
+    expect(parseMoneyForScale('1,0000.256', 2)).toBe('10000.25');
   });
 
   it('loại nhập số lẻ khi scale = 0 (VND)', () => {
-    expect(parseMoneyText('1.000.000')).toBe('1000000');
-    expect(limitDecimals(parseMoneyText('1.000,5'), 0)).toBe('1000');
+    expect(limitDecimals(parseMoneyText('1,000.5'), 0)).toBe('1000');
   });
 
   it('loại chữ cái và ký tự lạ khi gõ hoặc dán', () => {
@@ -81,10 +80,11 @@ describe('money-input helpers', () => {
   });
 
   it('định dạng hiển thị và bỏ số 0 thừa khi cần', () => {
-    expect(formatMoneyText('1234567.50', true)).toBe('1.234.567,5');
-    expect(formatMoneyText('1234567.50', false)).toBe('1.234.567,50');
-    expect(formatMoneyText('1000.', false)).toBe('1.000,');
-    expect(formatMoneyText('.5', true)).toBe('0,5');
+    expect(formatMoneyText('1234567.50', true)).toBe('1,234,567.5');
+    expect(formatMoneyText('1234567.50', false)).toBe('1,234,567.50');
+    expect(formatMoneyText('100000.2', true)).toBe('100,000.2');
+    expect(formatMoneyText('1000.', false)).toBe('1,000.');
+    expect(formatMoneyText('.5', true)).toBe('0.5');
     expect(formatMoneyText('', true)).toBe('');
     expect(formatMoneyText('abc', true)).toBe('abc');
   });
@@ -98,18 +98,41 @@ describe('XnkMoneyInputDirective', () => {
     fixture.detectChanges();
 
     const input = fixture.nativeElement.querySelector('#amt') as HTMLInputElement;
-    expect(input.value).toBe('1.234.567,5');
+    expect(input.value).toBe('1,234,567.5');
 
-    input.value = '2.000,25';
+    input.value = '2,000.25';
     input.dispatchEvent(new Event('input'));
     expect(fixture.componentInstance.control.value).toBe('2000.25');
-    expect(input.value).toBe('2.000,25');
+    expect(input.value).toBe('2,000.25');
 
     input.dispatchEvent(new Event('blur'));
-    expect(input.value).toBe('2.000,25');
+    expect(input.value).toBe('2,000.25');
   });
 
-  it('VND giữ dấu phân cách người dùng gõ: 1.000.000 vẫn hiện 1.000.000', () => {
+  it('chưa chọn đồng tiền: gõ liên tục 21111 ra 21,111, gõ 100000.2 ra 100,000.2', () => {
+    TestBed.configureTestingModule({ imports: [HostComponent] });
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('#amt') as HTMLInputElement;
+
+    for (const ch of '21111') {
+      input.value = input.value + ch;
+      input.dispatchEvent(new Event('input'));
+    }
+    expect(input.value).toBe('21,111');
+    expect(fixture.componentInstance.control.value).toBe('21111');
+
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    for (const ch of '100000.2') {
+      input.value = input.value + ch;
+      input.dispatchEvent(new Event('input'));
+    }
+    expect(input.value).toBe('100,000.2');
+    expect(fixture.componentInstance.control.value).toBe('100000.2');
+  });
+
+  it('VND gõ dấu chấm hoặc phẩy đều ra 1,000,000', () => {
     TestBed.configureTestingModule({ imports: [VndHostComponent] });
     const fixture = TestBed.createComponent(VndHostComponent);
     fixture.detectChanges();
@@ -119,11 +142,11 @@ describe('XnkMoneyInputDirective', () => {
       input.value = input.value + ch;
       input.dispatchEvent(new Event('input'));
     }
-    expect(input.value).toBe('1.000.000');
+    expect(input.value).toBe('1,000,000');
     expect(fixture.componentInstance.control.value).toBe('1000000');
   });
 
-  it('VND gõ dấu phẩy thì hiện kiểu phẩy: 100,000,000', () => {
+  it('VND gõ dấu phẩy: 100,000,000', () => {
     TestBed.configureTestingModule({ imports: [VndHostComponent] });
     const fixture = TestBed.createComponent(VndHostComponent);
     fixture.detectChanges();

@@ -89,7 +89,11 @@ export function documentTypeLabel(type: string): string {
 }
 
 export function directionLabel(direction: string): string {
-  return direction === 'IMPORT' ? xnkT('Nhập khẩu') : direction === 'EXPORT' ? xnkT('Xuất khẩu') : direction;
+  return direction === 'IMPORT'
+    ? xnkT('Nhập khẩu')
+    : direction === 'EXPORT'
+      ? xnkT('Xuất khẩu')
+      : direction;
 }
 
 export function scanStatusLabel(scanStatus: string): string {
@@ -109,18 +113,23 @@ export function formatDate(value: string | null | undefined): string {
   return m ? `${m[3]}/${m[2]}/${m[1]}` : '—';
 }
 
-/** Số tiền dạng chuỗi từ API → "1.234,50". */
+/** Số tiền dạng chuỗi từ API → "1,234.50". */
 export function formatMoney(value: string | number | null | undefined, digits = 2): string {
   const n = Number(value);
   if (value === null || value === undefined || value === '' || Number.isNaN(n)) {
     return '—';
   }
-  return n.toLocaleString('vi-VN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  return n.toLocaleString('en-US', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
 }
 
 export function formatBytes(size: number | null | undefined): string {
   if (!size) {
     return '';
   }
-  return size >= 1048576 ? `${(size / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(size / 1024))} KB`;
+  return size >= 1048576
+    ? `${(size / 1048576).toFixed(1)} MB`
+    : `${Math.max(1, Math.round(size / 1024))} KB`;
 }

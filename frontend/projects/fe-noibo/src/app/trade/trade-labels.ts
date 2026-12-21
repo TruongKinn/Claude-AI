@@ -79,7 +79,8 @@ export function directionLabel(direction: Direction): string {
  */
 export function tradeErrorMessage(err: unknown): string {
   const code = (err as { code?: string } | null)?.code;
-  const status = (err as { httpStatus?: number; status?: number } | null)?.httpStatus ??
+  const status =
+    (err as { httpStatus?: number; status?: number } | null)?.httpStatus ??
     (err as { status?: number } | null)?.status;
   switch (code) {
     case 'APPROVAL_ROLE_REQUIRED':
@@ -113,13 +114,15 @@ export function tradeErrorMessage(err: unknown): string {
   }
 }
 
-/** Số tiền để hiển thị: nhóm hàng nghìn theo vi-VN, bỏ số 0 thừa. Giá trị gốc (chuỗi) không đổi. */
+/** Số tiền để hiển thị: nhóm nghìn bằng ",", thập phân bằng "." (100,000.2), bỏ số 0 thừa. Giá trị gốc (chuỗi) không đổi. */
 export function formatMoney(value: string | null | undefined): string {
   if (value === null || value === undefined || value === '') {
     return '—';
   }
   const n = Number(value);
-  return Number.isFinite(n) ? new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 }).format(n) : value;
+  return Number.isFinite(n)
+    ? new Intl.NumberFormat('en-US', { maximumFractionDigits: 4 }).format(n)
+    : value;
 }
 
 /** Ngày YYYY-MM-DD hiển thị dd/MM/yyyy. Chuỗi khác định dạng được trả nguyên. */

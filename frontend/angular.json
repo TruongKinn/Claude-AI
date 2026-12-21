@@ -39,13 +39,8 @@
               "node_modules/@fontsource/be-vietnam-pro/vietnamese-600.css",
               "projects/fe-noibo/src/styles.scss"
             ],
-            "polyfills": [
-              "@angular/localize/init"
-            ],
-            "localize": [
-              "vi",
-              "en"
-            ]
+            "polyfills": ["@angular/localize/init"],
+            "localize": ["vi", "en"]
           },
           "configurations": {
             "production": {
@@ -132,13 +127,8 @@
               "node_modules/@fontsource/be-vietnam-pro/vietnamese-600.css",
               "projects/fe-doitac/src/styles.scss"
             ],
-            "polyfills": [
-              "@angular/localize/init"
-            ],
-            "localize": [
-              "en",
-              "vi"
-            ]
+            "polyfills": ["@angular/localize/init"],
+            "localize": ["en", "vi"]
           },
           "configurations": {
             "production": {
@@ -166,6 +156,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "projects/fe-doitac/proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "fe-doitac:build:production"

@@ -11,8 +11,20 @@ import { TRADE_API } from '../../trade/trade.api';
 import type { OrderItem } from '../../trade/models';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { LOGISTICS_API } from '../logistics.api';
-import type { DocumentFileItem, DocumentItem, DocumentType, ShipmentItem, DocumentWriteBody } from '../logistics.models';
-import { checkUploadFile, documentActions, filesOfCurrentVersion, formatFileSize, isEditableStatus } from './document.logic';
+import type {
+  DocumentFileItem,
+  DocumentItem,
+  DocumentType,
+  ShipmentItem,
+  DocumentWriteBody,
+} from '../logistics.models';
+import {
+  checkUploadFile,
+  documentActions,
+  filesOfCurrentVersion,
+  formatFileSize,
+  isEditableStatus,
+} from './document.logic';
 import {
   documentStatusLabel,
   documentStatusTone,
@@ -40,7 +52,8 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
  */
 @Component({
   selector: 'xnk-document-form-page',
-  imports: [NzTableModule, 
+  imports: [
+    NzTableModule,
     ReactiveFormsModule,
     RouterLink,
     TopbarComponent,
@@ -73,7 +86,9 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: var(--xnk-space-3) var(--xnk-space-4);
       }
-      label {
+      /* Field có nz-select dùng <div> thay cho <label>: click vào label chuyển sang ô input bên trong select, làm dropdown mở rồi đóng ngay. */
+      label,
+      .fld {
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -118,38 +133,56 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
   ],
   template: `
     <xnk-topbar
-      [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Chứng từ'), isEdit() ? (doc()?.no ?? '…') : i18n.t('Chứng từ mới')]"
+      [breadcrumb]="[
+        i18n.t('Nghiệp vụ'),
+        i18n.t('Chứng từ'),
+        isEdit() ? (doc()?.no ?? '…') : i18n.t('Chứng từ mới'),
+      ]"
       [status]="statusInfo()"
     >
       <div xnkActions class="bar">
-        <a nz-button nzType="default" routerLink="/documents" i18n>{{ i18n.t('Quay lại danh sách') }}</a>
+        <a nz-button nzType="default" routerLink="/documents" i18n>{{
+          i18n.t('Quay lại danh sách')
+        }}</a>
       </div>
     </xnk-topbar>
 
     <h1 class="page-title">{{ isEdit() ? titleEdit : titleNew }}</h1>
-    <p class="sub" i18n>{{ i18n.t('Chọn loại chứng từ và đơn hàng đã duyệt. Tệp đính kèm được quét trước khi nộp.') }}</p>
+    <p class="sub" i18n>
+      {{ i18n.t('Chọn loại chứng từ và đơn hàng đã duyệt. Tệp đính kèm được quét trước khi nộp.') }}
+    </p>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được chứng từ. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được chứng từ. Thử lại sau.') }}
+      </p>
     }
 
     @if (isEdit() && doc(); as d) {
       @if (!editable()) {
-        <div class="notice" role="status" i18n>{{ i18n.t('Chứng từ này không sửa được ở trạng thái hiện tại. Chỉ sửa khi nháp hoặc bị từ chối.') }}</div>
+        <div class="notice" role="status" i18n>
+          {{
+            i18n.t(
+              'Chứng từ này không sửa được ở trạng thái hiện tại. Chỉ sửa khi nháp hoặc bị từ chối.'
+            )
+          }}
+        </div>
       }
       @if (d.rejectReason) {
-        <div class="notice" role="status"><strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ d.rejectReason }}</div>
+        <div class="notice" role="status">
+          <strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ d.rejectReason }}
+        </div>
       }
     }
 
     <section class="card" aria-labelledby="fields-title">
       <h2 class="card__title" id="fields-title" i18n>{{ i18n.t('Thông tin chứng từ') }}</h2>
       <form [formGroup]="form" (ngSubmit)="save()" class="grid">
-        <label>
+        <div class="fld">
           <span i18n>{{ i18n.t('Loại chứng từ') }}</span>
           <nz-select formControlName="type" [nzOptions]="typeOptions" [attr.aria-required]="true" />
-        </label>
-        <label>
+        </div>
+        <div class="fld">
           <span i18n>{{ i18n.t('Đơn hàng đã duyệt') }}</span>
           <nz-select
             formControlName="orderId"
@@ -158,8 +191,8 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
             nzShowSearch
             [attr.aria-required]="true"
           />
-        </label>
-        <label>
+        </div>
+        <div class="fld">
           <span i18n>{{ i18n.t('Lô hàng (không bắt buộc)') }}</span>
           <nz-select
             formControlName="shipmentId"
@@ -168,7 +201,7 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
             nzAllowClear
             nzShowSearch
           />
-        </label>
+        </div>
         <label class="wide">
           <span i18n>{{ i18n.t('Ghi chú') }}</span>
           <textarea class="field" formControlName="note" rows="2" maxlength="1000"></textarea>
@@ -189,7 +222,13 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
     @if (isEdit()) {
       <section class="card" aria-labelledby="files-title">
         <h2 class="card__title" id="files-title" i18n>{{ i18n.t('Tệp đính kèm') }}</h2>
-        <p class="sub" i18n>{{ i18n.t('PDF, XLSX hoặc ảnh, tối đa 20 MB. Tệp đang quét không nộp được cho đến khi sạch.') }}</p>
+        <p class="sub" i18n>
+          {{
+            i18n.t(
+              'PDF, XLSX hoặc ảnh, tối đa 20 MB. Tệp đang quét không nộp được cho đến khi sạch.'
+            )
+          }}
+        </p>
 
         <div class="bar" style="justify-content: flex-start; margin-bottom: 12px">
           <input
@@ -199,7 +238,16 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
             [disabled]="!editable() || busy()"
             (change)="onFileChosen($event)"
           />
-          <button nz-button nzType="default" type="button" [disabled]="busy()" (click)="reload()" i18n>{{ i18n.t('Làm mới trạng thái quét') }}</button>
+          <button
+            nz-button
+            nzType="default"
+            type="button"
+            [disabled]="busy()"
+            (click)="reload()"
+            i18n
+          >
+            {{ i18n.t('Làm mới trạng thái quét') }}
+          </button>
         </div>
 
         @if (uploadError(); as message) {
@@ -222,10 +270,18 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
                   <td>{{ f.fileName ?? '—' }}</td>
                   <td class="xnk-num">{{ size(f) }}</td>
                   <td class="xnk-num">{{ f.version ?? 1 }}</td>
-                  <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + scanTone(f.scanStatus)">{{ scanText(f.scanStatus) }}</span></td>
+                  <td>
+                    <span
+                      class="xnk-status"
+                      [class]="'xnk-status xnk-status--' + scanTone(f.scanStatus)"
+                      >{{ scanText(f.scanStatus) }}</span
+                    >
+                  </td>
                 </tr>
               } @empty {
-                <tr><td colspan="4" class="state" i18n>{{ i18n.t('Chưa có tệp đính kèm.') }}</td></tr>
+                <tr>
+                  <td colspan="4" class="state" i18n>{{ i18n.t('Chưa có tệp đính kèm.') }}</td>
+                </tr>
               }
             </tbody>
           </nz-table>
@@ -252,7 +308,10 @@ export class DocumentFormComponent implements OnInit {
   readonly types = DOCUMENT_TYPES;
   readonly typeOptions = DOCUMENT_TYPES.map((t) => ({ label: this.typeText(t), value: t }));
   readonly orderOptions = computed(() =>
-    this.orders().map((o) => ({ label: `${o.no} · ${this.partners.name(o.partnerId)}`, value: o.id })),
+    this.orders().map((o) => ({
+      label: `${o.no} · ${this.partners.name(o.partnerId)}`,
+      value: o.id,
+    })),
   );
   readonly shipmentOptions = computed(() =>
     this.shipmentsForOrder().map((s) => ({ label: s.no, value: s.id })),
@@ -271,7 +330,10 @@ export class DocumentFormComponent implements OnInit {
   readonly shipments = signal<ShipmentItem[]>([]);
 
   readonly form = new FormGroup({
-    type: new FormControl<DocumentType>('COMMERCIAL_INVOICE', { nonNullable: true, validators: [Validators.required] }),
+    type: new FormControl<DocumentType>('COMMERCIAL_INVOICE', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     orderId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     shipmentId: new FormControl('', { nonNullable: true }),
     note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),

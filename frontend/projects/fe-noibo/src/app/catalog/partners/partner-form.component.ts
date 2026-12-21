@@ -1,19 +1,35 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
-import { FormControl, FormGroup, NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  FormGroup,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { catchError, firstValueFrom, of } from 'rxjs';
-import { AccessContextStore, TopbarComponent, serverValidationDetail, xnkT, XnkI18n } from 'shared-ui';
+import {
+  AccessContextStore,
+  TopbarComponent,
+  serverValidationDetail,
+  xnkT,
+  XnkI18n,
+} from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { toPartnerWrite } from './partner-payload';
 import type { PartnerContact } from '../../master-data/models';
 
 /** Một dòng người liên hệ trong form. */
-type ContactGroup = FormGroup<{ name: FormControl<string>; email: FormControl<string>; phone: FormControl<string> }>;
+type ContactGroup = FormGroup<{
+  name: FormControl<string>;
+  email: FormControl<string>;
+  phone: FormControl<string>;
+}>;
 
 /** Thông báo lỗi lưu theo mã HTTP. */
 export function partnerSaveErrorMessage(err: unknown): string {
@@ -24,7 +40,10 @@ export function partnerSaveErrorMessage(err: unknown): string {
     case 409:
       return xnkT('Đối tác đã được người khác sửa. Tải lại trang rồi thử lại.');
     case 422:
-      return serverValidationDetail(err) ?? xnkT('Dữ liệu chưa hợp lệ. Kiểm tra mã, quốc gia và loại đối tác.');
+      return (
+        serverValidationDetail(err) ??
+        xnkT('Dữ liệu chưa hợp lệ. Kiểm tra mã, quốc gia và loại đối tác.')
+      );
     default:
       return xnkT('Không lưu được. Thử lại sau.');
   }
@@ -36,7 +55,14 @@ export function partnerSaveErrorMessage(err: unknown): string {
  */
 @Component({
   selector: 'xnk-partner-form-page',
-  imports: [ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, NzSelectModule],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    TopbarComponent,
+    NzButtonModule,
+    NzInputModule,
+    NzSelectModule,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -91,7 +117,9 @@ export function partnerSaveErrorMessage(err: unknown): string {
     <h1 class="page-title">{{ isEdit() ? name() : newTitle }}</h1>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được đối tác. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được đối tác. Thử lại sau.') }}
+      </p>
     }
 
     @if (!loading() && !loadError()) {
@@ -114,37 +142,65 @@ export function partnerSaveErrorMessage(err: unknown): string {
 
         <label class="field">
           <span i18n>{{ i18n.t('Quốc gia (mã ISO, 2 ký tự)') }}</span>
-          <input nz-input formControlName="country" maxlength="2" style="text-transform: uppercase" />
+          <input
+            nz-input
+            formControlName="country"
+            maxlength="2"
+            style="text-transform: uppercase"
+          />
           @if (form.controls.country.touched && form.controls.country.invalid) {
-            <small class="error" role="alert" i18n>{{ i18n.t('Quốc gia gồm đúng 2 chữ cái, ví dụ VN.') }}</small>
+            <small class="error" role="alert" i18n>{{
+              i18n.t('Quốc gia gồm đúng 2 chữ cái, ví dụ VN.')
+            }}</small>
           }
         </label>
 
-        <label class="field">
+        <div class="field">
           <span i18n>{{ i18n.t('Loại') }}</span>
-          <nz-select formControlName="type" [nzOptions]="typeOptions" [attr.aria-label]="i18n.t('Loại đối tác')" />
-        </label>
+          <nz-select
+            formControlName="type"
+            [nzOptions]="typeOptions"
+            [attr.aria-label]="i18n.t('Loại đối tác')"
+          />
+        </div>
 
         <label class="field">
           <span i18n>{{ i18n.t('Địa chỉ') }}</span>
           <input nz-input formControlName="address" maxlength="400" />
         </label>
 
-        <label class="field">
+        <div class="field">
           <span i18n>{{ i18n.t('Đồng tiền mặc định') }}</span>
-          <nz-select formControlName="defaultCurrency" [nzOptions]="currencyOptions()" nzAllowClear [attr.aria-label]="i18n.t('Đồng tiền mặc định')" />
-        </label>
+          <nz-select
+            formControlName="defaultCurrency"
+            [nzOptions]="currencyOptions()"
+            nzAllowClear
+            [attr.aria-label]="i18n.t('Đồng tiền mặc định')"
+          />
+        </div>
 
         <label class="field">
           <span i18n>{{ i18n.t('Mã số thuế') }}</span>
           <input nz-input formControlName="taxNo" autocomplete="off" />
-          @if (isEdit()) {<small class="hint" i18n>{{ i18n.t('Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.') }}</small>}
+          @if (isEdit()) {
+            <small class="hint" i18n>{{
+              i18n.t(
+                'Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.'
+              )
+            }}</small>
+          }
         </label>
 
         <label class="field">
           <span i18n>{{ i18n.t('Tài khoản ngân hàng') }}</span>
           <input nz-input formControlName="bankAccount" autocomplete="off" />
-          @if (isEdit()) {<small class="hint" i18n>{{ i18n.t('Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.') }}</small>}
+          @if (isEdit()) {
+            <small class="hint" i18n>{{
+              i18n.t(
+                'Giá trị đang hiện là bản che. Nhập giá trị mới để thay; để nguyên thì không đổi.'
+              )
+            }}</small>
+          }
         </label>
 
         <div class="field">
@@ -152,17 +208,39 @@ export function partnerSaveErrorMessage(err: unknown): string {
           <div formArrayName="contacts">
             @for (c of form.controls.contacts.controls; track $index; let i = $index) {
               <div class="contact" [formGroupName]="i">
-                <input nz-input formControlName="name" [placeholder]="namePh" [attr.aria-label]="i18n.t('Tên người liên hệ')" />
-                <input nz-input formControlName="email" type="email" [placeholder]="emailPh" [attr.aria-label]="i18n.t('Email người liên hệ')" />
-                <input nz-input formControlName="phone" [placeholder]="phonePh" [attr.aria-label]="i18n.t('Điện thoại người liên hệ')" />
+                <input
+                  nz-input
+                  formControlName="name"
+                  [placeholder]="namePh"
+                  [attr.aria-label]="i18n.t('Tên người liên hệ')"
+                />
+                <input
+                  nz-input
+                  formControlName="email"
+                  type="email"
+                  [placeholder]="emailPh"
+                  [attr.aria-label]="i18n.t('Email người liên hệ')"
+                />
+                <input
+                  nz-input
+                  formControlName="phone"
+                  [placeholder]="phonePh"
+                  [attr.aria-label]="i18n.t('Điện thoại người liên hệ')"
+                />
                 @if (canManage()) {
-                  <button nz-button nzType="link" type="button" (click)="removeContact(i)" i18n>{{ i18n.t('Xóa') }}</button>
+                  <button nz-button nzType="link" type="button" (click)="removeContact(i)" i18n>
+                    {{ i18n.t('Xóa') }}
+                  </button>
                 }
               </div>
             }
           </div>
           @if (canManage()) {
-            <div><button nz-button type="button" (click)="addContact()" i18n>{{ i18n.t('Thêm người liên hệ') }}</button></div>
+            <div>
+              <button nz-button type="button" (click)="addContact()" i18n>
+                {{ i18n.t('Thêm người liên hệ') }}
+              </button>
+            </div>
           }
         </div>
       </form>
@@ -170,7 +248,16 @@ export function partnerSaveErrorMessage(err: unknown): string {
       <div class="actions">
         <a nz-button nzType="default" routerLink="/partners" i18n>{{ i18n.t('Hủy') }}</a>
         @if (canManage()) {
-          <button nz-button nzType="primary" type="button" [disabled]="saving()" (click)="save()" i18n>{{ i18n.t('Lưu') }}</button>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [disabled]="saving()"
+            (click)="save()"
+            i18n
+          >
+            {{ i18n.t('Lưu') }}
+          </button>
         }
       </div>
     }
@@ -203,7 +290,11 @@ export class PartnerFormComponent implements OnInit {
   readonly canManage = computed(() => this.access.hasPermission('partner:manage'));
   readonly isEdit = computed(() => this.id() !== undefined);
   readonly name = signal('');
-  readonly breadcrumb = computed(() => [xnkT('Danh mục'), xnkT('Đối tác'), this.isEdit() ? this.name() || this.newTitle : this.newTitle]);
+  readonly breadcrumb = computed(() => [
+    xnkT('Danh mục'),
+    xnkT('Đối tác'),
+    this.isEdit() ? this.name() || this.newTitle : this.newTitle,
+  ]);
 
   readonly loading = signal(true);
   readonly loadError = signal(false);
@@ -229,7 +320,9 @@ export class PartnerFormComponent implements OnInit {
       this.form.disable();
     }
     try {
-      const currencies = await firstValueFrom(this.api.listCurrencies().pipe(catchError(() => of([]))));
+      const currencies = await firstValueFrom(
+        this.api.listCurrencies().pipe(catchError(() => of([]))),
+      );
       this.currencyOptions.set(currencies.map((c) => ({ label: c.code, value: c.code })));
       if (this.isEdit()) {
         const { value, etag } = await firstValueFrom(this.api.getPartner(this.id() as string));
@@ -277,7 +370,10 @@ export class PartnerFormComponent implements OnInit {
     try {
       const raw = this.form.getRawValue();
       const contacts = raw.contacts.filter((c) => c.name || c.email || c.phone);
-      const body = toPartnerWrite({ ...raw, contacts: contacts.map((c) => ({ name: c.name, email: c.email, phone: c.phone })) });
+      const body = toPartnerWrite({
+        ...raw,
+        contacts: contacts.map((c) => ({ name: c.name, email: c.email, phone: c.phone })),
+      });
       if (this.isEdit()) {
         if (!this.etag) {
           // PATCH cần If-Match; không có phiên bản thì không sửa để tránh ghi đè.

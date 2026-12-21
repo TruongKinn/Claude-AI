@@ -13,11 +13,11 @@ spring:
   application:
     name: master-service
 
-  # Ảnh đại diện tối đa 2 MB (AvatarService.MAX_BYTES); trần 3 MB cho phần thân multipart.
+  # Ảnh đại diện tối đa 20 MB (AvatarService.MAX_BYTES); trần 21 MB cho phần thân multipart.
   servlet:
     multipart:
-      max-file-size: 3MB
-      max-request-size: 3MB
+      max-file-size: 21MB
+      max-request-size: 21MB
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/xnk}

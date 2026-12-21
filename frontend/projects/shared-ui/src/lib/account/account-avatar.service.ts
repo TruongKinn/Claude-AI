@@ -7,7 +7,7 @@ import { AccessContextStore } from '../access/access-context.store';
 export type CurrentUser = MasterService.CurrentUser;
 
 export const AVATAR_URL = '/api/master/v1/me/avatar';
-export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+export const AVATAR_MAX_BYTES = 20 * 1024 * 1024;
 export const AVATAR_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/webp'];
 
 /** Kiểm tra tệp ảnh phía trình duyệt để báo lỗi sớm. Backend vẫn kiểm tra lại theo nội dung. Trả null khi hợp lệ. */

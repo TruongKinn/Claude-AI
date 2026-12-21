@@ -25,7 +25,15 @@ interface ProductInfo {
  */
 @Component({
   selector: 'xnk-stock-list-page',
-  imports: [NzSelectModule, NzTableModule, NzButtonModule, RouterLink, FormsModule, HasPermissionDirective, TopbarComponent],
+  imports: [
+    NzSelectModule,
+    NzTableModule,
+    NzButtonModule,
+    RouterLink,
+    FormsModule,
+    HasPermissionDirective,
+    TopbarComponent,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -39,6 +47,20 @@ interface ProductInfo {
         min-width: 220px;
         margin-bottom: var(--xnk-space-4);
       }
+      /* Không dùng <label> bao quanh nz-select: click vào label được chuyển cho ô input bên trong, làm dropdown mở rồi đóng ngay. */
+      .warehouse-filter {
+        display: block;
+        font-size: var(--xnk-text-sm);
+        color: var(--xnk-text-muted);
+      }
+      .field-label {
+        display: block;
+        margin-bottom: 6px;
+      }
+      .warehouse-select {
+        min-width: 220px;
+        margin-bottom: var(--xnk-space-4);
+      }
       .section-title {
         margin: var(--xnk-space-6) 0 var(--xnk-space-3);
         font-size: var(--xnk-text-md);
@@ -49,25 +71,41 @@ interface ProductInfo {
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Tồn kho')]">
       <div xnkActions>
-        <a nz-button nzType="primary" *xnkHasPermission="'stock:move'" routerLink="/inventory/stock-movements" i18n>{{ i18n.t('Nhập, xuất kho') }}</a>
+        <a
+          nz-button
+          nzType="primary"
+          *xnkHasPermission="'stock:move'"
+          routerLink="/inventory/stock-movements"
+          i18n
+          >{{ i18n.t('Nhập, xuất kho') }}</a
+        >
       </div>
     </xnk-topbar>
 
     <h1 class="page-title" i18n>{{ i18n.t('Tồn kho') }}</h1>
-    <p class="sub" i18n>{{ i18n.t('Tồn theo kho của chi nhánh bạn quản lý. Số lượng là số có tối đa 4 chữ số thập phân.') }}</p>
+    <p class="sub" i18n>
+      {{
+        i18n.t(
+          'Tồn theo kho của chi nhánh bạn quản lý. Số lượng là số có tối đa 4 chữ số thập phân.'
+        )
+      }}
+    </p>
 
-    <label style="display: block; font-size: var(--xnk-text-sm); color: var(--xnk-text-muted)">
-      <span i18n>Kho</span><br />
+    <div class="warehouse-filter">
+      <span class="field-label" i18n>Kho</span>
       <nz-select
+        class="warehouse-select"
         [ngModel]="warehouseId()"
         (ngModelChange)="selectWarehouse($event ?? '')"
         [nzOptions]="warehouseOptions()"
         [attr.aria-label]="i18n.t('Chọn kho')"
       />
-    </label>
+    </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được tồn kho. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được tồn kho. Thử lại sau.') }}
+      </p>
     }
 
     <div class="table-wrap">
@@ -92,7 +130,9 @@ interface ProductInfo {
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="5" class="state" i18n>{{ i18n.t('Chưa có tồn kho.') }}</td></tr>
+              <tr>
+                <td colspan="5" class="state" i18n>{{ i18n.t('Chưa có tồn kho.') }}</td>
+              </tr>
             }
           }
         </tbody>
@@ -123,7 +163,9 @@ interface ProductInfo {
               <td>{{ m.reference || '—' }}</td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="state" i18n>{{ i18n.t('Chưa có lượt ghi nào.') }}</td></tr>
+            <tr>
+              <td colspan="6" class="state" i18n>{{ i18n.t('Chưa có lượt ghi nào.') }}</td>
+            </tr>
           }
         </tbody>
       </nz-table>
@@ -147,12 +189,20 @@ export class StockListComponent implements OnInit {
   readonly loading = signal(false);
   readonly error = signal(false);
 
-  readonly warehouseNames = computed(() => new Map(this.warehouses().map((w) => [w.id ?? '', `${w.name}`])));
+  readonly warehouseNames = computed(
+    () => new Map(this.warehouses().map((w) => [w.id ?? '', `${w.name}`])),
+  );
 
   ngOnInit(): void {
     this.master.listProducts({ limit: 200 }).subscribe({
       next: (page) =>
-        this.products.set(new Map(page.items.flatMap((p) => (p.id ? [[p.id, { sku: p.sku, name: p.name, unit: p.unit }] as const] : [])))),
+        this.products.set(
+          new Map(
+            page.items.flatMap((p) =>
+              p.id ? [[p.id, { sku: p.sku, name: p.name, unit: p.unit }] as const] : [],
+            ),
+          ),
+        ),
       error: () => this.products.set(new Map()),
     });
     this.api.listWarehouses().subscribe({

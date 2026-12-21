@@ -159,7 +159,8 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
 
       <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
         <div class="grid">
-          <label class="field">
+          <!-- Field có nz-select không bọc bằng <label>: click vào label chuyển sang ô input bên trong select, làm dropdown mở rồi đóng ngay. -->
+          <div class="field">
             <span i18n>{{ i18n.t('Đối tác') }}</span>
             <nz-select
               formControlName="partnerId"
@@ -170,9 +171,9 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
             @if (form.controls.partnerId.touched && form.controls.partnerId.invalid) {
               <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn đối tác.') }}</small>
             }
-          </label>
+          </div>
 
-          <label class="field">
+          <div class="field">
             <span i18n>{{ i18n.t('Chi nhánh') }}</span>
             <nz-select
               formControlName="branchId"
@@ -182,32 +183,32 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
             @if (form.controls.branchId.touched && form.controls.branchId.invalid) {
               <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn chi nhánh.') }}</small>
             }
-          </label>
+          </div>
 
-          <label class="field">
+          <div class="field">
             <span i18n>{{ i18n.t('Hướng') }}</span>
             <nz-select
               formControlName="direction"
               [nzOptions]="directionOptions"
               [attr.aria-label]="i18n.t('Hướng')"
             />
-          </label>
+          </div>
 
-          <label class="field">
+          <div class="field">
             <span i18n>Incoterms</span>
             <nz-select
               formControlName="incoterm"
               [nzOptions]="incotermOptions"
               aria-label="Incoterms"
             />
-          </label>
+          </div>
 
           <label class="field span-2">
             <span i18n>{{ i18n.t('Địa điểm Incoterms') }}</span>
             <input nz-input formControlName="incotermPlace" maxlength="200" />
           </label>
 
-          <label class="field">
+          <div class="field">
             <span i18n>{{ i18n.t('Đồng tiền') }}</span>
             <nz-select
               formControlName="currency"
@@ -217,7 +218,7 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
             @if (form.controls.currency.touched && form.controls.currency.invalid) {
               <small class="error-text" role="alert" i18n>{{ i18n.t('Chọn đồng tiền.') }}</small>
             }
-          </label>
+          </div>
 
           <label class="field">
             <span i18n>{{ i18n.t('Giá trị hợp đồng') }}</span>
@@ -263,7 +264,14 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
       <div class="actions">
         <a nz-button nzType="default" [routerLink]="cancelLink()" i18n>{{ i18n.t('Hủy') }}</a>
         @if (!readOnly()) {
-          <button nz-button nzType="primary" type="button" [disabled]="saving()" (click)="save()" i18n>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [disabled]="saving()"
+            (click)="save()"
+            i18n
+          >
             {{ i18n.t('Lưu nháp') }}
           </button>
         }
@@ -306,7 +314,9 @@ export class ContractFormComponent implements OnInit {
     this.isEdit() ? this.contractNo() || this.newTitle : this.newTitle,
   ]);
   readonly readOnly = signal(false);
-  readonly cancelLink = computed(() => (this.isEdit() ? ['/contracts', this.id()] : ['/contracts']));
+  readonly cancelLink = computed(() =>
+    this.isEdit() ? ['/contracts', this.id()] : ['/contracts'],
+  );
 
   readonly partnerOptions = signal<{ label: string; value: string }[]>([]);
   readonly currencyOptions = signal<{ label: string; value: string }[]>([]);

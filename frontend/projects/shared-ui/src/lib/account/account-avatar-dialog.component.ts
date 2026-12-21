@@ -37,7 +37,7 @@ import { AccountAvatarService, AVATAR_TYPES, validateAvatarFile } from './accoun
             }
           </div>
 
-          <p class="avatar-dialog__hint">{{ i18n.t('Ảnh JPEG, PNG hoặc WebP, tối đa 2 MB.') }}</p>
+          <p class="avatar-dialog__hint">{{ i18n.t('Ảnh JPEG, PNG hoặc WebP, tối đa 20 MB.') }}</p>
 
           <input
             #picker
@@ -201,7 +201,7 @@ export class AccountAvatarDialogComponent {
       return;
     }
     if (problem === 'size') {
-      this.error.set(this.i18n.t('Ảnh vượt quá 2 MB.'));
+      this.error.set(this.i18n.t('Ảnh vượt quá 20 MB.'));
       return;
     }
     this.resetPending();

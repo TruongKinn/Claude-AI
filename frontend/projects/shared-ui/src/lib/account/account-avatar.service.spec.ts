@@ -15,9 +15,9 @@ const user = {
 };
 
 describe('validateAvatarFile', () => {
-  it('nhận JPEG, PNG, WebP tối đa 2 MB', () => {
+  it('nhận JPEG, PNG, WebP tối đa 20 MB', () => {
     expect(validateAvatarFile({ type: 'image/jpeg', size: 1000 })).toBeNull();
-    expect(validateAvatarFile({ type: 'image/png', size: 2 * 1024 * 1024 })).toBeNull();
+    expect(validateAvatarFile({ type: 'image/png', size: 20 * 1024 * 1024 })).toBeNull();
     expect(validateAvatarFile({ type: 'image/webp', size: 10 })).toBeNull();
   });
 
@@ -26,8 +26,8 @@ describe('validateAvatarFile', () => {
     expect(validateAvatarFile({ type: 'application/pdf', size: 10 })).toBe('type');
   });
 
-  it('từ chối ảnh vượt quá 2 MB', () => {
-    expect(validateAvatarFile({ type: 'image/png', size: 2 * 1024 * 1024 + 1 })).toBe('size');
+  it('từ chối ảnh vượt quá 20 MB', () => {
+    expect(validateAvatarFile({ type: 'image/png', size: 20 * 1024 * 1024 + 1 })).toBe('size');
   });
 });
 

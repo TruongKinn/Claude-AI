@@ -2,14 +2,31 @@ import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
+import {
+  FilterBarComponent,
+  FilterDef,
+  FilterValues,
+  HasPermissionDirective,
+  TopbarComponent,
+  XnkIconButtonComponent,
+  XnkPageSizeComponent,
+  xnkT,
+  XnkI18n,
+} from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { CursorPager } from '../../shared/cursor-pager';
 import { initialFiltersFrom } from '../../shared/query-filters';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
 import type { Direction, OrderItem, OrderQuery, OrderStatus } from '../models';
-import { directionLabel, formatDate, formatMoney, orderStatusLabel, orderStatusTone, type TradeTone } from '../trade-labels';
+import {
+  directionLabel,
+  formatDate,
+  formatMoney,
+  orderStatusLabel,
+  orderStatusTone,
+  type TradeTone,
+} from '../trade-labels';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
@@ -27,32 +44,80 @@ const ORDER_STATUSES: readonly OrderStatus[] = [
 /** Đổi bộ lọc chuỗi sang tham số của API. Giá trị lạ bị bỏ, không gửi lên server. */
 export function toOrderQuery(values: FilterValues): OrderQuery {
   const status = ORDER_STATUSES.find((s) => s === values['status']);
-  const direction: Direction | undefined = values['direction'] === 'IMPORT' || values['direction'] === 'EXPORT' ? values['direction'] : undefined;
+  const direction: Direction | undefined =
+    values['direction'] === 'IMPORT' || values['direction'] === 'EXPORT'
+      ? values['direction']
+      : undefined;
   return { status, direction };
 }
 
 /** Danh sách đơn hàng (order:read). Đối tác chỉ thấy đơn của mình: backend tự giới hạn. */
 @Component({
   selector: 'xnk-order-list-page',
-  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, NgClass, RouterLink, TopbarComponent, FilterBarComponent, HasPermissionDirective],
-  styles: [LIST_PAGE_STYLES],
+  imports: [
+    NzTableModule,
+    NzButtonModule,
+    XnkIconButtonComponent,
+    XnkPageSizeComponent,
+    NgClass,
+    RouterLink,
+    TopbarComponent,
+    FilterBarComponent,
+    HasPermissionDirective,
+  ],
+  styles: [
+    LIST_PAGE_STYLES,
+    `
+      .order-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+    `,
+  ],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng')]">
-      <div xnkActions>
-        <a nz-button nzType="default" *xnkHasPermission="'order:import'" routerLink="/orders/import" i18n>{{ i18n.t('Nhập từ XLSX') }}</a>
-        <a nz-button nzType="primary" *xnkHasPermission="'order:create'" routerLink="/orders/new" i18n>{{ i18n.t('Tạo đơn hàng') }}</a>
+      <div xnkActions class="order-actions">
+        <a
+          nz-button
+          nzType="default"
+          *xnkHasPermission="'order:import'"
+          routerLink="/orders/import"
+          i18n
+          >{{ i18n.t('Nhập từ XLSX') }}</a
+        >
+        <a
+          nz-button
+          nzType="primary"
+          *xnkHasPermission="'order:create'"
+          routerLink="/orders/new"
+          i18n
+          >{{ i18n.t('Tạo đơn hàng') }}</a
+        >
       </div>
     </xnk-topbar>
 
     <h1 class="page-title" i18n>{{ i18n.t('Đơn hàng') }}</h1>
-    <p class="sub" i18n>{{ i18n.t('Đơn nhập và xuất gắn với hợp đồng đã duyệt. Đơn chờ duyệt nằm trong hộp duyệt ở Tổng quan.') }}</p>
+    <p class="sub" i18n>
+      {{
+        i18n.t(
+          'Đơn nhập và xuất gắn với hợp đồng đã duyệt. Đơn chờ duyệt nằm trong hộp duyệt ở Tổng quan.'
+        )
+      }}
+    </p>
 
     <div class="toolbar">
-      <xnk-filter-bar [filters]="filters" [initial]="initialFilters" (filtersChange)="onFilters($event)" />
+      <xnk-filter-bar
+        [filters]="filters"
+        [initial]="initialFilters"
+        (filtersChange)="onFilters($event)"
+      />
     </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được danh sách đơn hàng. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được danh sách đơn hàng. Thử lại sau.') }}
+      </p>
     }
 
     <div class="table-wrap">
@@ -66,7 +131,9 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
             <th scope="col" i18n>{{ i18n.t('Ngày đơn') }}</th>
             <th scope="col" class="num" i18n>{{ i18n.t('Tổng tiền') }}</th>
             <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
-            <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
+            <th scope="col">
+              <span class="muted" i18n>{{ i18n.t('Thao tác') }}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -79,13 +146,32 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
               <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
               <td class="num xnk-num">{{ amount(o) }}</td>
               <td>
-                <span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{ statusText(o.status) }}</span>
+                <span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{
+                  statusText(o.status)
+                }}</span>
               </td>
-              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem đơn hàng')" [routerLink]="['/orders', o.id]"></a>@if (o.status === 'DRAFT') {<ng-container *xnkHasPermission="'order:update'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa đơn hàng')" [routerLink]="['/orders', o.id, 'edit']"></a></ng-container>}</td>
+              <td class="actions">
+                <a
+                  xnkIconBtn="eye"
+                  [label]="i18n.t('Xem đơn hàng')"
+                  [routerLink]="['/orders', o.id]"
+                ></a>
+                @if (o.status === 'DRAFT') {
+                  <ng-container *xnkHasPermission="'order:update'"
+                    ><a
+                      xnkIconBtn="edit"
+                      [label]="i18n.t('Sửa đơn hàng')"
+                      [routerLink]="['/orders', o.id, 'edit']"
+                    ></a
+                  ></ng-container>
+                }
+              </td>
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="8" class="state" i18n>{{ i18n.t('Không có đơn hàng phù hợp.') }}</td></tr>
+              <tr>
+                <td colspan="8" class="state" i18n>{{ i18n.t('Không có đơn hàng phù hợp.') }}</td>
+              </tr>
             }
           }
         </tbody>
@@ -94,8 +180,26 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button nz-button nzType="default" type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
-      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+      <button
+        nz-button
+        nzType="default"
+        type="button"
+        [disabled]="!canPrevious() || loading()"
+        (click)="previous()"
+        i18n
+      >
+        {{ i18n.t('Trước') }}
+      </button>
+      <button
+        nz-button
+        nzType="default"
+        type="button"
+        [disabled]="!nextCursor() || loading()"
+        (click)="next()"
+        i18n
+      >
+        Sau
+      </button>
     </div>
   `,
 })
@@ -136,7 +240,9 @@ export class OrderListComponent implements OnInit {
   private readonly partnerNames = signal<Map<string, string>>(new Map());
 
   /** Bộ lọc đến từ đường dẫn (bảng điều khiển bấm vào một trạng thái): ?status=...; giá trị lạ bị bỏ. */
-  readonly initialFilters: FilterValues = initialFiltersFrom(inject(ActivatedRoute).snapshot.queryParamMap);
+  readonly initialFilters: FilterValues = initialFiltersFrom(
+    inject(ActivatedRoute).snapshot.queryParamMap,
+  );
   private query: OrderQuery = toOrderQuery(this.initialFilters);
 
   ngOnInit(): void {

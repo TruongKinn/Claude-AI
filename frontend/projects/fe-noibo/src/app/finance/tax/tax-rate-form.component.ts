@@ -38,7 +38,9 @@ const TAX_TYPES: readonly TaxType[] = ['IMPORT_DUTY', 'VAT'];
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--xnk-space-3) var(--xnk-space-4);
       }
-      label {
+      /* Field có nz-select dùng <div class="fld"> thay cho <label>: click vào label chuyển sang ô input bên trong select, làm dropdown mở rồi đóng ngay. */
+      label,
+      .fld {
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -74,7 +76,7 @@ const TAX_TYPES: readonly TaxType[] = ['IMPORT_DUTY', 'VAT'];
   ],
   template: `
     <form [formGroup]="form" (ngSubmit)="save()" class="grid" novalidate>
-      <label class="wide">
+      <div class="fld wide">
         <span i18n>{{ i18n.t('Mã HS') }}</span>
         <nz-select
           formControlName="hsCode"
@@ -85,11 +87,11 @@ const TAX_TYPES: readonly TaxType[] = ['IMPORT_DUTY', 'VAT'];
           [nzPlaceHolder]="i18n.t('Tìm mã HS')"
           [attr.aria-label]="i18n.t('Mã HS')"
         />
-      </label>
-      <label>
+      </div>
+      <div class="fld">
         <span i18n>{{ i18n.t('Loại thuế') }}</span>
         <nz-select formControlName="taxType" [nzOptions]="taxTypeOptions" />
-      </label>
+      </div>
       <label>
         <span i18n>{{ i18n.t('Thuế suất (0,1 là 10 %)') }}</span>
         <input

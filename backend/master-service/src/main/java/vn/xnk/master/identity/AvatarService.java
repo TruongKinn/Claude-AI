@@ -18,7 +18,7 @@ import vn.xnk.common.web.ErrorCode;
 @Service
 public class AvatarService {
 
-    static final long MAX_BYTES = 2L * 1024 * 1024;
+    static final long MAX_BYTES = 20L * 1024 * 1024;
 
     private final UserAvatarRepository avatars;
     private final AccessContextService access;
@@ -35,7 +35,7 @@ public class AvatarService {
             throw new ApiException(ErrorCode.VALIDATION_ERROR, "Chưa chọn ảnh");
         }
         if (file.getSize() > MAX_BYTES) {
-            throw new ApiException(ErrorCode.PAYLOAD_TOO_LARGE, "Ảnh tối đa 2 MB");
+            throw new ApiException(ErrorCode.PAYLOAD_TOO_LARGE, "Ảnh tối đa 20 MB");
         }
         byte[] data = readBytes(file);
         String contentType = detectContentType(data).orElseThrow(

@@ -67,7 +67,9 @@ export function stockErrorText(error: StockProjectionError): string {
         grid-template-columns: repeat(3, minmax(0, 1fr));
         gap: var(--xnk-space-3) var(--xnk-space-4);
       }
-      label {
+      /* Field có nz-select dùng <div class="fld"> thay cho <label>: click vào label chuyển sang ô input bên trong select, làm dropdown mở rồi đóng ngay. */
+      label,
+      .fld {
         display: flex;
         flex-direction: column;
         gap: 4px;
@@ -128,7 +130,7 @@ export function stockErrorText(error: StockProjectionError): string {
     <section class="card">
       <form [formGroup]="form" (ngSubmit)="save()">
         <div class="grid">
-          <label>
+          <div class="fld">
             <span i18n>Kho</span>
             <nz-select
               formControlName="warehouseId"
@@ -137,8 +139,8 @@ export function stockErrorText(error: StockProjectionError): string {
               nzShowSearch
               [attr.aria-required]="true"
             />
-          </label>
-          <label>
+          </div>
+          <div class="fld">
             <span i18n>{{ i18n.t('Sản phẩm') }}</span>
             <nz-select
               formControlName="productId"
@@ -147,15 +149,15 @@ export function stockErrorText(error: StockProjectionError): string {
               nzShowSearch
               [attr.aria-required]="true"
             />
-          </label>
-          <label>
+          </div>
+          <div class="fld">
             <span i18n>{{ i18n.t('Loại lượt ghi') }}</span>
             <nz-select
               formControlName="type"
               [nzOptions]="typeOptions"
               [attr.aria-required]="true"
             />
-          </label>
+          </div>
           <label>
             <span i18n>{{ i18n.t('Số lượng') }}</span>
             <input
@@ -166,7 +168,7 @@ export function stockErrorText(error: StockProjectionError): string {
               aria-required="true"
             />
           </label>
-          <label class="span-2">
+          <div class="fld span-2">
             <span i18n>{{
               i18n.t('Lô hàng liên quan (không bắt buộc, bắt buộc khi nhập từ lô hàng)')
             }}</span>
@@ -177,7 +179,7 @@ export function stockErrorText(error: StockProjectionError): string {
               nzAllowClear
               nzShowSearch
             />
-          </label>
+          </div>
           <label class="wide">
             <span i18n>{{ i18n.t('Tham chiếu') }}</span>
             <input nz-input formControlName="reference" maxlength="120" />

@@ -23,6 +23,16 @@ export const EN_MESSAGES: Readonly<Record<string, string>> = {
   'Mở rộng thanh bên': 'Expand sidebar',
   'Đổi ngôn ngữ': 'Change language',
   'Chi nhánh làm việc': 'Working branch',
+  'Ảnh đại diện': 'Profile picture',
+  'Ảnh JPEG, PNG hoặc WebP, tối đa 2 MB.': 'JPEG, PNG or WebP image, up to 2 MB.',
+  'Chỉ nhận ảnh JPEG, PNG hoặc WebP.': 'Only JPEG, PNG or WebP images are accepted.',
+  'Ảnh vượt quá 2 MB.': 'The image exceeds 2 MB.',
+  'Chọn ảnh': 'Choose image',
+  'Lưu ảnh': 'Save image',
+  Hủy: 'Cancel',
+  'Xóa ảnh': 'Remove image',
+  'Không cập nhật được ảnh. Thử lại sau.': 'Could not update the picture. Try again later.',
+  'Không xóa được ảnh. Thử lại sau.': 'Could not remove the picture. Try again later.',
 
   // Nhóm menu
   'Nghiệp vụ': 'Operations',

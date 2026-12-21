@@ -19,6 +19,10 @@ export interface AccessContext {
     roles: Array<string>;
     permissions: Array<string>;
     scopes: ScopeSet;
+    /**
+     * Thời điểm cập nhật ảnh đại diện; null khi chưa có ảnh. Dùng làm khóa làm mới ảnh.
+     */
+    avatarUpdatedAt?: string | null;
     computedAt?: string;
 }
 export enum AccessContextRealmEnum {

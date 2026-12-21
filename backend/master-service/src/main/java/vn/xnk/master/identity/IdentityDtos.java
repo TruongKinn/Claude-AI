@@ -85,7 +85,8 @@ public final class IdentityDtos {
             UUID partnerId,
             List<String> roles,
             List<String> permissions,
-            ScopeSet scopes) {
+            ScopeSet scopes,
+            Instant avatarUpdatedAt) {
     }
 
     /**

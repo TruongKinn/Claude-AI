@@ -56,11 +56,12 @@ public class UserService {
     private final KeycloakAdminClient keycloak;
     private final MasterEventPublisher events;
     private final AccessContextService access;
+    private final AvatarService avatars;
 
     public UserService(UserAccountRepository users, RoleRepository roles, UserScopeRepository scopes,
             UserLimitRepository limits, BranchRepository branches, PartnerRepository partners,
             CurrencyRepository currencies, KeycloakAdminClient keycloak, MasterEventPublisher events,
-            AccessContextService access) {
+            AccessContextService access, AvatarService avatars) {
         this.users = users;
         this.roles = roles;
         this.scopes = scopes;
@@ -71,6 +72,7 @@ public class UserService {
         this.keycloak = keycloak;
         this.events = events;
         this.access = access;
+        this.avatars = avatars;
     }
 
     @Transactional(readOnly = true)
@@ -238,7 +240,8 @@ public class UserService {
                         "Tài khoản không tồn tại hoặc đã bị vô hiệu"));
         AccessContext ctx = access.build(user);
         return new CurrentUser(user.getId(), user.getFullName(), user.getRealm(), user.getLocale(),
-                user.getPartnerId(), roleCodes(user), List.copyOf(ctx.permissions()), scopeSet(ctx));
+                user.getPartnerId(), roleCodes(user), List.copyOf(ctx.permissions()), scopeSet(ctx),
+                avatars.updatedAt(user.getId()));
     }
 
     /** Dữ liệu cho service khác (R7). Trả rỗng khi tài khoản không tồn tại, bị vô hiệu, hoặc khác realm. */

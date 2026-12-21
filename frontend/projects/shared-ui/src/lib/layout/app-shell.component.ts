@@ -10,6 +10,8 @@ import { filter, map } from 'rxjs';
 import { AccessContextStore } from '../access/access-context.store';
 import { AuthService } from '../auth/auth.service';
 import { XnkHelpGuideComponent } from '../help/help-guide.component';
+import { AccountAvatarService } from '../account/account-avatar.service';
+import { AccountAvatarDialogComponent } from '../account/account-avatar-dialog.component';
 import { XnkI18n, xnkT } from '../i18n/xnk-i18n';
 import { SidebarStateService } from './sidebar-state.service';
 import { ThemeService } from './theme.service';
@@ -52,7 +54,9 @@ function readOpenGroups(): Set<string> {
   try {
     const raw = globalThis.localStorage?.getItem(OPEN_GROUPS_STORAGE_KEY);
     const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []);
+    return new Set(
+      Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [],
+    );
   } catch {
     return new Set();
   }
@@ -83,7 +87,19 @@ function routeMatches(route: string, path: string): boolean {
  */
 @Component({
   selector: 'xnk-app-shell',
-  imports: [NgbTooltip, RouterLink, RouterLinkActive, RouterOutlet, NzDrawerModule, OverlayModule, NgTemplateOutlet, XnkMetisMenuDirective, XnkHelpGuideComponent, XnkIconComponent],
+  imports: [
+    NgbTooltip,
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    NzDrawerModule,
+    OverlayModule,
+    NgTemplateOutlet,
+    XnkMetisMenuDirective,
+    XnkHelpGuideComponent,
+    XnkIconComponent,
+    AccountAvatarDialogComponent,
+  ],
   host: {
     '(document:keydown)': 'onKeydown($event)',
   },
@@ -94,7 +110,13 @@ function routeMatches(route: string, path: string): boolean {
           <span class="xnk-shell__mark" aria-hidden="true">X</span>
           <span class="xnk-shell__name" [ngbTooltip]="t(title())">{{ t(title()) }}</span>
           <div class="xnk-shell__tools">
-            <button type="button" class="xnk-shell__icon-btn" data-xnk-action="search" [attr.aria-label]="i18n.t('Tìm kiếm')" [ngbTooltip]="i18n.t('Tìm kiếm')">
+            <button
+              type="button"
+              class="xnk-shell__icon-btn"
+              data-xnk-action="search"
+              [attr.aria-label]="i18n.t('Tìm kiếm')"
+              [ngbTooltip]="i18n.t('Tìm kiếm')"
+            >
               <xnk-icon name="search" />
             </button>
             <ng-content select="[xnkSidebarTools]" />
@@ -110,7 +132,16 @@ function routeMatches(route: string, path: string): boolean {
               @if (menuOpen()) {
                 <xnk-icon name="close" />
               } @else {
-                <svg class="xnk-shell__hamburger" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true" focusable="false">
+                <svg
+                  class="xnk-shell__hamburger"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  aria-hidden="true"
+                  focusable="false"
+                >
                   <path d="M4 7h16M4 12h16M4 17h16" />
                 </svg>
               }
@@ -143,7 +174,9 @@ function routeMatches(route: string, path: string): boolean {
                   </button>
                 } @else {
                   @for (item of group.items; track item.route) {
-                    <ng-container *ngTemplateOutlet="linkTpl; context: { $implicit: item, group: group }" />
+                    <ng-container
+                      *ngTemplateOutlet="linkTpl; context: { $implicit: item, group: group }"
+                    />
                   }
                 }
               }
@@ -159,7 +192,12 @@ function routeMatches(route: string, path: string): boolean {
                       <ul class="mm-collapse xnk-shell__items">
                         @for (item of group.items; track item.route) {
                           <li>
-                            <ng-container *ngTemplateOutlet="linkTpl; context: { $implicit: item, group: group }" />
+                            <ng-container
+                              *ngTemplateOutlet="
+                                linkTpl;
+                                context: { $implicit: item, group: group }
+                              "
+                            />
                           </li>
                         }
                       </ul>
@@ -167,7 +205,9 @@ function routeMatches(route: string, path: string): boolean {
                   } @else {
                     @for (item of group.items; track item.route) {
                       <li>
-                        <ng-container *ngTemplateOutlet="linkTpl; context: { $implicit: item, group: group }" />
+                        <ng-container
+                          *ngTemplateOutlet="linkTpl; context: { $implicit: item, group: group }"
+                        />
                       </li>
                     }
                   }
@@ -185,7 +225,9 @@ function routeMatches(route: string, path: string): boolean {
               #rla="routerLinkActive"
               [attr.aria-current]="rla.isActive ? 'page' : null"
               [attr.aria-label]="compact() ? t(item.label) : null"
-              [ngbTooltip]="compact() ? (group.title ? t(group.title) + ' · ' : '') + t(item.label) : null"
+              [ngbTooltip]="
+                compact() ? (group.title ? t(group.title) + ' · ' : '') + t(item.label) : null
+              "
             >
               <xnk-icon class="xnk-shell__link-icon" [name]="item.icon ?? 'doc'" />
               <span class="xnk-shell__label">{{ t(item.label) }}</span>
@@ -201,12 +243,21 @@ function routeMatches(route: string, path: string): boolean {
           <ng-template
             cdkConnectedOverlay
             [cdkConnectedOverlayOrigin]="flyoutAnchor()!"
-            [cdkConnectedOverlayOpen]="compact() && flyoutGroup() !== null && flyoutAnchor() !== null"
+            [cdkConnectedOverlayOpen]="
+              compact() && flyoutGroup() !== null && flyoutAnchor() !== null
+            "
             [cdkConnectedOverlayPositions]="flyoutPositions"
             (overlayOutsideClick)="closeFlyout()"
             (detach)="closeFlyout()"
           >
-            <div class="xnk-shell__flyout" role="menu" [attr.aria-label]="flyoutGroup() ?? ''" (keydown.escape)="closeFlyout()" (mouseenter)="keepFlyout()" (mouseleave)="scheduleFlyoutClose()">
+            <div
+              class="xnk-shell__flyout"
+              role="menu"
+              [attr.aria-label]="flyoutGroup() ?? ''"
+              (keydown.escape)="closeFlyout()"
+              (mouseenter)="keepFlyout()"
+              (mouseleave)="scheduleFlyoutClose()"
+            >
               <div class="xnk-shell__flyout-title">{{ t(flyoutGroup() ?? '') }}</div>
               @for (item of flyoutItems(); track item.route) {
                 <a
@@ -254,22 +305,49 @@ function routeMatches(route: string, path: string): boolean {
                 <button
                   type="button"
                   class="xnk-shell__avatar-btn"
-                  [attr.aria-label]="i18n.t('Mở rộng thanh bên') + ' · ' + (fullName() || i18n.t('Tài khoản'))"
+                  [attr.aria-label]="
+                    i18n.t('Mở rộng thanh bên') + ' · ' + (fullName() || i18n.t('Tài khoản'))
+                  "
                   [ngbTooltip]="fullName() || i18n.t('Tài khoản')"
                   (click)="sidebar.set(false)"
                 >
-                  <span class="xnk-shell__avatar" aria-hidden="true">{{ initials() }}</span>
+                  @if (avatar.url(); as src) {
+                    <img class="xnk-shell__avatar xnk-shell__avatar--img" [src]="src" alt="" />
+                  } @else {
+                    <span class="xnk-shell__avatar" aria-hidden="true">{{ initials() }}</span>
+                  }
                 </button>
               } @else {
                 <div class="xnk-shell__account">
-                  <span class="xnk-shell__avatar" aria-hidden="true">{{ initials() }}</span>
-                  <span class="xnk-shell__who" [ngbTooltip]="fullName() + (roleLabel() ? ' · ' + roleLabel() : '')">
+                  <button
+                    type="button"
+                    class="xnk-shell__avatar-btn"
+                    [attr.aria-label]="i18n.t('Ảnh đại diện')"
+                    [ngbTooltip]="i18n.t('Ảnh đại diện')"
+                    (click)="avatarOpen.set(true)"
+                  >
+                    @if (avatar.url(); as src) {
+                      <img class="xnk-shell__avatar xnk-shell__avatar--img" [src]="src" alt="" />
+                    } @else {
+                      <span class="xnk-shell__avatar" aria-hidden="true">{{ initials() }}</span>
+                    }
+                  </button>
+                  <span
+                    class="xnk-shell__who"
+                    [ngbTooltip]="fullName() + (roleLabel() ? ' · ' + roleLabel() : '')"
+                  >
                     <span class="xnk-shell__who-name">{{ fullName() || i18n.t('Tài khoản') }}</span>
                     @if (roleLabel()) {
                       <span class="xnk-shell__who-role">{{ roleLabel() }}</span>
                     }
                   </span>
-                  <button type="button" class="xnk-shell__icon-btn" [attr.aria-label]="i18n.t('Đăng xuất')" [ngbTooltip]="i18n.t('Đăng xuất')" (click)="logout()">
+                  <button
+                    type="button"
+                    class="xnk-shell__icon-btn"
+                    [attr.aria-label]="i18n.t('Đăng xuất')"
+                    [ngbTooltip]="i18n.t('Đăng xuất')"
+                    (click)="logout()"
+                  >
                     <xnk-icon name="logout" />
                   </button>
                 </div>
@@ -291,7 +369,9 @@ function routeMatches(route: string, path: string): boolean {
                   type="button"
                   class="xnk-shell__lang-btn"
                   [attr.aria-label]="i18n.t('Đổi ngôn ngữ')"
-                  [ngbTooltip]="i18n.t('Ngôn ngữ') + ': ' + (i18n.locale() === 'vi' ? 'Tiếng Việt' : 'English')"
+                  [ngbTooltip]="
+                    i18n.t('Ngôn ngữ') + ': ' + (i18n.locale() === 'vi' ? 'Tiếng Việt' : 'English')
+                  "
                   (click)="toggleLocale()"
                 >
                   {{ i18n.locale() === 'vi' ? 'VI' : 'EN' }}
@@ -326,7 +406,9 @@ function routeMatches(route: string, path: string): boolean {
                     [attr.aria-pressed]="i18n.locale() === 'vi'"
                     [attr.lang]="'vi'"
                     (click)="i18n.setLocale('vi')"
-                  >VI</button>
+                  >
+                    VI
+                  </button>
                   <button
                     type="button"
                     class="xnk-shell__seg-btn"
@@ -334,7 +416,9 @@ function routeMatches(route: string, path: string): boolean {
                     [attr.aria-pressed]="i18n.locale() === 'en'"
                     [attr.lang]="'en'"
                     (click)="i18n.setLocale('en')"
-                  >EN</button>
+                  >
+                    EN
+                  </button>
                 </div>
                 <button
                   type="button"
@@ -374,10 +458,25 @@ function routeMatches(route: string, path: string): boolean {
           aria-controls="xnk-shell-menu"
           [attr.aria-expanded]="!compact()"
           [attr.aria-label]="compact() ? i18n.t('Mở rộng thanh bên') : i18n.t('Thu gọn thanh bên')"
-          [ngbTooltip]="(compact() ? i18n.t('Mở rộng thanh bên') : i18n.t('Thu gọn thanh bên')) + ' (' + shortcutHint + ')'"
+          [ngbTooltip]="
+            (compact() ? i18n.t('Mở rộng thanh bên') : i18n.t('Thu gọn thanh bên')) +
+            ' (' +
+            shortcutHint +
+            ')'
+          "
           (click)="sidebar.toggle()"
         >
-          <svg class="xnk-shell__collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+          <svg
+            class="xnk-shell__collapse-icon"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+            focusable="false"
+          >
             <path d="M11 17l-5-5 5-5M18 17l-5-5 5-5" />
           </svg>
           @if (!compact()) {
@@ -402,6 +501,8 @@ function routeMatches(route: string, path: string): boolean {
         <xnk-help-guide [audience]="store.isPartner() ? 'partner' : 'internal'" />
       </ng-container>
     </nz-drawer>
+
+    <xnk-account-avatar-dialog [visible]="avatarOpen()" (closed)="avatarOpen.set(false)" />
   `,
   styles: `
     :host {
@@ -489,7 +590,9 @@ function routeMatches(route: string, path: string): boolean {
       background: transparent;
       color: var(--xnk-text-muted);
       cursor: pointer;
-      transition: background-color 150ms ease, color 150ms ease;
+      transition:
+        background-color 150ms ease,
+        color 150ms ease;
 
       &:hover {
         background: var(--xnk-hover);
@@ -613,7 +716,9 @@ function routeMatches(route: string, path: string): boolean {
       letter-spacing: 0.02em;
       text-align: left;
       cursor: pointer;
-      transition: background-color 150ms ease, color 150ms ease;
+      transition:
+        background-color 150ms ease,
+        color 150ms ease;
 
       &:hover {
         background: var(--xnk-hover);
@@ -953,6 +1058,11 @@ function routeMatches(route: string, path: string): boolean {
       font-weight: 600;
     }
 
+    .xnk-shell__avatar--img {
+      object-fit: cover;
+      padding: 0;
+    }
+
     .xnk-shell__avatar-btn {
       display: inline-grid;
       place-items: center;
@@ -1032,7 +1142,9 @@ function routeMatches(route: string, path: string): boolean {
       font-weight: 600;
       letter-spacing: 0.04em;
       cursor: pointer;
-      transition: background-color 150ms ease, color 150ms ease;
+      transition:
+        background-color 150ms ease,
+        color 150ms ease;
 
       &:hover {
         color: var(--xnk-text);
@@ -1237,16 +1349,26 @@ export class AppShellComponent {
   protected readonly liquidGlass = inject(LiquidGlassService);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  protected readonly avatar = inject(AccountAvatarService);
+  /** Đồng bộ ảnh đại diện theo người dùng hiện tại (tải khi đăng nhập, thu hồi khi đăng xuất). */
+  private readonly avatarSync = effect(() => this.avatar.sync(this.store.user()));
 
   protected readonly helpOpen = signal(false);
+  protected readonly avatarOpen = signal(false);
 
   /** Khoá thay đổi cấu trúc menu: MetisMenu khởi tạo lại khi nhóm hoặc số mục đổi. */
-  protected readonly menuKey = computed(() => this.groups().map((g) => g.title + ":" + g.items.length).join("|"));
+  protected readonly menuKey = computed(() =>
+    this.groups()
+      .map((g) => g.title + ':' + g.items.length)
+      .join('|'),
+  );
 
   /* Thu gọn: bấm icon nhóm để mở bảng liệt kê các mục của nhóm */
   protected readonly flyoutGroup = signal<string | null>(null);
   protected readonly flyoutAnchor = signal<HTMLElement | null>(null);
-  protected readonly flyoutItems = computed<NavItem[]>(() => this.groups().find((g) => g.title === this.flyoutGroup())?.items ?? []);
+  protected readonly flyoutItems = computed<NavItem[]>(
+    () => this.groups().find((g) => g.title === this.flyoutGroup())?.items ?? [],
+  );
   protected readonly flyoutPositions: ConnectedPosition[] = [
     { originX: 'end', originY: 'top', overlayX: 'start', overlayY: 'top', offsetX: 10 },
     { originX: 'end', originY: 'bottom', overlayX: 'start', overlayY: 'bottom', offsetX: 10 },
@@ -1296,7 +1418,9 @@ export class AppShellComponent {
     if (!parts.length) {
       return '?';
     }
-    return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return (
+      parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0]
+    ).toUpperCase();
   });
   protected readonly roleLabel = computed(() => this.store.user()?.roles?.[0] ?? '');
 
@@ -1305,7 +1429,9 @@ export class AppShellComponent {
   readonly branches = input<readonly ShellBranch[]>([]);
 
   readonly visibleItems = computed(() =>
-    this.navItems().filter((item) => !item.permissions || this.store.hasAllPermissions(item.permissions)),
+    this.navItems().filter(
+      (item) => !item.permissions || this.store.hasAllPermissions(item.permissions),
+    ),
   );
 
   /** Gom mục theo nhóm, giữ thứ tự nhóm xuất hiện đầu tiên. Mục không có nhóm có tiêu đề rỗng (luôn hiện). */

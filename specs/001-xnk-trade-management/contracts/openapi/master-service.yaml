@@ -33,6 +33,58 @@ paths:
               schema: { $ref: '#/components/schemas/CurrentUser' }
         '401': { $ref: 'common.yaml#/components/responses/Unauthorized' }
 
+  /me/avatar:
+    get:
+      tags: [me]
+      operationId: getMyAvatar
+      summary: Ảnh đại diện của người đăng nhập
+      x-required-permission: null
+      responses:
+        '200':
+          description: Ảnh (JPEG, PNG hoặc WebP)
+          content:
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/png: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '401': { $ref: 'common.yaml#/components/responses/Unauthorized' }
+        '404': { description: Chưa có ảnh đại diện }
+    put:
+      tags: [me]
+      operationId: replaceMyAvatar
+      summary: Thay ảnh đại diện (tối đa 2 MB, JPEG, PNG hoặc WebP, kiểm tra theo nội dung)
+      x-required-permission: null
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '200':
+          description: Thông tin người dùng sau khi cập nhật
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentUser' }
+        '401': { $ref: 'common.yaml#/components/responses/Unauthorized' }
+        '413': { description: Ảnh quá lớn }
+        '415': { description: Không phải ảnh JPEG, PNG hoặc WebP }
+        '422': { description: Thiếu tệp }
+    delete:
+      tags: [me]
+      operationId: removeMyAvatar
+      summary: Xóa ảnh đại diện
+      x-required-permission: null
+      responses:
+        '200':
+          description: Thông tin người dùng sau khi cập nhật
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CurrentUser' }
+        '401': { $ref: 'common.yaml#/components/responses/Unauthorized' }
+
   /users:
     get:
       tags: [users]
@@ -690,6 +742,11 @@ components:
           type: array
           items: { type: string }
         scopes: { $ref: '#/components/schemas/ScopeSet' }
+        avatarUpdatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Thời điểm cập nhật ảnh đại diện; null khi chưa có ảnh. Dùng làm khóa làm mới ảnh.
     AccessContext:
       allOf:
         - $ref: '#/components/schemas/CurrentUser'

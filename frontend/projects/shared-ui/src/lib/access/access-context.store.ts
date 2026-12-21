@@ -32,6 +32,11 @@ export class AccessContextStore {
     return this.inFlight;
   }
 
+  /** Cập nhật người dùng sau khi đổi ảnh đại diện (phản hồi PUT/DELETE /me/avatar). */
+  setUser(user: CurrentUser): void {
+    this._user.set(user);
+  }
+
   hasPermission(permission: string): boolean {
     return this.permissionSet().has(permission);
   }

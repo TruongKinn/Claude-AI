@@ -80,6 +80,7 @@ Dữ liệu mẫu cần có để các kịch bản chạy được:
 | Biểu thuế | mã HS mẫu có thuế nhập khẩu và VAT, trong đó một mã có **hai** biểu với ngày hiệu lực khác nhau |
 | Ngưỡng duyệt | hợp đồng USD từ 100.000 trở lên cần Giám đốc XNK |
 | Dữ liệu hai chi nhánh | chạy `deploy/seed/two-branch-demo.sql` (sau SeedRunner): HCM có hợp đồng `HD-DEMO-HCM-*`, đơn `DH-DEMO-HCM-*`, lô hàng `LH-DEMO-HCM-*`, chứng từ `CT-DEMO-HCM-*`, kho `HCM-KHO-01`; HN có kho `HN-KHO-01`. Dọn dẹp: `deploy/seed/two-branch-demo-clean.sql` |
+| Dữ liệu hộp duyệt (xem biểu đồ) | chạy `deploy/seed/approval-inbox-demo.sql` (sau SeedRunner): 100 hợp đồng `HD-DEMO-AP-*` chờ duyệt (HCM, một nửa cần Giám đốc XNK) và 100 đơn `DH-DEMO-AP-*` chờ duyệt (HN). Dọn dẹp: `deploy/seed/approval-inbox-demo-clean.sql` |
 
 Mật khẩu của tài khoản mẫu sinh ngẫu nhiên khi seed và ghi vào `deploy/.env.local` (không commit). Không có mật khẩu mặc định trong mã.
 

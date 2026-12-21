@@ -1,6 +1,6 @@
 import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AccessContextStore, XnkI18n } from 'shared-ui';
+import { AccessContextStore, AccountAvatarService, XnkI18n } from 'shared-ui';
 import { orderStatusLabel, orderStatusTone } from '../trade/trade-labels';
 import type { ChartTone } from './dashboard-charts.logic';
 import { donutGradient, donutSegments, type DonutSegment } from './dashboard-aside.logic';
@@ -42,6 +42,10 @@ const TONE_COLOR: Record<ChartTone, string> = {
       text-align: center;
       background: linear-gradient(180deg, var(--dash-card-hi), var(--dash-card));
     }
+    .avatar--img {
+      object-fit: cover;
+      padding: 0;
+    }
     .avatar {
       width: 76px;
       height: 76px;
@@ -54,7 +58,9 @@ const TONE_COLOR: Record<ChartTone, string> = {
       letter-spacing: 0.02em;
       color: var(--dash-text);
       background: var(--dash-track);
-      box-shadow: 0 0 0 3px var(--dash-card), 0 0 0 4px var(--dash-accent);
+      box-shadow:
+        0 0 0 3px var(--dash-card),
+        0 0 0 4px var(--dash-accent);
     }
     .name {
       margin: 0;
@@ -170,7 +176,11 @@ const TONE_COLOR: Record<ChartTone, string> = {
   `,
   template: `
     <section class="card profile" [attr.aria-label]="i18n.t('Hồ sơ người dùng')">
-      <div class="avatar" aria-hidden="true">{{ initials() }}</div>
+      @if (avatar.url(); as url) {
+        <img class="avatar avatar--img" [src]="url" alt="" />
+      } @else {
+        <div class="avatar" aria-hidden="true">{{ initials() }}</div>
+      }
       <p class="name">{{ user()?.fullName || '—' }}</p>
       <p class="role">{{ roleText() }}</p>
     </section>
@@ -204,7 +214,11 @@ const TONE_COLOR: Record<ChartTone, string> = {
                   <span class="xnk-num legend__pct">{{ s.percent }}%</span>
                 </div>
                 <div class="legend__track" aria-hidden="true">
-                  <span class="legend__fill" [style.width.%]="s.percent" [style.background]="s.color"></span>
+                  <span
+                    class="legend__fill"
+                    [style.width.%]="s.percent"
+                    [style.background]="s.color"
+                  ></span>
                 </div>
               </li>
             }
@@ -216,6 +230,7 @@ const TONE_COLOR: Record<ChartTone, string> = {
 })
 export class DashboardAsideComponent {
   protected readonly i18n = inject(XnkI18n);
+  protected readonly avatar = inject(AccountAvatarService);
   private readonly access = inject(AccessContextStore);
   private readonly api = inject(DASHBOARD_DATA_API);
   private readonly destroyRef = inject(DestroyRef);
@@ -225,10 +240,14 @@ export class DashboardAsideComponent {
   readonly initials = computed(() => {
     const name = this.access.user()?.fullName?.trim() ?? '';
     const parts = name.split(/\s+/).filter(Boolean);
-    return parts.length ? (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() : '•';
+    return parts.length
+      ? (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
+      : '•';
   });
 
-  readonly canSeeOrders = computed(() => (this.access.user()?.permissions ?? []).includes('order:read'));
+  readonly canSeeOrders = computed(() =>
+    (this.access.user()?.permissions ?? []).includes('order:read'),
+  );
 
   readonly data = signal<OrdersByStatusData | null>(null);
   readonly error = signal(false);

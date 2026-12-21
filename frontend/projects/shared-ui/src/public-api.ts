@@ -7,6 +7,11 @@ export * from './lib/auth/pkce';
 export * from './lib/auth/auth.service';
 export * from './lib/auth/auth.interceptor';
 export * from './lib/access/access-context.store';
+export {
+  AccountAvatarService,
+  AVATAR_MAX_BYTES,
+  validateAvatarFile,
+} from './lib/account/account-avatar.service';
 export * from './lib/access/permission.guard';
 export * from './lib/access/has-permission.directive';
 export * from './lib/http/problem-details';

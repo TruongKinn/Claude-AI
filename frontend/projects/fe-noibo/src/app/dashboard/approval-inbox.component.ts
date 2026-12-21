@@ -109,11 +109,17 @@ const INBOX_LIMIT = 20;
         @if (sections().contracts) {
           <section class="card" aria-labelledby="inbox-contracts">
             <div class="card__head">
-              <h2 class="card__title" id="inbox-contracts" i18n>{{ i18n.t('Hợp đồng chờ duyệt') }}</h2>
+              <h2 class="card__title" id="inbox-contracts" i18n>
+                {{ i18n.t('Hợp đồng chờ duyệt') }}
+              </h2>
               <span class="count xnk-num">{{ contractRows().length }}</span>
             </div>
             @if (contractError()) {
-              <p class="note" role="alert" i18n>{{ i18n.t('Không tải được hợp đồng chờ duyệt.') }}</p>
+              <p class="note" role="alert" i18n>
+                {{ i18n.t('Không tải được hợp đồng chờ duyệt.') }}
+              </p>
+            } @else if (contractRows().length === 0) {
+              <p class="note" i18n>{{ i18n.t('Không có hợp đồng nào chờ duyệt.') }}</p>
             } @else {
               <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
                 <thead>
@@ -122,7 +128,9 @@ const INBOX_LIMIT = 20;
                     <th scope="col" i18n>{{ i18n.t('Đối tác') }}</th>
                     <th scope="col" class="num" i18n>{{ i18n.t('Giá trị') }}</th>
                     <th scope="col" i18n>{{ i18n.t('Ngày ký') }}</th>
-                    <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
+                    <th scope="col">
+                      <span class="muted" i18n>{{ i18n.t('Thao tác') }}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -137,10 +145,12 @@ const INBOX_LIMIT = 20;
                       </td>
                       <td class="num xnk-num">{{ formatMoney(c.totalValue) }} {{ c.currency }}</td>
                       <td class="xnk-num">{{ dateText(c.signedDate) }}</td>
-                      <td><a class="link" [routerLink]="['/contracts', c.id]" i18n>{{ i18n.t('Mở') }}</a></td>
+                      <td>
+                        <a class="link" [routerLink]="['/contracts', c.id]" i18n>{{
+                          i18n.t('Mở')
+                        }}</a>
+                      </td>
                     </tr>
-                  } @empty {
-                    <tr><td colspan="5" class="note" i18n>{{ i18n.t('Không có hợp đồng nào chờ duyệt.') }}</td></tr>
                   }
                 </tbody>
               </nz-table>
@@ -155,7 +165,11 @@ const INBOX_LIMIT = 20;
               <span class="count xnk-num">{{ orderRows().length }}</span>
             </div>
             @if (orderError()) {
-              <p class="note" role="alert" i18n>{{ i18n.t('Không tải được đơn hàng chờ duyệt.') }}</p>
+              <p class="note" role="alert" i18n>
+                {{ i18n.t('Không tải được đơn hàng chờ duyệt.') }}
+              </p>
+            } @else if (orderRows().length === 0) {
+              <p class="note" i18n>{{ i18n.t('Không có đơn hàng nào chờ duyệt.') }}</p>
             } @else {
               <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
                 <thead>
@@ -164,7 +178,9 @@ const INBOX_LIMIT = 20;
                     <th scope="col" i18n>{{ i18n.t('Đối tác') }}</th>
                     <th scope="col" class="num" i18n>{{ i18n.t('Tổng tiền') }}</th>
                     <th scope="col" i18n>{{ i18n.t('Ngày đơn') }}</th>
-                    <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
+                    <th scope="col">
+                      <span class="muted" i18n>{{ i18n.t('Thao tác') }}</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -174,10 +190,10 @@ const INBOX_LIMIT = 20;
                       <td>{{ partnerName(o.partnerId) }}</td>
                       <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
                       <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
-                      <td><a class="link" [routerLink]="['/orders', o.id]" i18n>{{ i18n.t('Mở') }}</a></td>
+                      <td>
+                        <a class="link" [routerLink]="['/orders', o.id]" i18n>{{ i18n.t('Mở') }}</a>
+                      </td>
                     </tr>
-                  } @empty {
-                    <tr><td colspan="5" class="note" i18n>{{ i18n.t('Không có đơn hàng nào chờ duyệt.') }}</td></tr>
                   }
                 </tbody>
               </nz-table>
@@ -200,7 +216,11 @@ export class ApprovalInboxComponent {
   /** Mục nào hiện: theo quyền của người đăng nhập (approvalInboxSections). */
   readonly sections = computed(() => {
     const user = this.access.user();
-    return approvalInboxSections({ id: user?.id ?? '', permissions: user?.permissions ?? [], roles: user?.roles ?? [] });
+    return approvalInboxSections({
+      id: user?.id ?? '',
+      permissions: user?.permissions ?? [],
+      roles: user?.roles ?? [],
+    });
   });
 
   readonly contractRows = signal<ContractItem[]>([]);

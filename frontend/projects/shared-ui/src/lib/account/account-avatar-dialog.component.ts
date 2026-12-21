@@ -7,6 +7,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { NzModalModule } from 'ng-zorro-antd/modal';
 import { AccessContextStore } from '../access/access-context.store';
@@ -182,8 +183,11 @@ export class AccountAvatarDialogComponent {
     // Mở lại hộp thoại thì bỏ ảnh chưa lưu và thông báo cũ.
     effect(() => {
       if (this.visible()) {
-        this.resetPending();
-        this.error.set(null);
+        // untracked: resetPending đọc các signal của chính nó, không được đưa vào phụ thuộc của effect.
+        untracked(() => {
+          this.resetPending();
+          this.error.set(null);
+        });
       }
     });
   }

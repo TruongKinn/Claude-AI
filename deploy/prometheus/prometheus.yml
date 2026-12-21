@@ -17,6 +17,11 @@ scrape_configs:
 
   - job_name: xnk-services
     metrics_path: /actuator/prometheus
+    # Token của client svc-internal (realm xnk-internal), lấy tự động qua client_credentials.
+    oauth2:
+      client_id: svc-internal
+      client_secret_file: /run/secrets/svc_internal_secret
+      token_url: http://keycloak:8080/realms/xnk-internal/protocol/openid-connect/token
     static_configs:
       - targets: ["host.docker.internal:8081"]
         labels: { service: master-service }

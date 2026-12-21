@@ -1,12 +1,15 @@
 package vn.xnk.logistics.scan;
 
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.concurrent.atomic.AtomicReference;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import vn.xnk.common.batch.BatchSupport;
 import vn.xnk.common.jobs.JobOutcome;
 import vn.xnk.common.jobs.JobSpec;
+import vn.xnk.logistics.reminder.ShipmentReminderJob;
 
 /**
  * Khai báo job quét mã độc cho lịch có thể sửa và màn hình cấu hình job. Job chạy mỗi vài giây nên
@@ -24,6 +27,8 @@ public class LogisticsJobSpecs {
     static final String SCAN_CRON = "*/5 * * * * *";
     static final String SCAN_TIME_ZONE = "Asia/Ho_Chi_Minh";
     static final Duration SCAN_LOCK_AT_MOST = Duration.ofMinutes(5);
+    static final String REMINDER_CRON = "0 0 8 * * *";
+    static final Duration REMINDER_LOCK_AT_MOST = Duration.ofMinutes(30);
 
     @Bean
     JobSpec malwareScanSpec(ScanService scanService, BatchSupport batch) {
@@ -34,6 +39,18 @@ public class LogisticsJobSpecs {
                             // scanPending trả số tệp đã xử lý trong lượt; lỗi từng tệp được ghi log và tệp giữ PENDING.
                             outcome.set(JobOutcome.completed(scanService.scanPending(), null, null)));
                     return ran ? outcome.get() : JobOutcome.skipped("Một instance khác đang quét tệp");
+                });
+    }
+
+    /** Nhắc chứng từ thiếu: mỗi sáng 08:00 giờ Việt Nam. Không gửi trùng trong ngày (bảng shipment_reminder_log). */
+    @Bean
+    JobSpec shipmentReminderSpec(ShipmentReminderJob reminder, BatchSupport batch) {
+        return new JobSpec(ShipmentReminderJob.JOB, "Nhắc chứng từ thiếu cho lô hàng", SERVICE, REMINDER_CRON,
+                SCAN_TIME_ZONE, ShipmentReminderJob.LOCK, true, false, () -> {
+                    AtomicReference<JobOutcome> outcome = new AtomicReference<>();
+                    boolean ran = batch.runExclusively(ShipmentReminderJob.LOCK, REMINDER_LOCK_AT_MOST, () ->
+                            outcome.set(reminder.run(LocalDate.now(ZoneId.of(SCAN_TIME_ZONE)))));
+                    return ran ? outcome.get() : JobOutcome.skipped("Một instance khác đang nhắc chứng từ");
                 });
     }
 }

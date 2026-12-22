@@ -49,3 +49,8 @@ export function workflowErrorMessage(err: unknown): string {
   if (status === 409) return xnkT('Quy trình vừa thay đổi. Tải lại rồi thử lại.');
   return xnkT('Không thực hiện được. Thử lại sau.');
 }
+
+/** Bước EVENT chỉ hoàn thành theo sự kiện nghiệp vụ; backend trả 409 nếu bấm tay. */
+export function canComplete(node: { type: string }): boolean {
+  return node.type !== 'EVENT';
+}

@@ -9,7 +9,7 @@ import { firstValueFrom } from 'rxjs';
 import { TopbarComponent, WorkflowTimelineComponent, XnkI18n, nodeTone, timeLabel, toneLabel, xnkT } from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../shared/list-page.styles';
 import { NodeAction, WORKFLOW_API, WorkflowInstance } from './workflow.api';
-import { workflowErrorMessage } from './workflow.logic';
+import { canComplete, workflowErrorMessage } from './workflow.logic';
 
 /** Tiến độ quy trình của một đơn (/orders/:id/workflow): đang ở đâu, ai xử lý tiếp, còn bao lâu. */
 @Component({
@@ -92,7 +92,9 @@ import { workflowErrorMessage } from './workflow.logic';
               @if (node.status === 'PAUSED') {
                 <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="act(instance, node.id, 'resume')">{{ i18n.t('Tiếp tục') }}</button>
               } @else {
-                <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="act(instance, node.id, 'complete')">{{ i18n.t('Hoàn thành') }}</button>
+                @if (canComplete(node)) {
+                  <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="act(instance, node.id, 'complete')">{{ i18n.t('Hoàn thành') }}</button>
+                }
                 <button nz-button type="button" [disabled]="busy()" (click)="act(instance, node.id, 'pause')">{{ i18n.t('Tạm dừng') }}</button>
                 @if (node.canReject) {
                   <button nz-button nzDanger type="button" [disabled]="busy()" (click)="act(instance, node.id, 'reject')">{{ i18n.t('Trả lại') }}</button>
@@ -118,6 +120,7 @@ export class OrderWorkflowComponent implements OnInit {
   protected readonly reason = new FormControl('', { nonNullable: true });
   private readonly picked = signal<Record<string, string>>({});
 
+  protected readonly canComplete = canComplete;
   protected readonly nodeTone = nodeTone;
   protected readonly toneLabel = toneLabel;
   protected readonly timeLabel = timeLabel;

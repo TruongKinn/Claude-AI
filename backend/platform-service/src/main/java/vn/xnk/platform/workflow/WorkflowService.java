@@ -23,6 +23,8 @@ import vn.xnk.common.security.Realm;
 import vn.xnk.common.util.Ids;
 import vn.xnk.common.web.ApiException;
 import vn.xnk.common.web.ErrorCode;
+import vn.xnk.platform.notification.Notification;
+import vn.xnk.platform.notification.NotificationRepository;
 import vn.xnk.platform.notification.RecipientDirectory;
 import vn.xnk.platform.notification.RecipientDirectory.Recipient;
 import vn.xnk.platform.workflow.definition.CalendarType;
@@ -71,6 +73,9 @@ public class WorkflowService {
         static final Timing NONE = new Timing(null, null, 0, null, null);
     }
 
+    private static final TypeReference<Map<String, String>> VARIABLES = new TypeReference<>() {
+    };
+
     private static final TypeReference<Map<String, MarketBranch>> BRANCHES = new TypeReference<>() {
     };
 
@@ -79,26 +84,32 @@ public class WorkflowService {
     private final DefinitionService definitions;
     private final MasterRefClient master;
     private final RecipientDirectory directory;
+    private final NotificationRepository notifications;
     private final WorkflowEngine engine = new WorkflowEngine();
 
     public WorkflowService(JdbcTemplate jdbc, ObjectMapper json, DefinitionService definitions,
-            MasterRefClient master, RecipientDirectory directory) {
+            MasterRefClient master, RecipientDirectory directory, NotificationRepository notifications) {
         this.jdbc = jdbc;
         this.json = json;
         this.definitions = definitions;
         this.master = master;
         this.directory = directory;
+        this.notifications = notifications;
     }
 
     /** Tạo lần chạy cho đơn mới nếu có định nghĩa khớp chiều giao dịch và nước đối tác. */
     @Transactional
-    public void createForOrder(UUID orderId, String orderNo, UUID partnerId, UUID branchId, String direction) {
+    public void createForOrder(UUID orderId, String orderNo, UUID partnerId, UUID branchId, String direction,
+            Instant occurredAt) {
+        lockOrder(orderId);
         if (instanceByOrder(orderId).isPresent()) {
             return;
         }
         String country = master.partnerCountry(partnerId);
         var published = definitions.latestPublished(direction, country);
-        if (published.isEmpty()) {
+        // Đơn tạo trước lần công bố đầu (đọc lại topic khi mới bật) không chạy quy trình.
+        if (published.isEmpty() || occurredAt.isBefore(definitions.firstPublishedAt(direction, country))) {
+            forgetPending(orderId);
             return;
         }
         WorkflowDefinition def = published.get().definition();
@@ -127,12 +138,32 @@ public class WorkflowService {
                 "INSERT INTO platform.workflow_node (instance_id, node_id, status) VALUES (?, ?, 'WAITING')",
                 id, n.id()));
         apply(id, (d, s) -> engine.start(d, Instant.now()), null, null);
+        jdbc.query("SELECT event_type, payload::text AS payload FROM platform.workflow_pending_event "
+                        + "WHERE order_id = ? ORDER BY id",
+                (rs, n) -> Map.entry(rs.getString("event_type"), json.readValue(rs.getString("payload"), VARIABLES)),
+                orderId).forEach(e -> applyEvent(id, e.getKey(), e.getValue()));
+        forgetPending(orderId);
     }
 
-    /** Sự kiện nghiệp vụ của một đơn: báo cho mọi bước EVENT khớp. */
+    /**
+     * Sự kiện nghiệp vụ của một đơn: báo cho mọi bước EVENT khớp. Đơn chưa có lần chạy (hai topic không giữ
+     * thứ tự với nhau) thì cất sự kiện, áp ngay khi lần chạy được tạo.
+     */
     @Transactional
     public void onOrderEvent(UUID orderId, String eventType, Map<String, String> payload) {
-        instanceByOrder(orderId).filter(i -> "ACTIVE".equals(i.status())).ifPresent(i -> apply(i.id(), (def, state) -> {
+        lockOrder(orderId);
+        var instance = instanceByOrder(orderId);
+        if (instance.isEmpty()) {
+            jdbc.update("INSERT INTO platform.workflow_pending_event (id, order_id, event_type, payload, received_at) "
+                            + "VALUES (?, ?, ?, ?::jsonb, ?)", Ids.newUuidV7(), orderId, eventType,
+                    json.writeValueAsString(payload), Timestamp.from(Instant.now()));
+            return;
+        }
+        instance.filter(i -> "ACTIVE".equals(i.status())).ifPresent(i -> applyEvent(i.id(), eventType, payload));
+    }
+
+    private void applyEvent(UUID instanceId, String eventType, Map<String, String> payload) {
+        apply(instanceId, (def, state) -> {
             RunState next = state;
             for (NodeDef n : def.nodes()) {
                 if (n.type() == NodeType.EVENT && eventType.equals(n.event()) && n.when().entrySet().stream()
@@ -141,7 +172,17 @@ public class WorkflowService {
                 }
             }
             return next;
-        }, null, null));
+        }, null, null);
+    }
+
+    /** Khóa theo đơn đến hết transaction: hai topic được đọc song song. */
+    private void lockOrder(UUID orderId) {
+        jdbc.query("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> {
+        }, orderId.toString());
+    }
+
+    private void forgetPending(UUID orderId) {
+        jdbc.update("DELETE FROM platform.workflow_pending_event WHERE order_id = ?", orderId);
     }
 
     @Transactional
@@ -264,10 +305,24 @@ public class WorkflowService {
                                 + "VALUES (?, ?, ?, ?, ?, ?)",
                         instanceId, n.id(), next.status().name(), actor, reason, ts(now));
             }
+            if (n.type() == NodeType.MANUAL && next.status() == NodeStatus.READY
+                    && old.status() != NodeStatus.READY && old.status() != NodeStatus.PAUSED) {
+                notifyReady(n, instance, now);
+            }
         }
         if (after.completed()) {
             jdbc.update("UPDATE platform.workflow_instance SET status = 'COMPLETED' WHERE id = ?", instanceId);
         }
+    }
+
+    /** Người phụ trách ở chi nhánh kia không thấy đơn trong danh sách, nên thông báo là đường vào việc của họ. */
+    private void notifyReady(NodeDef node, Instance instance, Instant now) {
+        UUID eventId = Ids.newUuidV7();
+        String order = instance.orderNo() == null ? instance.orderId().toString() : instance.orderNo();
+        directory.internalWith(node.permission(), branchOf(node, instance).id(), true)
+                .forEach(r -> notifications.save(new Notification(Ids.newUuidV7(), r.userId(), "workflow.task_ready",
+                        "Đến lượt bạn: " + node.name(), "Đơn " + order + " — bước \"" + node.name() + "\"",
+                        "/orders/" + instance.orderId() + "/workflow", eventId, now)));
     }
 
     private Timing timing(NodeDef n, Instance instance, NodeState old, NodeState next, Timing t, Instant now) {

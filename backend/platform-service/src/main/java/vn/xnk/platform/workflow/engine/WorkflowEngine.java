@@ -29,7 +29,10 @@ public class WorkflowEngine {
     public RunState eventSeen(WorkflowDefinition d, RunState s, String id, Instant now) {
         NodeState n = s.node(id);
         if (n.status() == NodeStatus.READY) {
-            return complete(d, s, id, now);
+            // Ghi nhớ cả khi hoàn thành ngay: bước bị mở lại do trả lại ở thượng nguồn sẽ không có sự kiện lần hai.
+            Map<String, NodeState> nodes = copy(s);
+            nodes.put(id, new NodeState(id, n.status(), n.readyAt(), n.doneAt(), now));
+            return complete(d, new RunState(nodes), id, now);
         }
         if ((n.status() == NodeStatus.WAITING || n.status() == NodeStatus.PAUSED) && n.eventSeenAt() == null) {
             Map<String, NodeState> nodes = copy(s);

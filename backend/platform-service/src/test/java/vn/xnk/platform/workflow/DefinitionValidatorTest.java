@@ -82,4 +82,9 @@ class DefinitionValidatorTest {
         NodeDef n = new NodeDef("A B", "", "VN", null, "order:update", List.of(), null, null, null, null);
         assertThat(codes(n)).containsOnly("INVALID_FIELD");
     }
+
+    @Test
+    void onRejectCannotPointToAnEventNode() {
+        assertThat(codes(Samples.booked("b"), Samples.review("c", "b", "b"))).containsExactly("BAD_ON_REJECT");
+    }
 }

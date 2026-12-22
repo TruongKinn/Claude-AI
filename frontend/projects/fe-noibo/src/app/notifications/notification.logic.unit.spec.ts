@@ -82,6 +82,10 @@ describe('notificationRoute', () => {
     expect(notificationRoute('/partners/p1')).toBe('/partners/p1');
   });
 
+  it('giữ đường dẫn tiến độ quy trình: người chi nhánh khác không mở được trang đơn', () => {
+    expect(notificationRoute('/orders/abc/workflow')).toBe('/orders/abc/workflow');
+  });
+
   it('trả về null khi không có liên kết hoặc không nhận ra', () => {
     expect(notificationRoute(null)).toBeNull();
     expect(notificationRoute('')).toBeNull();

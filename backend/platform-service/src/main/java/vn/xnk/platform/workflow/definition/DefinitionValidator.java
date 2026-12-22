@@ -65,7 +65,9 @@ public class DefinitionValidator {
             if (!HOME_MARKET.equals(n.market()) && blank(d.branches().get(n.market()))) {
                 problems.add(new Problem(n.id(), "MISSING_BRANCH"));
             }
-            if (n.onReject() != null && !ancestors(n, byId).contains(n.onReject())) {
+            // Bước EVENT không mở lại được: sự kiện nghiệp vụ không phát lại.
+            if (n.onReject() != null && (!ancestors(n, byId).contains(n.onReject())
+                    || byId.get(n.onReject()).type() == NodeType.EVENT)) {
                 problems.add(new Problem(n.id(), "BAD_ON_REJECT"));
             }
         }

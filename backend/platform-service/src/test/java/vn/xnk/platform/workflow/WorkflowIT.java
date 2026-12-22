@@ -23,6 +23,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
+import vn.xnk.common.event.EventEnvelope;
 import vn.xnk.common.security.Realm;
 import vn.xnk.common.util.Ids;
 import vn.xnk.platform.support.AbstractPlatformIT;
@@ -194,6 +195,47 @@ class WorkflowIT extends AbstractPlatformIT {
                 .getResponse().getContentAsString()).isEqualTo("[]");
     }
 
+    @Test
+    void eventsArrivingBeforeTheOrderAreAppliedWhenTheFlowStarts() throws Exception {
+        publishSample();
+        UUID orderId = Ids.newUuidV7();
+
+        event("order.approved", Map.of("orderId", orderId.toString()));
+        order(orderId, "EXPORT", "KR");
+
+        assertThat(statusOf(instanceId(orderId), user(ALL, HCM), "order_ok")).isEqualTo("DONE");
+    }
+
+    @Test
+    void ordersCreatedBeforeTheFirstPublicationNeverStartAFlow() throws Exception {
+        publishSample();
+        UUID orderId = Ids.newUuidV7();
+        UUID partner = Ids.newUuidV7();
+        when(master.partnerCountry(partner)).thenReturn("KR");
+
+        consumer.onBusinessEvent(JSON.writeValueAsString(new EventEnvelope(Ids.newUuidV7(), "order.created", 1,
+                Instant.parse("2020-01-01T00:00:00Z"), "Order", Ids.newUuidV7(), "trace-it", null,
+                JSON.valueToTree(Map.of("orderId", orderId.toString(), "no", "DH-cu", "partnerId",
+                        partner.toString(), "branchId", HCM.toString(), "direction", "EXPORT")))));
+
+        assertThat(instanceCount(orderId)).isZero();
+    }
+
+    @Test
+    void theForeignBranchIsToldWhenItIsTheirTurn() throws Exception {
+        publishSample();
+        UUID busanUser = Ids.newUuidV7();
+        insertRecipient(busanUser, "sub-" + busanUser, Realm.INTERNAL, null, Set.of(BUSAN), Set.of("order:update"),
+                null, "vi");
+        UUID orderId = order("EXPORT", "KR");
+
+        event("order.approved", Map.of("orderId", orderId.toString()));
+
+        assertThat(count("SELECT count(*) FROM platform.notification WHERE user_id = ? "
+                + "AND type = 'workflow.task_ready' AND link = ?", busanUser,
+                "/orders/" + orderId + "/workflow")).isEqualTo(1);
+    }
+
     // ---- cảnh báo SLA ----
 
     @Test
@@ -265,7 +307,10 @@ class WorkflowIT extends AbstractPlatformIT {
     }
 
     private UUID order(String direction, String country) throws Exception {
-        UUID orderId = Ids.newUuidV7();
+        return order(Ids.newUuidV7(), direction, country);
+    }
+
+    private UUID order(UUID orderId, String direction, String country) throws Exception {
         UUID partner = Ids.newUuidV7();
         when(master.partnerCountry(partner)).thenReturn(country);
         Map<String, Object> payload = new HashMap<>();

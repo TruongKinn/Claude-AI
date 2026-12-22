@@ -97,4 +97,18 @@ class WorkflowEngineTest {
         assertThat(status(s, "b")).isEqualTo(NodeStatus.CANCELLED);
         assertThat(status(s, "join")).isEqualTo(NodeStatus.CANCELLED);
     }
+
+    @Test
+    void eventOfAFinishedNodeSurvivesARejectUpstream() {
+        WorkflowDefinition d = Samples.of(Samples.manual("docs"), Samples.booked("booked", "docs"),
+                Samples.review("check", "docs", "booked"));
+        RunState s = engine.complete(d, engine.start(d, T), "docs", T);
+        s = engine.eventSeen(d, s, "booked", T);
+
+        s = engine.reject(d, s, "check", T);
+        s = engine.complete(d, s, "docs", T);
+
+        assertThat(status(s, "booked")).isEqualTo(NodeStatus.DONE);
+        assertThat(status(s, "check")).isEqualTo(NodeStatus.READY);
+    }
 }

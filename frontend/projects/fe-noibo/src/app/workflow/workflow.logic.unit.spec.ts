@@ -1,6 +1,6 @@
 import '@angular/localize/init';
 import { describe, expect, it } from 'vitest';
-import { parseDefinition, parseHolidays, workflowErrorMessage } from './workflow.logic';
+import { canComplete, parseDefinition, parseHolidays, workflowErrorMessage } from './workflow.logic';
 
 describe('parseDefinition', () => {
   it('accepts a JSON object with key, trigger and nodes', () => {
@@ -38,5 +38,12 @@ describe('workflowErrorMessage', () => {
     expect(workflowErrorMessage({ status: 409 })).toContain('Tải lại');
     expect(workflowErrorMessage({ status: 422, error: { errors: [{ field: 'nodes', message: 'Có vòng' }] } })).toBe('Có vòng');
     expect(workflowErrorMessage(new Error('x'))).toContain('Thử lại');
+  });
+});
+
+describe('canComplete', () => {
+  it('never offers Complete on a step that only a business event can finish', () => {
+    expect(canComplete({ type: 'MANUAL' })).toBe(true);
+    expect(canComplete({ type: 'EVENT' })).toBe(false);
   });
 });

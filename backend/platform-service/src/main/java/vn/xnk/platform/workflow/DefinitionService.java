@@ -102,6 +102,15 @@ public class DefinitionService {
     }
 
     /** Bản công bố mới nhất có điều kiện khởi động khớp. */
+    /** Thời điểm công bố đầu tiên cho một loại đơn; chỉ gọi khi đã có bản công bố. */
+    Instant firstPublishedAt(String direction, String partnerCountry) {
+        return jdbc.queryForObject("""
+                SELECT min(published_at) FROM platform.workflow_definition
+                WHERE status = 'PUBLISHED' AND body -> 'trigger' ->> 'direction' = ?
+                  AND body -> 'trigger' ->> 'partnerCountry' = ?
+                """, java.sql.Timestamp.class, direction, partnerCountry).toInstant();
+    }
+
     Optional<DefinitionView> latestPublished(String direction, String partnerCountry) {
         return jdbc.query("""
                 SELECT * FROM platform.workflow_definition

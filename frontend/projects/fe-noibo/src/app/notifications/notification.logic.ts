@@ -76,6 +76,7 @@ export function notificationRoute(link: string | null | undefined): string | nul
   if (!link) return null;
   const map: [RegExp, string][] = [
     [/^\/documents\/([^/?#]+)/, '/documents/$1'],
+    [/^\/orders\/([^/?#]+)\/workflow/, '/orders/$1/workflow'],
     [/^\/orders\/([^/?#]+)/, '/orders/$1'],
     [/^\/contracts\/([^/?#]+)/, '/contracts/$1'],
     [/^\/shipments\/([^/?#]+)/, '/shipments/$1'],

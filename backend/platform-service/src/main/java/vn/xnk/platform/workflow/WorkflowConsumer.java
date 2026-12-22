@@ -42,7 +42,7 @@ public class WorkflowConsumer {
             switch (type) {
                 case "order.created" -> workflows.createForOrder(orderId, text(p, "no"),
                         UUID.fromString(text(p, "partnerId")), UUID.fromString(text(p, "branchId")),
-                        text(p, "direction"));
+                        text(p, "direction"), envelope.occurredAt());
                 case "order.cancelled" -> workflows.cancelForOrder(orderId, text(p, "reason"));
                 default -> workflows.onOrderEvent(orderId, type, flatten(p));
             }

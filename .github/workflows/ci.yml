@@ -36,15 +36,28 @@ jobs:
       # Dùng "sh ./mvnw" để không phụ thuộc quyền thực thi của tệp khi checkout.
       - name: Build và test (verify)
         working-directory: backend
-        run: sh ./mvnw -B -ntp verify
+        run: sh ./mvnw -B -ntp -fae verify
 
-      # Đưa test lỗi lên annotation để xem được mà không cần tải log.
+      # Đưa test lỗi lên annotation để xem được mà không cần tải log: mỗi module một mục.
       - name: Tóm tắt test lỗi
-        if: failure()
+        if: always()
         working-directory: backend
         run: |
-          grep -rhE -A3 '<<< (FAILURE|ERROR)!' */target/surefire-reports/*.txt */target/failsafe-reports/*.txt 2>/dev/null \
-            | head -40 | cut -c1-400 | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}' | sed 's/^/::error title=Test lỗi::/' || true
+          python3 - <<'PY'
+          import glob, re
+          for m in sorted(glob.glob('*/target')):
+              out, ran = [], 0
+              for f in glob.glob(m + '/*-reports/TEST-*.xml'):
+                  import xml.etree.ElementTree as ET
+                  for c in ET.parse(f).getroot().iter('testcase'):
+                      ran += 1
+                      for e in list(c):
+                          if e.tag in ('failure', 'error'):
+                              msg = ' '.join((e.get('message') or e.text or '').split())[:160]
+                              out.append(c.get('classname').split('.')[-1] + '.' + c.get('name') + ': ' + msg)
+              text = '%0A'.join(x.replace('%', '%25') for x in sorted(set(out))[:25])
+              print(('::error' if out else '::notice') + ' title=' + m.split('/')[0] + ' ' + str(ran) + ' test, ' + str(len(out)) + ' lỗi::' + (text or 'xanh'))
+          PY
 
       - name: Lưu báo cáo kiểm thử khi lỗi
         if: failure()

@@ -6,7 +6,7 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { Observable, firstValueFrom } from 'rxjs';
-import { AccessContextStore, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
+import { AccessContextStore, HasPermissionDirective, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
@@ -30,7 +30,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 /** Chi tiết đơn hàng (/orders/:id): thông tin, dòng hàng và các nút theo trạng thái và quyền (orderActions). */
 @Component({
   selector: 'xnk-order-detail-page',
-  imports: [NzTableModule, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, OrderTaxPanelComponent],
+  imports: [HasPermissionDirective, NzTableModule, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, OrderTaxPanelComponent],
   providers: provideFinance(resolveMasterDataSource(document)),
   styles: [
     LIST_PAGE_STYLES,
@@ -101,6 +101,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng'), order()?.no ?? '…']" [status]="statusInfo()">
       <div xnkActions class="bar">
+        <a nz-button nzType="default" *xnkHasPermission="'workflow:read'" [routerLink]="['/orders', id(), 'workflow']">{{ i18n.t('Tiến độ') }}</a>
         @if (actions().canEdit) {
           <a nz-button nzType="default" [routerLink]="['/orders', id(), 'edit']" i18n>{{ i18n.t('Sửa') }}</a>
         }

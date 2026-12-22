@@ -132,6 +132,15 @@ export function branchSaveErrorMessage(err: unknown): string {
           }
         </label>
 
+        <label class="field">
+          <span>{{ i18n.t('Nước') }}</span>
+          <nz-select
+            formControlName="countryCode"
+            [nzOptions]="countryOptions"
+            [attr.aria-label]="i18n.t('Nước')"
+          />
+        </label>
+
         @if (isEdit()) {
           <label class="field">
             <span i18n>{{ i18n.t('Trạng thái') }}</span>
@@ -180,6 +189,13 @@ export class BranchFormComponent implements OnInit {
     { label: xnkT('Ngừng hoạt động'), value: 'INACTIVE' },
   ];
 
+  readonly countryOptions = [
+    { label: xnkT('Việt Nam'), value: 'VN' },
+    { label: xnkT('Hàn Quốc'), value: 'KR' },
+    { label: xnkT('Trung Quốc'), value: 'CN' },
+    { label: xnkT('Hoa Kỳ'), value: 'US' },
+  ];
+
   /** Khóa idempotency giữ nguyên qua các lần lưu lại (api-conventions mục 5). */
   private readonly idempotencyKey = crypto.randomUUID();
 
@@ -198,6 +214,7 @@ export class BranchFormComponent implements OnInit {
     code: this.fb.control('', [Validators.required, Validators.maxLength(20)]),
     name: this.fb.control('', [Validators.required, Validators.maxLength(200)]),
     timezone: this.fb.control('Asia/Ho_Chi_Minh', [Validators.required, Validators.maxLength(64)]),
+    countryCode: this.fb.control('VN', [Validators.required]),
     status: this.fb.control<'ACTIVE' | 'INACTIVE'>('ACTIVE'),
   });
 
@@ -222,6 +239,7 @@ export class BranchFormComponent implements OnInit {
         code: seeded.code,
         name: seeded.name,
         timezone: seeded.timezone,
+        countryCode: seeded.countryCode ?? 'VN',
         status: seeded.status === 'INACTIVE' ? 'INACTIVE' : 'ACTIVE',
       });
     }
@@ -242,6 +260,7 @@ export class BranchFormComponent implements OnInit {
         code: v.code.trim().toUpperCase(),
         name: v.name.trim(),
         timezone: v.timezone.trim(),
+        countryCode: v.countryCode,
       };
       if (this.isEdit()) {
         if (!this.etag || !this.branchId) {

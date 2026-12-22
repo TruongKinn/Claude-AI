@@ -131,6 +131,14 @@ export const routes: Routes = [
         form: () => import('./trade/orders/order-form.component').then((m) => m.OrderFormComponent),
         width: 1000,
       }),
+      {
+        path: 'orders/:id/workflow',
+        loadComponent: () =>
+          import('./workflow/order-workflow.component').then((m) => m.OrderWorkflowComponent),
+        title: 'Tiến độ quy trình',
+        canActivate: [permissionGuard],
+        data: { permissions: ['workflow:read'] },
+      },
       modalRoute({
         path: 'orders/:id',
         title: 'Chi tiết đơn hàng',
@@ -273,6 +281,16 @@ export const routes: Routes = [
         title: 'AI tự duyệt đơn',
         canActivate: [permissionGuard],
         data: { permissions: ['ai_approval:read'] },
+      },
+
+      // Quản trị quy trình: định nghĩa và lịch làm việc
+      {
+        path: 'workflows',
+        loadComponent: () =>
+          import('./workflow/workflow-admin.component').then((m) => m.WorkflowAdminComponent),
+        title: 'Quy trình',
+        canActivate: [permissionGuard],
+        data: { permissions: ['workflow:publish'] },
       },
 
       // Job định kỳ (quản trị): danh sách, lịch sử, chạy ngay. Chỉ QUAN_TRI (user:manage).

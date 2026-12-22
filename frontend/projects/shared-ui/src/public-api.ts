@@ -37,3 +37,6 @@ export * from './lib/forms/icon-button.component';
 export * from './lib/forms/page-size.component';
 export * from './lib/help/flow-diagram.component';
 export * from './lib/help/help-guide.component';
+export * from './lib/workflow/layout';
+export * from './lib/workflow/node-view';
+export * from './lib/workflow/workflow-timeline.component';

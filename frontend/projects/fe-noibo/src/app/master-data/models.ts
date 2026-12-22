@@ -43,6 +43,7 @@ export interface RoleItem {
 }
 
 export interface BranchItem {
+  countryCode?: string;
   id?: string;
   code: string;
   name: string;
@@ -53,6 +54,7 @@ export interface BranchItem {
 
 /** Thân yêu cầu tạo/sửa chi nhánh (Branch trong contract). Mã không đổi sau khi tạo. */
 export interface BranchWriteBody {
+  countryCode?: string;
   code: string;
   name: string;
   timezone: string;

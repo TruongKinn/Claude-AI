@@ -10,6 +10,8 @@ export const PERMISSION_CODES = [
   'product:read',
   'product:manage',
   'branch:manage',
+  'workflow:read',
+  'workflow:publish',
   'tax:read',
   'tax:manage',
   'contract:read',

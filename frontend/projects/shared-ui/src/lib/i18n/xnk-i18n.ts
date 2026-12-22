@@ -5,6 +5,7 @@ import { EN_DASHBOARD_MESSAGES } from './messages.dashboard.en';
 import { EN_SCREEN_MESSAGES } from './messages.screens.en';
 import { EN_UI_MESSAGES } from './messages.ui.en';
 import { EN_DOCS_MESSAGES } from './messages.docs.en';
+import { EN_WORKFLOW_MESSAGES } from './messages.workflow.en';
 
 export type UiLocale = 'vi' | 'en';
 
@@ -26,7 +27,7 @@ function readStoredLocale(): UiLocale {
 const localeSignal = signal<UiLocale>(readStoredLocale());
 
 /** Bảng dịch tiếng Anh: khung ứng dụng và các màn hình. Khóa là chuỗi tiếng Việt gốc. */
-const EN_DICTIONARY: Readonly<Record<string, string>> = { ...EN_DASHBOARD_MESSAGES, ...EN_MESSAGES, ...EN_SCREEN_MESSAGES, ...EN_UI_MESSAGES, ...EN_DOCS_MESSAGES };
+const EN_DICTIONARY: Readonly<Record<string, string>> = { ...EN_WORKFLOW_MESSAGES, ...EN_DASHBOARD_MESSAGES, ...EN_MESSAGES, ...EN_SCREEN_MESSAGES, ...EN_UI_MESSAGES, ...EN_DOCS_MESSAGES };
 
 /**
  * Hàm dịch thống nhất của giao diện. Dùng được trong mã TypeScript bất kỳ (kể cả hằng số, hàm thuần):

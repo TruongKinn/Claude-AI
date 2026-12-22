@@ -276,7 +276,7 @@ export class FixtureMasterDataApi implements MasterDataApi {
     // Giống backend: mã chi nhánh không đổi sau khi tạo.
     Object.assign(
       branch,
-      { name: body.name, timezone: body.timezone, status: body.status ?? branch.status },
+      { name: body.name, timezone: body.timezone, status: body.status ?? branch.status, countryCode: body.countryCode ?? branch.countryCode },
       { version: (branch.version ?? 1) + 1 },
     );
     return of(structuredClone(branch));

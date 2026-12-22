@@ -117,6 +117,13 @@ export const NAV_ITEMS: readonly (NavItem & { permissions?: readonly PermissionC
     permissions: ['user:read'],
   },
   {
+    label: 'Quy trình',
+    route: '/workflows',
+    group: 'Quản trị',
+    icon: 'send',
+    permissions: ['workflow:publish'],
+  },
+  {
     label: 'Job định kỳ',
     route: '/scheduled-jobs',
     group: 'Quản trị',

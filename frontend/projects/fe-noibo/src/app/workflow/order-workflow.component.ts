@@ -83,7 +83,7 @@ import { workflowErrorMessage } from './workflow.logic';
             <dd>{{ node.nextAssignees.join(', ') || '—' }}</dd>
             @if (node.dueAt) {
               <dt>{{ i18n.t('Hạn') }}</dt>
-              <dd class="xnk-num">{{ node.dueAt | date: 'dd/MM/yyyy HH:mm' : 'Asia/Ho_Chi_Minh' }} (ICT)</dd>
+              <dd>{{ node.dueAt | date: 'dd/MM/yyyy HH:mm' : 'Asia/Ho_Chi_Minh' }} (ICT)</dd>
             }
           </dl>
           @if (node.canAct) {

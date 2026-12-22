@@ -37,7 +37,7 @@ export function toneLabel(tone: NodeTone): string {
     case 'overdue':
       return xnkT('Quá hạn');
     case 'paused':
-      return xnkT('Tạm dừng');
+      return xnkT('Đang tạm dừng');
     default:
       return xnkT('Chờ');
   }

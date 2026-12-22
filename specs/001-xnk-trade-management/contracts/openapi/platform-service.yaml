@@ -312,7 +312,11 @@ paths:
       operationId: listWorkflowDefinitions
       x-required-permission: 'workflow:publish'
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowDefinitionPage' }
     post:
       tags: [workflow]
       operationId: createWorkflowDefinition
@@ -321,9 +325,13 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object }
+            schema: { $ref: '#/components/schemas/WorkflowDefinitionBody' }
       responses:
-        '201': { description: OK }
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowDefinitionRecord' }
 
   /workflows/definitions/{id}/publish:
     parameters:
@@ -333,7 +341,11 @@ paths:
       operationId: publishWorkflowDefinition
       x-required-permission: 'workflow:publish'
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowDefinitionRecord' }
 
   /workflows/calendars/{country}:
     parameters:
@@ -346,7 +358,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object }
+            schema: { $ref: '#/components/schemas/WorkflowCalendar' }
       responses:
         '204': { description: OK }
 
@@ -358,7 +370,11 @@ paths:
       parameters:
         - { name: orderId, in: query, required: true, schema: { type: string, format: uuid } }
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/WorkflowInstance' } }
 
   /workflows/instances/{id}:
     parameters:
@@ -368,7 +384,11 @@ paths:
       operationId: getWorkflowInstance
       x-required-permission: 'workflow:read'
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowInstance' }
 
   /workflows/instances/{id}/nodes/{nodeId}/complete:
     parameters:
@@ -379,7 +399,11 @@ paths:
       operationId: completeWorkflowNode
       x-required-permission: 'workflow:read'
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowInstance' }
 
   /workflows/instances/{id}/nodes/{nodeId}/reject:
     parameters:
@@ -393,9 +417,13 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object }
+            schema: { $ref: '#/components/schemas/WorkflowReason' }
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowInstance' }
 
   /workflows/instances/{id}/nodes/{nodeId}/pause:
     parameters:
@@ -409,9 +437,13 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object }
+            schema: { $ref: '#/components/schemas/WorkflowReason' }
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowInstance' }
 
   /workflows/instances/{id}/nodes/{nodeId}/resume:
     parameters:
@@ -422,7 +454,11 @@ paths:
       operationId: resumeWorkflowNode
       x-required-permission: 'workflow:read'
       responses:
-        '200': { description: OK }
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WorkflowInstance' }
 
 components:
   securitySchemes:
@@ -431,6 +467,82 @@ components:
       scheme: bearer
       bearerFormat: JWT
   schemas:
+    WorkflowReason:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string, maxLength: 500 }
+    WorkflowCalendar:
+      type: object
+      required: [open, close, workdays]
+      properties:
+        open: { type: string, example: '08:00' }
+        close: { type: string, example: '17:00' }
+        workdays: { type: array, items: { type: integer, minimum: 1, maximum: 7 } }
+        holidays: { type: array, items: { type: string, format: date } }
+    WorkflowDefinitionBody:
+      type: object
+      required: [key, trigger, nodes]
+      description: Định nghĩa quy trình; xem resources/workflow/export-vn-kr.json.
+      properties:
+        key: { type: string, maxLength: 64 }
+        trigger:
+          type: object
+          properties:
+            direction: { type: string }
+            partnerCountry: { type: string }
+        branches: { type: object, additionalProperties: { type: string } }
+        nodes: { type: array, items: { type: object, additionalProperties: true } }
+    WorkflowDefinitionRecord:
+      type: object
+      required: [id, key, status]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+        version: { type: integer, nullable: true }
+        status: { type: string, enum: [DRAFT, PUBLISHED] }
+        publishedAt: { type: string, format: date-time, nullable: true }
+        definition: { $ref: '#/components/schemas/WorkflowDefinitionBody' }
+    WorkflowDefinitionPage:
+      type: object
+      required: [items, page, size, totalItems]
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/WorkflowDefinitionRecord' } }
+        page: { type: integer }
+        size: { type: integer }
+        totalItems: { type: integer }
+    WorkflowNode:
+      type: object
+      required: [id, name, market, type, permission, after, status, slaState, assignees, nextAssignees, canAct, canReject]
+      properties:
+        id: { type: string }
+        name: { type: string }
+        market: { type: string }
+        type: { type: string, enum: [EVENT, MANUAL] }
+        permission: { type: string }
+        after: { type: array, items: { type: string } }
+        status: { type: string, enum: [WAITING, READY, PAUSED, DONE, CANCELLED] }
+        slaState: { type: string, enum: [ON_TRACK, WARNING, OVERDUE, NONE] }
+        assignees: { type: array, items: { type: string } }
+        nextAssignees: { type: array, items: { type: string } }
+        readyAt: { type: string, format: date-time, nullable: true }
+        dueAt: { type: string, format: date-time, nullable: true }
+        doneAt: { type: string, format: date-time, nullable: true }
+        elapsedSeconds: { type: integer, format: int64, nullable: true }
+        remainingSeconds: { type: integer, format: int64, nullable: true }
+        canAct: { type: boolean }
+        canReject: { type: boolean }
+    WorkflowInstance:
+      type: object
+      required: [id, key, orderId, status, nodes]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string }
+        version: { type: integer }
+        orderId: { type: string, format: uuid }
+        orderNo: { type: string, nullable: true }
+        status: { type: string, enum: [ACTIVE, COMPLETED, CANCELLED] }
+        nodes: { type: array, items: { $ref: '#/components/schemas/WorkflowNode' } }
     AssistantChatRequest:
       type: object
       required: [messages]

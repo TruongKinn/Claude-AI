@@ -20,6 +20,7 @@ model/branch.model.ts
 model/current-user.model.ts
 model/cursor-page-info.model.ts
 model/field-error.model.ts
+model/get-workflow-partner200-response.model.ts
 model/job-ref.model.ts
 model/list-branches200-response.model.ts
 model/list-currencies200-response-inner.model.ts
@@ -30,6 +31,7 @@ model/list-permissions200-response-inner.model.ts
 model/list-products200-response.model.ts
 model/list-tax-rates200-response.model.ts
 model/list-users200-response.model.ts
+model/list-workflow-branches200-response-inner.model.ts
 model/models.ts
 model/offset-page-info.model.ts
 model/otp-security-status-realms-inner.model.ts

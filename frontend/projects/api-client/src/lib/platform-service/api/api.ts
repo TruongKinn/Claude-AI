@@ -8,4 +8,6 @@ export * from './reports.service';
 import { ReportsApi } from './reports.service';
 export * from './search.service';
 import { SearchApi } from './search.service';
-export const APIS = [AssistantApi, AuditApi, NotificationsApi, ReportsApi, SearchApi];
+export * from './workflow.service';
+import { WorkflowApi } from './workflow.service';
+export const APIS = [AssistantApi, AuditApi, NotificationsApi, ReportsApi, SearchApi, WorkflowApi];

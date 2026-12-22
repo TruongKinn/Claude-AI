@@ -9,6 +9,7 @@ api/audit.service.ts
 api/notifications.service.ts
 api/reports.service.ts
 api/search.service.ts
+api/workflow.service.ts
 configuration.ts
 encoder.ts
 git_push.sh
@@ -41,6 +42,14 @@ model/report-job-write.model.ts
 model/report-job.model.ts
 model/search-hit.model.ts
 model/search200-response.model.ts
+model/workflow-calendar.model.ts
+model/workflow-definition-body-trigger.model.ts
+model/workflow-definition-body.model.ts
+model/workflow-definition-page.model.ts
+model/workflow-definition-record.model.ts
+model/workflow-instance.model.ts
+model/workflow-node.model.ts
+model/workflow-reason.model.ts
 param.ts
 provide-api.ts
 query.params.ts

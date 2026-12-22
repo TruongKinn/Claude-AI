@@ -14,6 +14,10 @@ export interface Branch {
     code: string;
     name: string;
     timezone: string;
+    /**
+     * Thị trường của chi nhánh; mặc định VN
+     */
+    countryCode?: string;
     status?: BranchStatusEnum;
     version?: number;
 }

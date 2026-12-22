@@ -677,6 +677,46 @@ paths:
               schema: { $ref: '#/components/schemas/AccessContext' }
         '404': { $ref: 'common.yaml#/components/responses/NotFound' }
 
+  /internal/workflow-refs/partners/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [internal]
+      operationId: getWorkflowPartner
+      summary: Nước của đối tác, cho bộ máy quy trình
+      x-required-permission: service-account
+      servers: [{ url: / }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, required: [country], properties: { country: { type: string } } }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /internal/workflow-refs/branches:
+    get:
+      tags: [internal]
+      operationId: listWorkflowBranches
+      summary: Chi nhánh đang hoạt động kèm thị trường, cho bộ máy quy trình
+      x-required-permission: service-account
+      servers: [{ url: / }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, code, countryCode, timezone]
+                  properties:
+                    id: { type: string, format: uuid }
+                    code: { type: string }
+                    countryCode: { type: string }
+                    timezone: { type: string }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -806,6 +846,7 @@ components:
         code: { type: string }
         name: { type: string }
         timezone: { type: string, example: Asia/Ho_Chi_Minh }
+        countryCode: { type: string, pattern: '^[A-Z]{2}$', example: KR, description: Thị trường của chi nhánh; mặc định VN }
         status: { type: string, enum: [ACTIVE, INACTIVE] }
         version: { type: integer }
     PartnerWrite:

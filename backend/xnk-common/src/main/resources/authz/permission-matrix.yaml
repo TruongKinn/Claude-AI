@@ -162,6 +162,14 @@ permissions:
     group: "AI tự duyệt"
     implicit: false
     description: "Bật/tắt AI tự duyệt theo chi nhánh, nhập khung giá, hủy duyệt đơn do AI duyệt"
+  - code: workflow:read
+    group: "Quy trình"
+    implicit: false
+    description: "Xem tiến độ quy trình"
+  - code: workflow:publish
+    group: "Quy trình"
+    implicit: false
+    description: "Khai báo, công bố quy trình và lịch làm việc"
   - code: notification:read
     group: "Thông báo"
     implicit: true
@@ -192,6 +200,7 @@ roles:
       - report:export
       - ai_approval:read
       - ai_approval:manage
+      - workflow:read
   - code: NV_KINH_DOANH
     realm: INTERNAL
     proposed: false
@@ -213,6 +222,7 @@ roles:
       - document:download
       - shipment:read
       - report:view
+      - workflow:read
   - code: NV_CHUNG_TU
     realm: INTERNAL
     proposed: false
@@ -229,6 +239,7 @@ roles:
       - document:download
       - shipment:read
       - report:view
+      - workflow:read
   - code: LOGISTICS
     realm: INTERNAL
     proposed: false
@@ -245,6 +256,7 @@ roles:
       - warehouse:read
       - stock:read
       - report:view
+      - workflow:read
   - code: THU_KHO
     realm: INTERNAL
     proposed: false
@@ -257,6 +269,7 @@ roles:
       - stock:read
       - stock:move
       - report:view
+      - workflow:read
   - code: KE_TOAN
     realm: INTERNAL
     proposed: false
@@ -277,6 +290,7 @@ roles:
       - finance:revalue
       - report:view
       - report:export
+      - workflow:read
   - code: HAI_QUAN_XEM
     realm: INTERNAL
     proposed: false
@@ -287,6 +301,7 @@ roles:
       - document:read
       - document:download
       - shipment:read
+      - workflow:read
   - code: QUAN_TRI
     realm: INTERNAL
     proposed: true
@@ -302,6 +317,8 @@ roles:
       - tax:read
       - tax:manage
       - audit:view
+      - workflow:read
+      - workflow:publish
   - code: DOI_TAC
     realm: PARTNER
     proposed: false

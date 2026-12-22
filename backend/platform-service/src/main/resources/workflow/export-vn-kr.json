@@ -1,0 +1,19 @@
+{
+  "key": "export-vn-kr",
+  "trigger": { "direction": "EXPORT", "partnerCountry": "KR" },
+  "branches": { "KR": "BUSAN" },
+  "nodes": [
+    { "id": "order_ok", "name": "Duyệt đơn hàng", "market": "VN", "type": "EVENT", "permission": "order:approve", "event": "order.approved", "sla": { "hours": 4, "calendar": "BUSINESS", "warnBeforeHours": 1 } },
+    { "id": "kr_confirm", "name": "Phía Hàn xác nhận đơn", "market": "KR", "type": "MANUAL", "permission": "order:update", "after": ["order_ok"], "sla": { "hours": 8, "calendar": "BUSINESS", "warnBeforeHours": 2 } },
+    { "id": "booking", "name": "Đặt chỗ vận chuyển", "market": "VN", "type": "EVENT", "permission": "shipment:manage", "after": ["kr_confirm"], "event": "shipment.status_changed", "when": { "toStatus": "BOOKED" }, "sla": { "hours": 16, "calendar": "BUSINESS", "warnBeforeHours": 4 } },
+    { "id": "documents", "name": "Lập bộ chứng từ", "market": "VN", "type": "MANUAL", "permission": "document:create", "after": ["kr_confirm"], "sla": { "hours": 16, "calendar": "BUSINESS", "warnBeforeHours": 4 } },
+    { "id": "kr_review", "name": "Phía Hàn kiểm chứng từ", "market": "KR", "type": "MANUAL", "permission": "document:approve", "after": ["documents"], "onReject": "documents", "sla": { "hours": 8, "calendar": "BUSINESS", "warnBeforeHours": 2 } },
+    { "id": "vn_customs", "name": "Thông quan xuất khẩu", "market": "VN", "type": "MANUAL", "permission": "document:submit", "after": ["booking", "kr_review"], "sla": { "hours": 16, "calendar": "BUSINESS", "warnBeforeHours": 4 } },
+    { "id": "departed", "name": "Hàng rời cảng", "market": "VN", "type": "EVENT", "permission": "shipment:manage", "after": ["vn_customs"], "event": "shipment.status_changed", "when": { "toStatus": "IN_TRANSIT" }, "sla": { "hours": 48, "calendar": "CALENDAR", "warnBeforeHours": 8 } },
+    { "id": "arrived", "name": "Hàng đến Hàn Quốc", "market": "KR", "type": "EVENT", "permission": "shipment:manage", "after": ["departed"], "event": "shipment.status_changed", "when": { "toStatus": "ARRIVED" }, "sla": { "hours": 168, "calendar": "CALENDAR", "warnBeforeHours": 24 } },
+    { "id": "kr_customs", "name": "Thông quan nhập khẩu", "market": "KR", "type": "MANUAL", "permission": "document:submit", "after": ["arrived"], "sla": { "hours": 16, "calendar": "BUSINESS", "warnBeforeHours": 4 } },
+    { "id": "kr_received", "name": "Phía Hàn nhận hàng", "market": "KR", "type": "MANUAL", "permission": "stock:move", "after": ["kr_customs"], "sla": { "hours": 8, "calendar": "BUSINESS", "warnBeforeHours": 2 } },
+    { "id": "payment", "name": "Ghi nhận thanh toán", "market": "VN", "type": "MANUAL", "permission": "payment:record", "after": ["kr_received"], "sla": { "hours": 40, "calendar": "BUSINESS", "warnBeforeHours": 8 } },
+    { "id": "close", "name": "Đóng hồ sơ", "market": "VN", "type": "MANUAL", "permission": "payment:record", "after": ["payment"], "sla": { "hours": 16, "calendar": "BUSINESS", "warnBeforeHours": 4 } }
+  ]
+}

@@ -89,7 +89,8 @@ class PlatformAuthorizationMatrixIT extends AbstractPlatformIT {
     }
 
     private MockHttpServletRequestBuilder request(AuthorizationMatrixSupport.Operation op) {
-        String path = PREFIX + op.path().replace("{id}", Ids.newUuidV7().toString());
+        String path = PREFIX + op.path().replace("{id}", Ids.newUuidV7().toString())
+                .replace("{nodeId}", "a").replace("{country}", "KR");
         MockHttpServletRequestBuilder builder = switch (op.method()) {
             case "POST" -> MockMvcRequestBuilders.post(path);
             case "PUT" -> MockMvcRequestBuilders.put(path);
@@ -106,6 +107,12 @@ class PlatformAuthorizationMatrixIT extends AbstractPlatformIT {
         if (path.endsWith("/assistant/chat") && "POST".equals(op.method())) {
             builder.contentType(MediaType.APPLICATION_JSON)
                     .content("{\"messages\":[{\"role\":\"user\",\"content\":\"xin chào\"}]}");
+        }
+        if (path.endsWith("/workflows/instances")) {
+            builder.param("orderId", Ids.newUuidV7().toString());
+        }
+        if (path.contains("/workflows/") && !"GET".equals(op.method())) {
+            builder.contentType(MediaType.APPLICATION_JSON).content("{}");
         }
         if (path.endsWith("/notification-preferences") && "PUT".equals(op.method())) {
             builder.contentType(MediaType.APPLICATION_JSON).content("[]");

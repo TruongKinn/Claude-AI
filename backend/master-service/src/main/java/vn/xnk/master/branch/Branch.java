@@ -6,6 +6,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import vn.xnk.master.common.ActiveStatus;
 import vn.xnk.master.common.BaseEntity;
 
@@ -30,6 +32,10 @@ public class Branch extends BaseEntity {
     @Column(name = "status", nullable = false, length = 10)
     private ActiveStatus status;
 
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(name = "country_code", nullable = false, length = 2)
+    private String countryCode = "VN";
+
     @Column(name = "id", insertable = false, updatable = false)
     private UUID branchId;
 
@@ -48,6 +54,14 @@ public class Branch extends BaseEntity {
         this.name = name;
         this.timezone = timezone;
         this.status = status;
+    }
+
+    public void changeCountry(String countryCode) {
+        this.countryCode = countryCode;
+    }
+
+    public String getCountryCode() {
+        return countryCode;
     }
 
     public String getCode() {

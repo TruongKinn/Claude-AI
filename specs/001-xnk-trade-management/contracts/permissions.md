@@ -20,6 +20,7 @@ Tệp này là **nguồn** của bộ test phân quyền: mỗi dòng của ma t
 | Kiểm toán | `audit:view` | Xem nhật ký thay đổi và truy cập |
 | Báo cáo | `report:view`, `report:export` | |
 | AI tự duyệt | `ai_approval:read`, `ai_approval:manage` | Xem quyết định, cấu hình, khung giá của AI tự duyệt đơn; bật/tắt theo chi nhánh, nhập khung giá, hủy duyệt đơn do AI duyệt. AI không có role hay permission nào |
+| Quy trình | `workflow:read`, `workflow:publish` | Xem tiến độ quy trình xuyên chi nhánh; công bố định nghĩa và lịch làm việc. Thao tác trên từng bước đòi quyền nghiệp vụ của bước đó |
 | Thông báo | `notification:read` | Của chính mình; mặc định mọi người dùng đã đăng nhập |
 
 ## 2. Vai trò
@@ -82,6 +83,8 @@ Tệp này là **nguồn** của bộ test phân quyền: mỗi dòng của ma t
 | `report:export` | ● | | | | | ● | | | |
 | `ai_approval:read` | ● | | | | | | | | |
 | `ai_approval:manage` | ● | | | | | | | | |
+| `workflow:read` | ● | ● | ● | ● | ● | ● | ● | ● | |
+| `workflow:publish` | | | | | | | | ● | |
 
 Ghi chú:
 

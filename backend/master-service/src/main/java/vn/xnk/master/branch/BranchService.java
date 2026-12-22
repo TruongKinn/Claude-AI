@@ -50,6 +50,9 @@ public class BranchService {
         }
         Branch branch = new Branch(id, cmd.code(), cmd.name(), validZone(cmd.timezone()),
                 cmd.status() == null ? ActiveStatus.ACTIVE : cmd.status());
+        if (cmd.countryCode() != null) {
+            branch.changeCountry(cmd.countryCode());
+        }
         branches.saveAndFlush(branch);
         publishChanged(branch);
         return toView(branch);
@@ -72,6 +75,9 @@ public class BranchService {
         }
         branch.update(cmd.name(), validZone(cmd.timezone()),
                 cmd.status() == null ? branch.getStatus() : cmd.status());
+        if (cmd.countryCode() != null) {
+            branch.changeCountry(cmd.countryCode());
+        }
         branches.saveAndFlush(branch);
         publishChanged(branch);
         return toView(branch);
@@ -87,7 +93,7 @@ public class BranchService {
 
     static BranchView toView(Branch branch) {
         return new BranchView(branch.getId(), branch.getCode(), branch.getName(), branch.getTimezone(),
-                branch.getStatus(), branch.getVersion());
+                branch.getStatus(), branch.getVersion(), branch.getCountryCode());
     }
 
     private void publishChanged(Branch branch) {

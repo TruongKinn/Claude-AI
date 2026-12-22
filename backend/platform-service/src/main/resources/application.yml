@@ -94,6 +94,10 @@ xnk:
     cache-ttl: 3m
     max-stale: 10m
 
+  # Quy trình xuyên chi nhánh có SLA. Tắt thì không tạo lần chạy mới và không gửi cảnh báo.
+  workflow:
+    enabled: ${WORKFLOW_ENABLED:false}
+
   notification:
     mail-from: ${MAIL_FROM:no-reply@xnk.local}
 

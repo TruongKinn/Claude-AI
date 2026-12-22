@@ -172,6 +172,8 @@ class MasterAuthorizationMatrixIT extends MasterIntegrationTest {
             case "getAccessContext" -> get("/internal/users/" + f.target().sub() + "/access-context")
                     .queryParam("realm", "INTERNAL");
             case "listApprovalThresholdsForServices" -> get("/internal/approval-thresholds");
+            case "getWorkflowPartner" -> get("/internal/workflow-refs/partners/" + f.partnerIn());
+            case "listWorkflowBranches" -> get("/internal/workflow-refs/branches");
             default -> throw new IllegalStateException("Chưa dựng yêu cầu cho thao tác " + op.operationId());
         };
         return builder.header("Authorization", "Bearer " + token);

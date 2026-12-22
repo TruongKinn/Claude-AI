@@ -306,6 +306,124 @@ paths:
               schema: { $ref: 'common.yaml#/components/schemas/JobRef' }
         '409': { $ref: 'common.yaml#/components/responses/Conflict' }
 
+  /workflows/definitions:
+    get:
+      tags: [workflow]
+      operationId: listWorkflowDefinitions
+      x-required-permission: 'workflow:publish'
+      responses:
+        '200': { description: OK }
+    post:
+      tags: [workflow]
+      operationId: createWorkflowDefinition
+      x-required-permission: 'workflow:publish'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '201': { description: OK }
+
+  /workflows/definitions/{id}/publish:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [workflow]
+      operationId: publishWorkflowDefinition
+      x-required-permission: 'workflow:publish'
+      responses:
+        '200': { description: OK }
+
+  /workflows/calendars/{country}:
+    parameters:
+      - { name: country, in: path, required: true, schema: { type: string } }
+    put:
+      tags: [workflow]
+      operationId: putWorkflowCalendar
+      x-required-permission: 'workflow:publish'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '204': { description: OK }
+
+  /workflows/instances:
+    get:
+      tags: [workflow]
+      operationId: listWorkflowInstances
+      x-required-permission: 'workflow:read'
+      parameters:
+        - { name: orderId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        '200': { description: OK }
+
+  /workflows/instances/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [workflow]
+      operationId: getWorkflowInstance
+      x-required-permission: 'workflow:read'
+      responses:
+        '200': { description: OK }
+
+  /workflows/instances/{id}/nodes/{nodeId}/complete:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+      - { name: nodeId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [workflow]
+      operationId: completeWorkflowNode
+      x-required-permission: 'workflow:read'
+      responses:
+        '200': { description: OK }
+
+  /workflows/instances/{id}/nodes/{nodeId}/reject:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+      - { name: nodeId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [workflow]
+      operationId: rejectWorkflowNode
+      x-required-permission: 'workflow:read'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+
+  /workflows/instances/{id}/nodes/{nodeId}/pause:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+      - { name: nodeId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [workflow]
+      operationId: pauseWorkflowNode
+      x-required-permission: 'workflow:read'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object }
+      responses:
+        '200': { description: OK }
+
+  /workflows/instances/{id}/nodes/{nodeId}/resume:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+      - { name: nodeId, in: path, required: true, schema: { type: string } }
+    post:
+      tags: [workflow]
+      operationId: resumeWorkflowNode
+      x-required-permission: 'workflow:read'
+      responses:
+        '200': { description: OK }
+
 components:
   securitySchemes:
     bearerAuth:

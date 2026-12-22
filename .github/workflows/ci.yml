@@ -5,7 +5,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/workflow-sla]
   pull_request:
   workflow_dispatch:
 
@@ -37,6 +37,14 @@ jobs:
       - name: Build và test (verify)
         working-directory: backend
         run: sh ./mvnw -B -ntp verify
+
+      # Đưa test lỗi lên annotation để xem được mà không cần tải log.
+      - name: Tóm tắt test lỗi
+        if: failure()
+        working-directory: backend
+        run: |
+          grep -rhE -A3 '<<< (FAILURE|ERROR)!' */target/surefire-reports/*.txt */target/failsafe-reports/*.txt 2>/dev/null \
+            | head -40 | cut -c1-400 | awk '{gsub(/%/,"%25"); printf "%s%%0A", $0}' | sed 's/^/::error title=Test lỗi::/' || true
 
       - name: Lưu báo cáo kiểm thử khi lỗi
         if: failure()

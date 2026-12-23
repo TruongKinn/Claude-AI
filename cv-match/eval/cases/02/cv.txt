@@ -1,0 +1,5 @@
+Ứng viên mẫu 02 (dữ liệu giả)
+Kinh nghiệm:
+- Đã dùng Java trong dự án nội bộ.
+- Đã dùng Redis trong dự án nội bộ.
+Sở thích: đọc sách.

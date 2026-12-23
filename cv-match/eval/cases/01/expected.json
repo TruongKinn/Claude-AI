@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Java",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Spring Boot",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "PostgreSQL",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Kafka",
+  "aliases": [],
+  "present": true
+ }
+]

@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "AWS",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Terraform",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Linux",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Azure",
+  "aliases": [],
+  "present": true
+ }
+]

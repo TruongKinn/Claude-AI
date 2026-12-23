@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Docker",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Kubernetes",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Terraform",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Ansible",
+  "aliases": [],
+  "present": false
+ }
+]

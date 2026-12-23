@@ -1,0 +1,4 @@
+Tuyển Backend.
+Yêu cầu bắt buộc:
+- Thành thạo Java
+- Thành thạo Kubernetes

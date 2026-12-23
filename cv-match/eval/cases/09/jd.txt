@@ -1,0 +1,7 @@
+Tuyển AI Engineer.
+Yêu cầu bắt buộc:
+- Thành thạo Python
+- Thành thạo LLM
+- Thành thạo Spring AI
+Ưu tiên:
+- Biết PGVector

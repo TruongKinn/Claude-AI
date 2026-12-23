@@ -1,0 +1,6 @@
+Ứng viên mẫu 06 (dữ liệu giả)
+Kinh nghiệm:
+- Đã dùng Python trong dự án nội bộ.
+- Đã dùng SQL trong dự án nội bộ.
+- Đã dùng Spark trong dự án nội bộ.
+Sở thích: đọc sách.

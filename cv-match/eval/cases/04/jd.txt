@@ -1,0 +1,7 @@
+Tuyển Fullstack.
+Yêu cầu bắt buộc:
+- Thành thạo Java
+- Thành thạo Angular
+- Thành thạo Docker
+Ưu tiên:
+- Biết AWS

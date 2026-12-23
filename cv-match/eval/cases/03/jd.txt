@@ -1,0 +1,7 @@
+Tuyển Frontend.
+Yêu cầu bắt buộc:
+- Thành thạo Angular
+- Thành thạo TypeScript
+- Thành thạo RxJS
+Ưu tiên:
+- Biết NG-ZORRO

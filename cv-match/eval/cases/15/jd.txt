@@ -1,0 +1,7 @@
+Hiring: Data Analyst.
+Requirements:
+- Strong SQL skills
+- Strong Power BI skills
+- Strong Excel skills
+Nice to have:
+- Python

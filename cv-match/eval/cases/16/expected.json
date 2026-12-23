@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "OWASP",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Java",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Penetration Testing",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "AWS",
+  "aliases": [],
+  "present": false
+ }
+]

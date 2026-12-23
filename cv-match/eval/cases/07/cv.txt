@@ -1,0 +1,7 @@
+Ứng viên mẫu 07 (dữ liệu giả)
+Kinh nghiệm:
+- Đã dùng Selenium trong dự án nội bộ.
+- Đã dùng Java trong dự án nội bộ.
+- Đã dùng SQL trong dự án nội bộ.
+- Đã dùng JMeter trong dự án nội bộ.
+Sở thích: đọc sách.

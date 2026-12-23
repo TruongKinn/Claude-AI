@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Java",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Spring Boot",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Hibernate",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "GraphQL",
+  "aliases": [],
+  "present": false
+ }
+]

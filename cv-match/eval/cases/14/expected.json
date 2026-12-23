@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Linux",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Prometheus",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Grafana",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Go",
+  "aliases": [],
+  "present": false
+ }
+]

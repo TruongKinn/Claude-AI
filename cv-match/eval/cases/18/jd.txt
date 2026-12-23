@@ -1,0 +1,7 @@
+Hiring: Cloud Engineer.
+Requirements:
+- Strong AWS skills
+- Strong Terraform skills
+- Strong Linux skills
+Nice to have:
+- Azure

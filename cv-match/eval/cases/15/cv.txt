@@ -1,0 +1,6 @@
+Sample candidate 15 (fictional)
+Experience:
+- Built production features using SQL.
+- Built production features using Excel.
+- Built production features using Python.
+Hobbies: reading.

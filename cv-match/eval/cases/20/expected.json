@@ -1,0 +1,12 @@
+[
+ {
+  "skill": "Java",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Kubernetes",
+  "aliases": [],
+  "present": false
+ }
+]

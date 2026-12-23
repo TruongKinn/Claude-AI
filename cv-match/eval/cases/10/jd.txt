@@ -1,0 +1,7 @@
+Tuyển Tech Lead.
+Yêu cầu bắt buộc:
+- Thành thạo Java
+- Thành thạo Microservices
+- Thành thạo System Design
+Ưu tiên:
+- Biết Scrum

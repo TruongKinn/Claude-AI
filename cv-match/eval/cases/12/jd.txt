@@ -1,0 +1,7 @@
+Hiring: Frontend.
+Requirements:
+- Strong React skills
+- Strong TypeScript skills
+- Strong CSS skills
+Nice to have:
+- Next.js

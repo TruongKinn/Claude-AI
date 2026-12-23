@@ -1,0 +1,7 @@
+Tuyển Data Engineer.
+Yêu cầu bắt buộc:
+- Thành thạo Python
+- Thành thạo Airflow
+- Thành thạo SQL
+Ưu tiên:
+- Biết Spark

@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Python",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Airflow",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "SQL",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Spark",
+  "aliases": [],
+  "present": true
+ }
+]

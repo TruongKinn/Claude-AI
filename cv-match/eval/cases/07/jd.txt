@@ -1,0 +1,7 @@
+Tuyển Tester.
+Yêu cầu bắt buộc:
+- Thành thạo Selenium
+- Thành thạo Java
+- Thành thạo SQL
+Ưu tiên:
+- Biết JMeter

@@ -1,0 +1,5 @@
+Ứng viên mẫu 03 (dữ liệu giả)
+Kinh nghiệm:
+- Đã dùng Angular trong dự án nội bộ.
+- Đã dùng TypeScript trong dự án nội bộ.
+Sở thích: đọc sách.

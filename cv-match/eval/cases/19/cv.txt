@@ -1,0 +1,4 @@
+Ứng viên mẫu 19 (dữ liệu giả)
+Kinh nghiệm:
+- Đã dùng SQL Server trong dự án nội bộ.
+Sở thích: đọc sách.

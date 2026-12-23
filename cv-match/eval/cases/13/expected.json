@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Node.js",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "React",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "MongoDB",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Redis",
+  "aliases": [],
+  "present": true
+ }
+]

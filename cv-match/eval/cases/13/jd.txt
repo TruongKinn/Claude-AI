@@ -1,0 +1,7 @@
+Hiring: Fullstack.
+Requirements:
+- Strong Node.js skills
+- Strong React skills
+- Strong MongoDB skills
+Nice to have:
+- Redis

@@ -1,0 +1,56 @@
+<nz-alert nzType="info" nzShowIcon nzMessage="Nội dung CV được gửi tới nhà cung cấp AI để phân tích và không được lưu lại." />
+
+<form class="inputs" (ngSubmit)="submit()">
+  <div>
+    <h3>CV (PDF, tối đa 5 MB)</h3>
+    <nz-upload nzType="drag" nzAccept=".pdf" [nzShowUploadList]="false" [nzBeforeUpload]="beforeUpload">
+      <p class="ant-upload-drag-icon"><nz-icon nzType="inbox" /></p>
+      <p>{{ file()?.name ?? 'Bấm hoặc kéo file vào đây' }}</p>
+    </nz-upload>
+  </div>
+  <div>
+    <h3>Tin tuyển dụng</h3>
+    <textarea nz-input name="jd" rows="7" maxlength="20000" placeholder="Dán nội dung tin"
+      [ngModel]="jd()" (ngModelChange)="jd.set($event)"></textarea>
+    <small>{{ jd().length }}/20000</small>
+  </div>
+  <button nz-button nzType="primary" type="submit" [nzLoading]="loading()" [disabled]="!ready()">
+    Chấm độ khớp
+  </button>
+</form>
+
+@if (error()) {
+  <nz-alert nzType="error" nzShowIcon [nzMessage]="error()" />
+}
+
+@if (result(); as r) {
+  <section class="result">
+    <div class="score">
+      <nz-progress nzType="circle" [nzPercent]="r.score" [nzFormat]="percent" />
+      <p>Độ khớp: {{ r.score }}/100</p>
+    </div>
+    <nz-collapse>
+      @for (s of r.skills; track s.skill) {
+        <nz-collapse-panel [nzHeader]="header">
+          <ng-template #header>
+            <nz-tag [nzColor]="labels[s.status].color">{{ labels[s.status].text }}</nz-tag>
+            {{ s.skill }} <small>({{ s.importance === 'MUST' ? 'bắt buộc' : 'ưu tiên' }})</small>
+          </ng-template>
+          <p><b>Trong tin:</b> “{{ s.jdQuote }}”</p>
+          @if (s.cvQuote) {
+            <p><b>Trong CV:</b> “{{ s.cvQuote }}”</p>
+          }
+        </nz-collapse-panel>
+      }
+    </nz-collapse>
+    @if (r.suggestions.length) {
+      <h3>Gợi ý sửa CV</h3>
+      <ul>
+        @for (suggestion of r.suggestions; track $index) {
+          <li>{{ suggestion }}</li>
+        }
+      </ul>
+    }
+    <small>{{ r.usage.millis }} ms · {{ r.usage.inputTokens + r.usage.outputTokens }} token</small>
+  </section>
+}

@@ -1,0 +1,192 @@
+{"text": "Cần thành thạo Spark", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo Angular", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo Microservices", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo Spring Boot", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo Terraform", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo CI/CD", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo system design", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo Kafka", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo Python", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo AWS", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo React", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo tiếng Anh", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo MongoDB", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo OpenSearch", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo SQL", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Cần thành thạo Git", "label": "MUST", "source_id": "val-MUST-0"}
+{"text": "Đòi hỏi kỹ năng Spark vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng Terraform vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng Scrum vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng Azure vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng Python vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng PostgreSQL vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng TypeScript vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng AWS vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng NG-ZORRO vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng GraphQL vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng Git vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng system design vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng CI/CD vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng React vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng Redis vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "Đòi hỏi kỹ năng OpenSearch vững", "label": "MUST", "source_id": "val-MUST-1"}
+{"text": "You must know CI/CD", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know REST API", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know MongoDB", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know Docker", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know OpenSearch", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know Selenium", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know Airflow", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know SQL", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know Azure", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know PostgreSQL", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know Python", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know Scrum", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know Microservices", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know TypeScript", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know Redis", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "You must know Spring AI", "label": "MUST", "source_id": "val-MUST-2"}
+{"text": "Hands-on Microservices is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Angular is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Kubernetes is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on MongoDB is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on PostgreSQL is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Linux is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Spark is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Airflow is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on system design is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on React is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Selenium is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Azure is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Spring Boot is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Scrum is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Java is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Hands-on Terraform is essential", "label": "MUST", "source_id": "val-MUST-3"}
+{"text": "Có thêm Azure thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm Spark thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm system design thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm Docker thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm Spring Boot thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm Redis thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm PostgreSQL thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm React thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm Airflow thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm SQL thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm GraphQL thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm REST API thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm Scrum thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm Angular thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm NG-ZORRO thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Có thêm Linux thì tốt", "label": "NICE", "source_id": "val-NICE-0"}
+{"text": "Ưu tiên nếu đã làm Docker", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm Azure", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm GraphQL", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm MongoDB", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm Spring AI", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm Airflow", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm Git", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm Java", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm React", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm Microservices", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm OpenSearch", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm PyTorch", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm system design", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm SQL", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm Spring Boot", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Ưu tiên nếu đã làm Scrum", "label": "NICE", "source_id": "val-NICE-1"}
+{"text": "Git would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "TypeScript would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "Spring Boot would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "SQL would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "MongoDB would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "OpenSearch would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "GraphQL would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "Selenium would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "Microservices would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "NG-ZORRO would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "Java would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "Kafka would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "AWS would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "Docker would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "Python would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "Redis would be nice", "label": "NICE", "source_id": "val-NICE-2"}
+{"text": "Extra credit for TypeScript", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for SQL", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for Spring Boot", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for PyTorch", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for Terraform", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for CI/CD", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for Airflow", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for Angular", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for AWS", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for React", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for Kubernetes", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for Spark", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for system design", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for Microservices", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for Spring AI", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Extra credit for Python", "label": "NICE", "source_id": "val-NICE-3"}
+{"text": "Sản phẩm chính viết bằng PyTorch", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng Scrum", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng MongoDB", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng AWS", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng Redis", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng Git", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng Airflow", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng NG-ZORRO", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng Spring Boot", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng system design", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng REST API", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng Docker", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng Spring AI", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng GraphQL", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng Java", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Sản phẩm chính viết bằng Microservices", "label": "OTHER", "source_id": "val-OTHER-0"}
+{"text": "Công ty tài trợ thi chứng chỉ Kubernetes", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ system design", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ Selenium", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ tiếng Anh", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ SQL", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ Java", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ AWS", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ Python", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ PyTorch", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ React", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ Angular", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ NG-ZORRO", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ REST API", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ Docker", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ Azure", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "Công ty tài trợ thi chứng chỉ Spring AI", "label": "OTHER", "source_id": "val-OTHER-1"}
+{"text": "We love talking about MongoDB", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Java", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Spring Boot", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about CI/CD", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about TypeScript", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Microservices", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about PyTorch", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Kubernetes", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Angular", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about REST API", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about GraphQL", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Docker", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Linux", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Python", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Airflow", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "We love talking about Spark", "label": "OTHER", "source_id": "val-OTHER-2"}
+{"text": "Join our REST API community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Python community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Linux community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our tiếng Anh community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Angular community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our React community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Kubernetes community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Terraform community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our SQL community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Redis community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our TypeScript community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Spring Boot community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Spring AI community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Kafka community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our Microservices community days", "label": "OTHER", "source_id": "val-OTHER-3"}
+{"text": "Join our PyTorch community days", "label": "OTHER", "source_id": "val-OTHER-3"}

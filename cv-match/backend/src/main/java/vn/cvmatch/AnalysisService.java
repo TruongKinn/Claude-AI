@@ -22,15 +22,18 @@ public class AnalysisService {
     private final PdfTextExtractor extractor;
     private final Scorer scorer;
     private final CvAi ai;
+    private final RequirementExtractor requirementExtractor;
     private final BigDecimal inputPrice;
     private final BigDecimal outputPrice;
 
     public AnalysisService(PdfTextExtractor extractor, Scorer scorer, CvAi ai,
+            RequirementExtractor requirementExtractor,
             @Value("${cvmatch.price.input-per-mtok:#{null}}") BigDecimal inputPrice,
             @Value("${cvmatch.price.output-per-mtok:#{null}}") BigDecimal outputPrice) {
         this.extractor = extractor;
         this.scorer = scorer;
         this.ai = ai;
+        this.requirementExtractor = requirementExtractor;
         this.inputPrice = inputPrice;
         this.outputPrice = outputPrice;
     }
@@ -41,7 +44,7 @@ public class AnalysisService {
         }
         long start = System.nanoTime();
         var cv = extractor.extract(pdf);
-        var requirements = ai.extractRequirements(jd);
+        var requirements = requirementExtractor.extract(jd);
         var evidence = ai.matchEvidence(requirements.value(), cv);
         var results = scorer.evaluate(requirements.value(), evidence.value(), jd, cv);
         int score = scorer.score(results);

@@ -12,6 +12,7 @@ import vn.cvmatch.Domain.Status;
 class EvalRunner {
     @Autowired CvAi ai;
     @Autowired Scorer scorer;
+    @Autowired RequirementExtractor extractor;
 
     @Test void run() {
         double recall = 0;
@@ -22,7 +23,7 @@ class EvalRunner {
         long start = System.nanoTime();
         var cases = EvalCase.loadAll();
         for (var c : cases) {
-            var requirements = ai.extractRequirements(c.jd());
+            var requirements = extractor.extract(c.jd());
             var evidence = ai.matchEvidence(requirements.value(), c.cv());
             var results = scorer.evaluate(requirements.value(), evidence.value(), c.jd(), c.cv());
             var m = EvalMetrics.of(c.expected(), results);

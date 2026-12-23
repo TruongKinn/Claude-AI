@@ -14,8 +14,15 @@ import { Analysis, AnalysisService, MAX_PDF_BYTES, Status, errorMessage } from '
 @Component({
   selector: 'app-analyze',
   imports: [
-    FormsModule, NzAlertModule, NzButtonModule, NzCollapseModule, NzIconModule,
-    NzInputModule, NzProgressModule, NzTagModule, NzUploadModule,
+    FormsModule,
+    NzAlertModule,
+    NzButtonModule,
+    NzCollapseModule,
+    NzIconModule,
+    NzInputModule,
+    NzProgressModule,
+    NzTagModule,
+    NzUploadModule,
   ],
   templateUrl: './analyze.html',
 })

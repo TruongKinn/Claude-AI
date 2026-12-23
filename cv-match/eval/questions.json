@@ -1,0 +1,62 @@
+[
+ {
+  "question": "Vị trí nào yêu cầu Kafka bắt buộc hoặc ưu tiên Kafka?",
+  "case": "01"
+ },
+ {
+  "question": "Tin nào cần Kubernetes và Redis?",
+  "case": "02"
+ },
+ {
+  "question": "Vị trí frontend Angular cần gì?",
+  "case": "03"
+ },
+ {
+  "question": "Tin nào cần cả Java, Angular và Docker?",
+  "case": "04"
+ },
+ {
+  "question": "DevOps cần biết Terraform, Ansible ở đâu?",
+  "case": "05"
+ },
+ {
+  "question": "Data Engineer cần Airflow và Spark",
+  "case": "06"
+ },
+ {
+  "question": "Tin tester cần Selenium và JMeter",
+  "case": "07"
+ },
+ {
+  "question": "Tuyển mobile Kotlin Android",
+  "case": "08"
+ },
+ {
+  "question": "Vị trí nào cần LLM và Spring AI?",
+  "case": "09"
+ },
+ {
+  "question": "Tech Lead cần system design",
+  "case": "10"
+ },
+ {
+  "question": "Which job asks for Spring Boot and Hibernate?",
+  "case": "11"
+ },
+ {
+  "question": "Which job needs Prometheus and Grafana?",
+  "case": "14"
+ },
+ {
+  "question": "Which job needs Power BI?",
+  "case": "15"
+ },
+ {
+  "question": "Which job needs PyTorch and MLflow?",
+  "case": "17"
+ },
+ {
+  "question": "Which job needs penetration testing?",
+  "case": "16"
+ }
+]

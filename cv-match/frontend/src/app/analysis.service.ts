@@ -17,7 +17,12 @@ export interface Analysis {
   score: number;
   skills: SkillResult[];
   suggestions: string[];
-  usage: { millis: number; inputTokens: number; outputTokens: number; estimatedCostUsd: number | null };
+  usage: {
+    millis: number;
+    inputTokens: number;
+    outputTokens: number;
+    estimatedCostUsd: number | null;
+  };
 }
 
 export const MAX_PDF_BYTES = 5 * 1024 * 1024;

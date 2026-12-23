@@ -9,7 +9,13 @@ const RESULT = {
   score: 60,
   skills: [
     { skill: 'Java', importance: 'MUST', status: 'MET', jdQuote: 'Need Java', cvQuote: 'Java' },
-    { skill: 'Kubernetes', importance: 'MUST', status: 'MISSING', jdQuote: 'Need Kubernetes', cvQuote: null },
+    {
+      skill: 'Kubernetes',
+      importance: 'MUST',
+      status: 'MISSING',
+      jdQuote: 'Need Kubernetes',
+      cvQuote: null,
+    },
   ],
   suggestions: ['Học Kubernetes'],
   usage: { millis: 1200, inputTokens: 60, outputTokens: 6, estimatedCostUsd: null },
@@ -20,12 +26,14 @@ describe('AnalyzeComponent', () => {
   let component: AnalyzeComponent;
   let http: HttpTestingController;
 
-  const pdf = (size = 10) => new File([new Uint8Array(size)], 'cv.pdf', { type: 'application/pdf' });
+  const pdf = (size = 10) =>
+    new File([new Uint8Array(size)], 'cv.pdf', { type: 'application/pdf' });
   const text = async () => {
     await fixture.whenStable();
     return (fixture.nativeElement as HTMLElement).textContent ?? '';
   };
-  const button = () => fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
+  const button = () =>
+    fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
   const submit = () => {
     component.selectFile(pdf());
     component.jd.set('Need Java');

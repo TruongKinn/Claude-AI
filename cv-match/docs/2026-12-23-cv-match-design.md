@@ -1,6 +1,6 @@
 # Trợ lý ứng tuyển (cv-match): thiết kế chặng 1
 
-Ngày: 2026-12-23. Trạng thái: **chờ duyệt**.
+Ngày: 2026-12-23. Trạng thái: **đã duyệt**.
 
 ## Mục đích
 

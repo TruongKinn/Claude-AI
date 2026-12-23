@@ -2,7 +2,24 @@ server:
   address: 127.0.0.1
   port: 8095
 spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5433/cvmatch
+    username: cvmatch
+    password: ${CVMATCH_DB_PASSWORD:}
   ai:
+    model:
+      embedding: transformers
+    embedding:
+      transformer:
+        onnx:
+          model-uri: ${CVMATCH_EMBEDDING_MODEL:https://huggingface.co/intfloat/multilingual-e5-small/resolve/main/onnx/model.onnx}
+        tokenizer:
+          uri: ${CVMATCH_EMBEDDING_TOKENIZER:https://huggingface.co/intfloat/multilingual-e5-small/resolve/main/tokenizer.json}
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 384
+        distance-type: COSINE_DISTANCE
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
       timeout: 60s

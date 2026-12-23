@@ -7,6 +7,16 @@ import com.anthropic.errors.AnthropicIoException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
+import com.anthropic.core.JsonValue;
+import com.anthropic.core.http.Headers;
+import com.anthropic.errors.UnauthorizedException;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.ai.chat.metadata.ChatGenerationMetadata;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
+import vn.cvmatch.Domain.Evidence;
+import vn.cvmatch.Domain.Importance;
+import vn.cvmatch.Domain.Requirement;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.metadata.ChatResponseMetadata;
@@ -16,6 +26,7 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
 import org.springframework.ai.chat.prompt.Prompt;
 
+@ExtendWith(OutputCaptureExtension.class)
 class SpringAiCvAiTest {
     private static final String GOOD =
             "{\"items\":[{\"skill\":\"Java\",\"importance\":\"MUST\",\"jdQuote\":\"cần Java\"}]}";
@@ -85,4 +96,51 @@ class SpringAiCvAiTest {
         assertThat(ai("k").suggest(List.of(), "cv").value()).isEmpty();
         assertThat(prompts).isEmpty();
     }
+
+    private static final List<Requirement> TWO = List.of(
+            new Requirement("Spring Boot framework", Importance.MUST, "q"),
+            new Requirement("Kafka", Importance.NICE, "q"));
+    private static final String BOTH =
+            "{\"items\":[{\"id\":1,\"present\":true,\"cvQuote\":\"a\"},{\"id\":2,\"present\":false,\"cvQuote\":\"\"}]}";
+    private static final String ONE = "{\"items\":[{\"id\":1,\"present\":true,\"cvQuote\":\"a\"}]}";
+
+    @Test void evidenceIsJoinedByIdSoNamesCannotDrift() {
+        assertThat(ai("k", () -> BOTH).matchEvidence(TWO, "cv").value())
+                .extracting(Evidence::skill).containsExactly("Spring Boot framework", "Kafka");
+    }
+
+    @Test void omittedSkillIsRetriedThenRejected() {
+        var ai = ai("k", () -> ONE, () -> "{\"items\":[]}");
+        assertCode(() -> ai.matchEvidence(TWO, "cv"), 502, "AI_INVALID");
+        assertThat(prompts).hasSize(2);
+    }
+
+    @Test void noRequirementsMeansNoMatchingCall() {
+        assertThat(ai("k").matchEvidence(List.of(), "cv").value()).isEmpty();
+    }
+
+    @Test void truncatedReplyIsReportedAndNotRetried() {
+        ChatModel model = new ChatModel() {
+            @Override public ChatResponse call(Prompt prompt) {
+                prompts.add(prompt);
+                return new ChatResponse(List.of(new Generation(new AssistantMessage("{\"items\":["),
+                        ChatGenerationMetadata.builder().finishReason("max_tokens").build())),
+                        ChatResponseMetadata.builder().usage(new DefaultUsage(1, 1)).build());
+            }
+        };
+        assertCode(() -> new SpringAiCvAi(model, "k").extractRequirements("x"), 502, "AI_TOO_LONG");
+        assertThat(prompts).hasSize(1);
+    }
+
+    @Test void wrongKeyIsNamedAndLoggedWithoutContent(CapturedOutput out) {
+        var ai = ai("k", () -> {
+            throw UnauthorizedException.builder().headers(Headers.builder().build())
+                    .body(JsonValue.from("SECRETBODY")).build();
+        });
+        assertThatThrownBy(() -> ai.extractRequirements("SECRETJD"))
+                .isInstanceOf(ApiException.class).hasMessageContaining("ANTHROPIC_API_KEY");
+        assertThat(out.getAll()).contains("UnauthorizedException", "status=401")
+                .doesNotContain("SECRETBODY", "SECRETJD");
+    }
+
 }

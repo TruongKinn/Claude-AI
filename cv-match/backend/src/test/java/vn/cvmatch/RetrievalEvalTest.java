@@ -17,8 +17,8 @@ import tools.jackson.databind.json.JsonMapper;
 /** Đo recall@5 với model embedding thật (tải từ huggingface.co), PGVector tạm. Không gọi AI. */
 @Tag("eval")
 @SpringBootTest
-@Import(RetrievalEvalRunner.Database.class)
-class RetrievalEvalRunner {
+@Import(RetrievalEvalTest.Database.class)
+class RetrievalEvalTest {
     record Question(String question, @com.fasterxml.jackson.annotation.JsonProperty("case") String expected) {}
 
     @org.springframework.boot.test.context.TestConfiguration(proxyBeanMethods = false)

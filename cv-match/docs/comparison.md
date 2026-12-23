@@ -16,4 +16,4 @@ TF-IDF tụt mạnh khi gặp cách viết mới: nó học thuộc khuôn câu.
 
 1. Thay `ml/data/test.jsonl` bằng câu bạn tự viết hoặc lấy từ tin thật đã bỏ thông tin định danh.
 2. Huấn luyện e5: `python train.py e5 && python evaluate.py e5 test`.
-3. So cả ba cách trên cùng bộ `eval/cases` bằng `EvalRunner` với `CVMATCH_EXTRACTOR=llm` rồi `local` (bước đối chiếu CV vẫn gọi AI).
+3. So cả ba cách trên cùng bộ `eval/cases` bằng `AiEvalTest` với `CVMATCH_EXTRACTOR=llm` rồi `local` (bước đối chiếu CV vẫn gọi AI).

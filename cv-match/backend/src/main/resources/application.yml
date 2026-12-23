@@ -22,9 +22,10 @@ spring:
         distance-type: COSINE_DISTANCE
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
-      timeout: 60s
+      timeout: 120s
       chat:
         model: ${CVMATCH_MODEL:claude-sonnet-5-6}
+        max-tokens: 16000
   servlet:
     multipart:
       max-file-size: 5MB

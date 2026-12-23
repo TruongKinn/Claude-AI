@@ -3,6 +3,7 @@ package vn.cvmatch;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -17,7 +18,9 @@ public class SpringAiCvAi implements CvAi {
 
     record Requirements(List<Requirement> items) {}
 
-    record Evidences(List<Evidence> items) {}
+    record Match(int id, boolean present, String cvQuote) {}
+
+    record Matches(List<Match> items) {}
 
     record Suggestions(List<String> items) {}
 
@@ -40,13 +43,24 @@ public class SpringAiCvAi implements CvAi {
 
     @Override
     public AiResult<List<Evidence>> matchEvidence(List<Requirement> requirements, String cv) {
-        var skills = requirements.stream().map(Requirement::skill).collect(Collectors.joining("\n"));
+        if (requirements.isEmpty()) {
+            return new AiResult<>(List.of(), 0, 0);
+        }
+        // Ghép theo số thứ tự: model đổi tên hay bỏ sót kỹ năng không được biến thành "Thiếu".
+        var ids = IntStream.rangeClosed(1, requirements.size()).boxed().collect(Collectors.toSet());
+        var skills = IntStream.range(0, requirements.size())
+                .mapToObj(i -> (i + 1) + ". " + requirements.get(i).skill())
+                .collect(Collectors.joining("\n"));
         var reply = chat.ask(
-                "Với từng kỹ năng, cho biết CV có thể hiện kỹ năng đó không. Giữ nguyên tên kỹ năng. "
+                "Với từng kỹ năng được đánh số, cho biết CV có thể hiện kỹ năng đó không. Trả đủ mọi số, id là số đó. "
                         + "Nếu có, cvQuote chép nguyên văn một đoạn trong CV; không có thì cvQuote rỗng." + DATA_RULE,
-                StructuredChat.tagged("ky_nang", skills) + "\n" + StructuredChat.tagged("cv", cv), Evidences.class,
-                r -> r.items() != null && r.items().stream().allMatch(i -> i != null && i.skill() != null));
-        return new AiResult<>(reply.value().items(), reply.inputTokens(), reply.outputTokens());
+                StructuredChat.tagged("ky_nang", skills) + "\n" + StructuredChat.tagged("cv", cv), Matches.class,
+                r -> r.items() != null && r.items().stream().allMatch(Objects::nonNull)
+                        && r.items().stream().map(Match::id).collect(Collectors.toSet()).equals(ids));
+        var evidence = reply.value().items().stream()
+                .map(m -> new Evidence(requirements.get(m.id() - 1).skill(), m.present(), m.cvQuote()))
+                .toList();
+        return new AiResult<>(evidence, reply.inputTokens(), reply.outputTokens());
     }
 
     @Override

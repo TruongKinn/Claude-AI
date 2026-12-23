@@ -9,7 +9,7 @@ import vn.cvmatch.Domain.Status;
 /** Gọi AI thật, tốn tiền: chạy tay bằng lệnh trong README. */
 @Tag("eval")
 @SpringBootTest
-class EvalRunner {
+class AiEvalTest {
     @Autowired CvAi ai;
     @Autowired Scorer scorer;
     @Autowired RequirementExtractor extractor;

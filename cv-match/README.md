@@ -56,4 +56,4 @@ cd cv-match/backend && ./mvnw test -Dexcluded.groups= -Dgroups=eval
 |---|---|---|---|---|
 | chưa chạy | chưa chạy | chưa chạy | chưa chạy | chưa chạy |
 
-Đo tìm kiếm theo nghĩa (recall@5, không gọi AI, cần Docker và huggingface.co): lệnh đánh giá ở trên chạy cả `RetrievalEvalRunner`. **Chưa chạy.**
+Đo tìm kiếm theo nghĩa (recall@5, không gọi AI, cần Docker và huggingface.co): lệnh đánh giá ở trên chạy cả `RetrievalEvalTest`. **Chưa chạy.**

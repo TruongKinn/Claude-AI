@@ -97,4 +97,18 @@ class AnalysisApiTest {
         post(Pdfs.with(CV), JD).andExpect(status().isOk());
         assertThat(out.getAll()).contains("analysis millis=").doesNotContain("SECRETCV", "SECRETJD");
     }
+
+    @Test void foreignHostIsRejectedEvenWithMatchingOrigin() throws Exception {
+        mvc.perform(multipart("/api/analyses").param("jd", JD)
+                .header("Host", "evil.example:8095").header("Origin", "http://evil.example:8095"))
+                .andExpect(status().isForbidden());
+        verifyNoInteractions(ai);
+    }
+
+    @Test void devProxyHostIsAccepted() throws Exception {
+        mvc.perform(multipart("/api/analyses")
+                .file(new MockMultipartFile("cv", "cv.pdf", "application/pdf", Pdfs.with(CV)))
+                .param("jd", JD).header("Host", "localhost:4201")).andExpect(status().isOk());
+    }
+
 }

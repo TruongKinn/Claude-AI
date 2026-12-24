@@ -87,7 +87,7 @@ class AnalysisApiTest {
     }
 
     @Test void corsOnlyFrontendOrigin() throws Exception {
-        mvc.perform(options("/api/analyses").header("Origin", "http://localhost:4201")
+        mvc.perform(options("/api/analyses").header("Origin", "http://localhost:4202")
                 .header("Access-Control-Request-Method", "POST")).andExpect(status().isOk());
         mvc.perform(options("/api/analyses").header("Origin", "http://evil.example")
                 .header("Access-Control-Request-Method", "POST")).andExpect(status().isForbidden());
@@ -108,7 +108,7 @@ class AnalysisApiTest {
     @Test void devProxyHostIsAccepted() throws Exception {
         mvc.perform(multipart("/api/analyses")
                 .file(new MockMultipartFile("cv", "cv.pdf", "application/pdf", Pdfs.with(CV)))
-                .param("jd", JD).header("Host", "localhost:4201")).andExpect(status().isOk());
+                .param("jd", JD).header("Host", "localhost:4202")).andExpect(status().isOk());
     }
 
 }

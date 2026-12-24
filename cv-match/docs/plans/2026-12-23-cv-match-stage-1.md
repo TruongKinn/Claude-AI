@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Chỉ tạo và sửa file trong `cv-match/`. `cv-match/backend` không khai báo trong `backend/pom.xml`.
-- Backend lắng nghe `127.0.0.1:8095`; CORS chỉ cho `http://localhost:4201`; frontend chạy cổng 4201.
+- Backend lắng nghe `127.0.0.1:8095`; CORS chỉ cho `http://localhost:4202`; frontend chạy cổng 4202.
 - PDF kiểm theo nội dung, tối đa 5 MB; tin tối đa 20.000 ký tự.
 - Không lưu và không ghi log nội dung CV hay tin. Không đưa CV thật vào repo.
 - Khóa API chỉ lấy từ `ANTHROPIC_API_KEY`. Model: `${CVMATCH_MODEL:claude-sonnet-5-6}`.
@@ -160,7 +160,7 @@ interface CvAi {
 @Test void noVerifiableRequirement()      // 422 NO_REQUIREMENTS
 @Test void oversizeUploadRejected()       // 413 FILE_TOO_LARGE
 @Test void costNullWhenPriceUnset()
-@Test void corsOnlyFrontendOrigin()       // preflight từ http://localhost:4201 được, origin khác 403
+@Test void corsOnlyFrontendOrigin()       // preflight từ http://localhost:4202 được, origin khác 403
 @Test void logsNeverContainContent(CapturedOutput out) // out không chứa câu đặc trưng trong CV và tin
 ```
 
@@ -173,7 +173,7 @@ interface CvAi {
 
 **Files:**
 - Create: `cv-match/frontend/` bằng `npx @angular/cli@22 new frontend --style=scss --routing=false --ssr=false --skip-git`, rồi `npx ng add ng-zorro-antd@22`
-- Create: `src/app/analysis.service.ts`; Modify: `src/app/app.ts`, `app.html`, `app.scss`, `app.config.ts`, `angular.json` (cổng 4201), thêm `proxy.conf.json` chuyển `/api` tới `http://127.0.0.1:8095`
+- Create: `src/app/analysis.service.ts`; Modify: `src/app/app.ts`, `app.html`, `app.scss`, `app.config.ts`, `angular.json` (cổng 4202), thêm `proxy.conf.json` chuyển `/api` tới `http://127.0.0.1:8095`
 - Test: `src/app/app.spec.ts`
 
 **Interfaces:**

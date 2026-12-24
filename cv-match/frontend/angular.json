@@ -71,7 +71,7 @@
           },
           "defaultConfiguration": "development",
           "options": {
-            "port": 4201,
+            "port": 4202,
             "host": "localhost",
             "proxyConfig": "proxy.conf.json"
           }

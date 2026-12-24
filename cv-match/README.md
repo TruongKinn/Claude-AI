@@ -13,7 +13,7 @@ docker compose up -d                 # PostgreSQL + PGVector, cổng 5433
 set -a && . ./.env && set +a
 export ANTHROPIC_API_KEY=...
 (cd backend && ./mvnw spring-boot:run)     # cổng 8095
-(cd frontend && npm ci && npm start)       # http://localhost:4201
+(cd frontend && npm ci && npm start)       # http://localhost:4202
 ```
 
 Trên Windows dùng `mvnw.cmd` và đặt biến môi trường theo cách của shell. Lần khởi động đầu tải model embedding từ huggingface.co.

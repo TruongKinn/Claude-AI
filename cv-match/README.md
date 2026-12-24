@@ -16,7 +16,7 @@ export ANTHROPIC_API_KEY=...
 (cd frontend && npm ci && npm start)       # http://localhost:4202
 ```
 
-Trên Windows dùng `mvnw.cmd` và đặt biến môi trường theo cách của shell. Lần khởi động đầu tải model embedding từ huggingface.co.
+Trên Windows dùng `mvnw.cmd` và đặt biến môi trường theo cách của shell. Lần đầu chạy tải model embedding từ huggingface.co và thư viện PyTorch từ publish.djl.ai, cần mạng tới cả hai.
 
 ## Mô hình tự huấn luyện (tùy chọn)
 
@@ -56,4 +56,4 @@ cd cv-match/backend && ./mvnw test -Dexcluded.groups= -Dgroups=eval
 |---|---|---|---|---|
 | chưa chạy | chưa chạy | chưa chạy | chưa chạy | chưa chạy |
 
-Đo tìm kiếm theo nghĩa (recall@5, không gọi AI, cần Docker và huggingface.co): lệnh đánh giá ở trên chạy cả `RetrievalEvalTest`. **Chưa chạy.**
+Đo tìm kiếm theo nghĩa (recall@5, không gọi AI, cần Docker và huggingface.co): lệnh đánh giá ở trên chạy cả `RetrievalEvalTest`. Kết quả ngày 2026-12-24: 15/15 trên 20 tin giả (dễ, chưa phản ánh tin thật).

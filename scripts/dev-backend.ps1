@@ -1,4 +1,4 @@
-# Khởi động các service backend cho môi trường phát triển (theo README, bước 4).
+﻿# Khởi động các service backend cho môi trường phát triển (theo README, bước 4).
 # Chỉ chạy service nào chưa lắng nghe cổng; chờ /actuator/health = UP.
 # Cách dùng:
 #   powershell -ExecutionPolicy Bypass -File scripts\dev-backend.ps1            # cả năm service
@@ -15,6 +15,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 $root = Split-Path -Parent $PSScriptRoot
 $backend = Join-Path $root 'backend'
 $envFile = Join-Path $root 'deploy\.env'

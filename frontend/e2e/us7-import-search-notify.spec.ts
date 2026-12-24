@@ -46,17 +46,20 @@ test.describe('US7 nhập, tìm kiếm, thông báo, báo cáo', () => {
   test('tìm kiếm: kết quả nằm trong phạm vi và hiện nhãn phạm vi', async ({ page }) => {
     const search = page.getByRole('button', { name: 'Tìm kiếm', exact: true });
     await search.click();
-    await page.getByRole('textbox', { name: 'Từ khóa tìm kiếm' }).fill(SEARCH_TERM);
-    await page.getByRole('textbox', { name: 'Từ khóa tìm kiếm' }).press('Enter');
+    await page.getByRole('searchbox', { name: 'Từ khóa tìm kiếm' }).fill(SEARCH_TERM);
+    await page.getByRole('searchbox', { name: 'Từ khóa tìm kiếm' }).press('Enter');
 
     await expect(page).toHaveURL(/\/search\?q=/);
     await expect(page.getByText('Phạm vi của bạn:')).toBeVisible();
     // Mỗi kết quả là liên kết tới màn hình chi tiết trong cùng ứng dụng; không có kết quả ngoài phạm vi để kiểm ở đây.
     const hits = page.locator('xnk-search-results a.hit');
+    const empty = page.getByText('Không có kết quả nào trong phạm vi của bạn.');
+    // Chờ tải xong (có kết quả hoặc báo trống) rồi mới đếm.
+    await expect(hits.first().or(empty)).toBeVisible();
     if ((await hits.count()) > 0) {
       await expect(hits.first()).toHaveAttribute('href', /\/(orders|documents|partners)\/[0-9a-f-]+$/);
     } else {
-      await expect(page.getByText('Không có kết quả nào trong phạm vi của bạn.')).toBeVisible();
+      await expect(empty).toBeVisible();
     }
   });
 

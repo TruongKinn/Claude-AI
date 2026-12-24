@@ -45,3 +45,7 @@ Thumbs.db
 
 # Khóa/bí mật cục bộ, không commit
 keys.txt
+
+# Ket qua Playwright
+/playwright-report/
+/test-results/

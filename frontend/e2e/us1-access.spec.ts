@@ -11,7 +11,7 @@ import { loginWithKeycloak } from './support/login';
  */
 
 const NAV_LABEL = 'Điều hướng chính';
-const SALES_VISIBLE = ['Chứng từ', 'Lô hàng', 'Đối tác'];
+const SALES_VISIBLE = ['Chứng từ', 'Lô hàng'];
 const SALES_HIDDEN = ['Người dùng', 'Công nợ'];
 
 test.describe('US1 phạm vi và quyền trên giao diện', () => {
@@ -24,8 +24,12 @@ test.describe('US1 phạm vi và quyền trên giao diện', () => {
     for (const label of SALES_VISIBLE) {
       await expect(nav.getByRole('link', { name: label })).toBeVisible();
     }
+    // Nhóm "Danh mục" thu gọn sẵn, phải mở ra mới thấy mục bên trong.
+    await nav.getByRole('link', { name: 'Danh mục' }).click();
+    await expect(nav.getByRole('link', { name: 'Đối tác' })).toBeVisible();
+    // includeHidden: mục trong nhóm đang thu gọn cũng phải không tồn tại.
     for (const label of SALES_HIDDEN) {
-      await expect(nav.getByRole('link', { name: label })).toHaveCount(0);
+      await expect(nav.getByRole('link', { name: label, includeHidden: true })).toHaveCount(0);
     }
   });
 
@@ -37,19 +41,17 @@ test.describe('US1 phạm vi và quyền trên giao diện', () => {
   });
 
   test('đổi chi nhánh làm việc cập nhật lựa chọn hiện tại', async ({ page }) => {
-    const switcher = page.locator('nz-select[aria-label="Branch"]');
+    const switcher = page.locator('xnk-branch-switcher');
     await expect(switcher).toBeVisible();
 
-    const disabled = await switcher.locator('.ant-select-disabled').count();
-    test.skip(disabled > 0, 'Tài khoản chỉ có một chi nhánh trong phạm vi, không có gì để đổi.');
+    const trigger = switcher.getByRole('button', { name: /^Chi nhánh làm việc:/ });
+    test.skip((await trigger.count()) === 0, 'Tài khoản chỉ có một chi nhánh trong phạm vi, không có gì để đổi.');
 
-    await switcher.click();
-    const options = page.locator('.ant-select-dropdown:not(.ant-select-dropdown-hidden) .ant-select-item-option');
-    const target = options.nth(1);
-    await expect(target).toBeVisible({ timeout: 10_000 });
-    const targetLabel = (await target.innerText()).trim();
+    await trigger.click();
+    const target = switcher.getByRole('option', { selected: false }).first();
+    const targetName = (await target.locator('.xnk-branch__option-name').innerText()).trim();
     await target.click();
 
-    await expect(switcher.locator('.ant-select-selection-item')).toHaveText(targetLabel);
+    await expect(trigger).toHaveAccessibleName(`Chi nhánh làm việc: ${targetName}`);
   });
 });

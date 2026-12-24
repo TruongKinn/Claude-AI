@@ -31,5 +31,6 @@ export async function loginWithKeycloak(
   await page.locator('#username').fill(credentials.username);
   await page.locator('#password').fill(credentials.password);
   await page.locator('#kc-login').click();
-  await page.waitForURL((url) => !url.pathname.includes('/realms/'));
+  // Chờ ứng dụng đổi xong mã ở /callback; chuyển trang sớm hơn sẽ làm mất phiên đăng nhập.
+  await page.waitForURL((url) => !url.pathname.includes('/realms/') && !url.pathname.endsWith('/callback'));
 }

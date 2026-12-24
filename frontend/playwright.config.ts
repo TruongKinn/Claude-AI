@@ -8,7 +8,10 @@ const isCI = !!process.env['CI'];
 export default defineConfig({
   testDir: './e2e',
   testMatch: /.*\.spec\.ts/,
-  fullyParallel: true,
+  // Các test dùng chung một tài khoản; đăng nhập song song bị Keycloak khóa tạm (chống dò mật khẩu),
+  // nên chạy lần lượt.
+  fullyParallel: false,
+  workers: 1,
   forbidOnly: isCI,
   retries: isCI ? 2 : 0,
   reporter: [['list'], ['html', { open: 'never' }]],

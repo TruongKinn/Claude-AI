@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Java",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Angular",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Docker",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "AWS",
+  "aliases": [],
+  "present": true
+ }
+]

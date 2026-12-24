@@ -1,0 +1,7 @@
+Hiring: SRE.
+Requirements:
+- Strong Linux skills
+- Strong Prometheus skills
+- Strong Grafana skills
+Nice to have:
+- Go

@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "C#",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": ".NET",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "SQL Server",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Azure",
+  "aliases": [],
+  "present": false
+ }
+]

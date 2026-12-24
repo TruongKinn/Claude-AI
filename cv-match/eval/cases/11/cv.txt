@@ -1,0 +1,5 @@
+Sample candidate 11 (fictional)
+Experience:
+- Built production features using Java.
+- Built production features using Hibernate.
+Hobbies: reading.

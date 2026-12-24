@@ -1,0 +1,7 @@
+Sample candidate 18 (fictional)
+Experience:
+- Built production features using AWS.
+- Built production features using Terraform.
+- Built production features using Linux.
+- Built production features using Azure.
+Hobbies: reading.

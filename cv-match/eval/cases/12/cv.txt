@@ -1,0 +1,7 @@
+Sample candidate 12 (fictional)
+Experience:
+- Built production features using React.
+- Built production features using TypeScript.
+- Built production features using CSS.
+- Built production features using Next.js.
+Hobbies: reading.

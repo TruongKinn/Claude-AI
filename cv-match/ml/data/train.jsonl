@@ -1,0 +1,1149 @@
+{"text": "Thành thạo Microservices", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo tiếng Anh", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo TypeScript", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Kubernetes", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo system design", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Spring Boot", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Angular", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo CI/CD", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo React", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Docker", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo REST API", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Spark", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Linux", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo SQL", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Airflow", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo PyTorch", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo AWS", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Git", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Spring AI", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Selenium", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Terraform", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo MongoDB", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Azure", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Java", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Scrum", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo PostgreSQL", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo Python", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Thành thạo OpenSearch", "label": "MUST", "source_id": "train-MUST-0"}
+{"text": "Yêu cầu có kinh nghiệm React", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm REST API", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm tiếng Anh", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Kubernetes", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Spring Boot", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm PostgreSQL", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Airflow", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm CI/CD", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm TypeScript", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Redis", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm AWS", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Selenium", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Spring AI", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm system design", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Scrum", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Python", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm OpenSearch", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm GraphQL", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Azure", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Kafka", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Terraform", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Linux", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm PyTorch", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm MongoDB", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Git", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Microservices", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm Java", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Yêu cầu có kinh nghiệm SQL", "label": "MUST", "source_id": "train-MUST-1"}
+{"text": "Bắt buộc biết AWS", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Terraform", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Git", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết CI/CD", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết system design", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Spring AI", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Kafka", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Azure", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết REST API", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Spark", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Docker", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Redis", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết PostgreSQL", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Python", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết GraphQL", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Angular", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Microservices", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết MongoDB", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết NG-ZORRO", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Selenium", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết OpenSearch", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Airflow", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết TypeScript", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Spring Boot", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết Scrum", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết tiếng Anh", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết React", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Bắt buộc biết PyTorch", "label": "MUST", "source_id": "train-MUST-2"}
+{"text": "Có ít nhất 3 năm làm việc với Git", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với TypeScript", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với OpenSearch", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Terraform", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với AWS", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Spring Boot", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với system design", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Angular", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với CI/CD", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với REST API", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Kafka", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với PyTorch", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Docker", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với NG-ZORRO", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Azure", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Spring AI", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Linux", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với tiếng Anh", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với PostgreSQL", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với GraphQL", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Microservices", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Spark", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Java", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Selenium", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Airflow", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Scrum", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với Python", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Có ít nhất 3 năm làm việc với React", "label": "MUST", "source_id": "train-MUST-3"}
+{"text": "Nắm vững Scrum", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Java", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Azure", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Docker", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Python", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững GraphQL", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững React", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Terraform", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Spring Boot", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững SQL", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Redis", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững TypeScript", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững PostgreSQL", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Kubernetes", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững REST API", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Spring AI", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Angular", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Linux", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Spark", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững system design", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững MongoDB", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Microservices", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững OpenSearch", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững CI/CD", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Kafka", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Airflow", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững PyTorch", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Nắm vững Git", "label": "MUST", "source_id": "train-MUST-4"}
+{"text": "Ứng viên cần sử dụng tốt Spring AI", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt tiếng Anh", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt PostgreSQL", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt TypeScript", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Angular", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Python", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt NG-ZORRO", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt OpenSearch", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Git", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt system design", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Java", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Terraform", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt REST API", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Spark", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt MongoDB", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Redis", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Selenium", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Airflow", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt SQL", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt CI/CD", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt GraphQL", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Linux", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Kafka", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Docker", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Azure", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt Kubernetes", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt PyTorch", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Ứng viên cần sử dụng tốt AWS", "label": "MUST", "source_id": "train-MUST-5"}
+{"text": "Kinh nghiệm thực tế với React là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Azure là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với NG-ZORRO là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Airflow là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Spring AI là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Git là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với PyTorch là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với CI/CD là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Kubernetes là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Selenium là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Scrum là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Spark là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với system design là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Terraform là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Microservices là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Spring Boot là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với SQL là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Linux là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với GraphQL là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với PostgreSQL là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Angular là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với tiếng Anh là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Python là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Java là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với Kafka là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với MongoDB là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với TypeScript là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Kinh nghiệm thực tế với OpenSearch là điều kiện cần", "label": "MUST", "source_id": "train-MUST-6"}
+{"text": "Must have experience with SQL", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with tiếng Anh", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Docker", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with GraphQL", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Java", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Angular", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with system design", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with NG-ZORRO", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Kubernetes", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with TypeScript", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Microservices", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with MongoDB", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with OpenSearch", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Spring AI", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Terraform", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with React", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Linux", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with AWS", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with PostgreSQL", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Azure", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Selenium", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with REST API", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Scrum", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Spring Boot", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Spark", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Airflow", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Python", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Must have experience with Kafka", "label": "MUST", "source_id": "train-MUST-7"}
+{"text": "Strong Linux skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Terraform skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Spark skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Scrum skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Python skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong system design skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Java skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong SQL skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong OpenSearch skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Docker skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong TypeScript skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong CI/CD skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong PyTorch skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Selenium skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Redis skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Angular skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong MongoDB skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong tiếng Anh skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Airflow skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong REST API skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong AWS skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong React skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Azure skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Microservices skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong NG-ZORRO skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong PostgreSQL skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Spring Boot skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "Strong Git skills required", "label": "MUST", "source_id": "train-MUST-8"}
+{"text": "You have solid knowledge of Kubernetes", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of PyTorch", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of PostgreSQL", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Spark", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of system design", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Selenium", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of tiếng Anh", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of OpenSearch", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of SQL", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Linux", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Terraform", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Docker", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Java", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of GraphQL", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of MongoDB", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Git", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of CI/CD", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of React", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Microservices", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Redis", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Python", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Spring AI", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of AWS", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Airflow", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Spring Boot", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of Kafka", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of REST API", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "You have solid knowledge of NG-ZORRO", "label": "MUST", "source_id": "train-MUST-9"}
+{"text": "Proficiency in tiếng Anh", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in SQL", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Kafka", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in system design", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Terraform", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in GraphQL", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Spark", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Java", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Airflow", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Microservices", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Docker", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Scrum", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Angular", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in React", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Kubernetes", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in NG-ZORRO", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Selenium", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Azure", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in PyTorch", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Linux", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in OpenSearch", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Python", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Spring Boot", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in CI/CD", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in PostgreSQL", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in REST API", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Git", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "Proficiency in Spring AI", "label": "MUST", "source_id": "train-MUST-10"}
+{"text": "3+ years working with Kafka", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Python", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with TypeScript", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Java", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with OpenSearch", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with REST API", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Azure", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Microservices", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Airflow", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with GraphQL", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Scrum", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Terraform", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Docker", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Selenium", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with CI/CD", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Spark", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with NG-ZORRO", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Spring AI", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Kubernetes", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Git", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with system design", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Spring Boot", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with MongoDB", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with Angular", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with SQL", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with PostgreSQL", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with AWS", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "3+ years working with tiếng Anh", "label": "MUST", "source_id": "train-MUST-11"}
+{"text": "Required: Spring Boot", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: MongoDB", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: SQL", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Redis", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Linux", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: PostgreSQL", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Spring AI", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: REST API", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Kafka", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: tiếng Anh", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: CI/CD", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: AWS", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: TypeScript", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: system design", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Docker", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Azure", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Microservices", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Terraform", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Scrum", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Angular", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Airflow", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Kubernetes", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Git", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: NG-ZORRO", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: Java", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: OpenSearch", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: React", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Required: PyTorch", "label": "MUST", "source_id": "train-MUST-12"}
+{"text": "Hiểu sâu về Java", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Spring AI", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về PyTorch", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về TypeScript", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Python", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về NG-ZORRO", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Terraform", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về GraphQL", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Selenium", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về React", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về CI/CD", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Spring Boot", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Kafka", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Linux", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về REST API", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về OpenSearch", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Scrum", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Azure", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về MongoDB", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về system design", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Git", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Docker", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Spark", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Kubernetes", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Microservices", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về Redis", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về tiếng Anh", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Hiểu sâu về SQL", "label": "MUST", "source_id": "train-MUST-13"}
+{"text": "Ưu tiên ứng viên biết Spring Boot", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Spring AI", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết NG-ZORRO", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Angular", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Azure", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Kafka", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết GraphQL", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Linux", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết PyTorch", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết tiếng Anh", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết SQL", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết MongoDB", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Airflow", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Scrum", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết CI/CD", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Terraform", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết PostgreSQL", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Docker", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Microservices", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết TypeScript", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết AWS", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết React", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết REST API", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết OpenSearch", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Git", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Java", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Spark", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Ưu tiên ứng viên biết Python", "label": "NICE", "source_id": "train-NICE-0"}
+{"text": "Biết Microservices là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Angular là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Git là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết PostgreSQL là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết AWS là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết tiếng Anh là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết SQL là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết OpenSearch là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Redis là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết React là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết TypeScript là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết system design là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Docker là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Spring AI là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết MongoDB là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết REST API là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Azure là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Scrum là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết GraphQL là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Spring Boot là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết PyTorch là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết NG-ZORRO là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Spark là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Terraform là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Selenium là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Python là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết CI/CD là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Biết Linux là một lợi thế", "label": "NICE", "source_id": "train-NICE-1"}
+{"text": "Có kinh nghiệm PyTorch là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Kafka là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm AWS là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm SQL là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Docker là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm tiếng Anh là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Angular là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Selenium là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Airflow là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Java là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Spark là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm CI/CD là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Azure là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm GraphQL là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Scrum là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Kubernetes là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Git là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm MongoDB là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Redis là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm TypeScript là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm REST API là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Spring Boot là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Terraform là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm React là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm OpenSearch là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Microservices là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm system design là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Có kinh nghiệm Python là điểm cộng", "label": "NICE", "source_id": "train-NICE-2"}
+{"text": "Nếu từng dùng Angular thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng NG-ZORRO thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Spring AI thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Python thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng MongoDB thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng OpenSearch thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng TypeScript thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng AWS thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Git thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Airflow thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Kubernetes thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng PyTorch thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng CI/CD thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Linux thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Terraform thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Kafka thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng system design thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Microservices thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Java thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Selenium thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Docker thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng GraphQL thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng SQL thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Spring Boot thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Azure thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Spark thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng tiếng Anh thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Nếu từng dùng Redis thì càng tốt", "label": "NICE", "source_id": "train-NICE-3"}
+{"text": "Khuyến khích ứng viên có Linux", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Angular", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có GraphQL", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Airflow", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có PostgreSQL", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có tiếng Anh", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có MongoDB", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có React", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Azure", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Java", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Kafka", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có CI/CD", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có AWS", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có PyTorch", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có TypeScript", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Spring Boot", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có NG-ZORRO", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có system design", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Spark", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Microservices", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Scrum", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có OpenSearch", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Spring AI", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Kubernetes", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có REST API", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Terraform", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Selenium", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Khuyến khích ứng viên có Git", "label": "NICE", "source_id": "train-NICE-4"}
+{"text": "Lợi thế: NG-ZORRO", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Linux", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Git", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Python", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: MongoDB", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Docker", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: PyTorch", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Java", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Airflow", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Spring Boot", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Spring AI", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: OpenSearch", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: tiếng Anh", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: CI/CD", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: SQL", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: GraphQL", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Terraform", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: React", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: PostgreSQL", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Scrum", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Kafka", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Spark", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: REST API", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: AWS", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Redis", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: TypeScript", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Angular", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Lợi thế: Kubernetes", "label": "NICE", "source_id": "train-NICE-5"}
+{"text": "Nice to have: Azure", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Kafka", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: SQL", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Spark", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Scrum", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Selenium", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Microservices", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: TypeScript", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Kubernetes", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Docker", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Spring Boot", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Spring AI", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Java", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Angular", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: MongoDB", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: AWS", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Python", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: GraphQL", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Git", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: tiếng Anh", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: OpenSearch", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: CI/CD", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: PyTorch", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: React", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Redis", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: system design", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: NG-ZORRO", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Nice to have: Linux", "label": "NICE", "source_id": "train-NICE-6"}
+{"text": "Kafka is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "MongoDB is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Azure is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Java is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "tiếng Anh is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Docker is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "system design is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "CI/CD is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "PyTorch is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "PostgreSQL is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Spring Boot is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Redis is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "SQL is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Spark is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Python is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "NG-ZORRO is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Selenium is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "GraphQL is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Git is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Scrum is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "TypeScript is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Airflow is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "React is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Microservices is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Linux is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Kubernetes is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Angular is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "OpenSearch is a plus", "label": "NICE", "source_id": "train-NICE-7"}
+{"text": "Experience with Redis is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Kubernetes is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with REST API is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Spring Boot is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with tiếng Anh is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Java is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with system design is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with PyTorch is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Microservices is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with PostgreSQL is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Angular is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with OpenSearch is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Linux is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with TypeScript is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Airflow is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Kafka is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Terraform is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Git is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Selenium is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Docker is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Spring AI is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with GraphQL is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Azure is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Spark is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with SQL is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Python is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with Scrum is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Experience with AWS is preferred", "label": "NICE", "source_id": "train-NICE-8"}
+{"text": "Bonus points for MongoDB", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for OpenSearch", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Linux", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Spring AI", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for tiếng Anh", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for REST API", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for PyTorch", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Java", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Git", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Spark", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Selenium", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Microservices", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for PostgreSQL", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Angular", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for NG-ZORRO", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Spring Boot", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for TypeScript", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Kafka", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Python", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Airflow", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for SQL", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for GraphQL", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for system design", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for CI/CD", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Redis", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for AWS", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Terraform", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Bonus points for Kubernetes", "label": "NICE", "source_id": "train-NICE-9"}
+{"text": "Familiarity with system design would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with MongoDB would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Java would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Azure would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with PyTorch would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Angular would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Selenium would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Linux would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with CI/CD would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Spark would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Git would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Spring AI would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Scrum would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Terraform would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with tiếng Anh would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with GraphQL would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Airflow would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with React would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Docker would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Kubernetes would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with NG-ZORRO would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with AWS would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with PostgreSQL would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Redis would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with SQL would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with OpenSearch would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Kafka would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Familiarity with Microservices would be an advantage", "label": "NICE", "source_id": "train-NICE-10"}
+{"text": "Ideally you have used Angular", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used GraphQL", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Microservices", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used OpenSearch", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used SQL", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used system design", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used tiếng Anh", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used TypeScript", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Kafka", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used MongoDB", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used NG-ZORRO", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Redis", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used PyTorch", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used REST API", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Spring AI", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Java", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Terraform", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Linux", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used PostgreSQL", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used CI/CD", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Selenium", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Spring Boot", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used React", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used AWS", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Kubernetes", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Python", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Scrum", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Ideally you have used Spark", "label": "NICE", "source_id": "train-NICE-11"}
+{"text": "Được cộng điểm nếu biết OpenSearch", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Azure", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết tiếng Anh", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Spring AI", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết React", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết CI/CD", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết SQL", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Redis", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Angular", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Terraform", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Java", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết NG-ZORRO", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết system design", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Selenium", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Linux", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết GraphQL", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết MongoDB", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết PyTorch", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Airflow", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết AWS", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Spring Boot", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Microservices", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Docker", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết REST API", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết TypeScript", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Scrum", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết Kafka", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Được cộng điểm nếu biết PostgreSQL", "label": "NICE", "source_id": "train-NICE-12"}
+{"text": "Preferably some exposure to CI/CD", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to NG-ZORRO", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to React", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Scrum", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Docker", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to PostgreSQL", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Terraform", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to PyTorch", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Kubernetes", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Java", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Python", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to tiếng Anh", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Spring AI", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Azure", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Selenium", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Redis", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to TypeScript", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to SQL", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Git", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to REST API", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to AWS", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Spring Boot", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Airflow", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Microservices", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Linux", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to system design", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to Angular", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Preferably some exposure to OpenSearch", "label": "NICE", "source_id": "train-NICE-13"}
+{"text": "Công ty đang xây dựng nền tảng dùng PostgreSQL", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng tiếng Anh", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng OpenSearch", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng SQL", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Scrum", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Java", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Selenium", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Redis", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng MongoDB", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Docker", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Angular", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Kubernetes", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Microservices", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng REST API", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Git", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Airflow", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng AWS", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng GraphQL", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng TypeScript", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Spark", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Terraform", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Spring Boot", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Azure", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Linux", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng CI/CD", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng Kafka", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng system design", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Công ty đang xây dựng nền tảng dùng React", "label": "OTHER", "source_id": "train-OTHER-0"}
+{"text": "Bạn sẽ được đào tạo Microservices", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo SQL", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Spring AI", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Docker", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo PyTorch", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo AWS", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Java", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo OpenSearch", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo system design", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Kubernetes", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo CI/CD", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Git", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo tiếng Anh", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Angular", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Spring Boot", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Spark", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Azure", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Redis", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Scrum", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo REST API", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Kafka", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo TypeScript", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo PostgreSQL", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Airflow", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Linux", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Selenium", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo React", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Bạn sẽ được đào tạo Python", "label": "OTHER", "source_id": "train-OTHER-1"}
+{"text": "Dự án của chúng tôi chạy trên Git", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Redis", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên tiếng Anh", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên MongoDB", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Selenium", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Airflow", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Microservices", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên NG-ZORRO", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Kubernetes", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên PyTorch", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên PostgreSQL", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên OpenSearch", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Terraform", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên CI/CD", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Spark", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên React", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Python", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Kafka", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Angular", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Spring Boot", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Linux", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Spring AI", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên system design", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Azure", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Docker", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên Scrum", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên AWS", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Dự án của chúng tôi chạy trên SQL", "label": "OTHER", "source_id": "train-OTHER-2"}
+{"text": "Đội ngũ tổ chức chia sẻ về Airflow hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về TypeScript hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về CI/CD hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về SQL hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về PostgreSQL hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Angular hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Python hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Kafka hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về OpenSearch hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Spark hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Spring AI hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về system design hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Docker hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về MongoDB hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về NG-ZORRO hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Java hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về AWS hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Selenium hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Azure hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về GraphQL hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về REST API hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về React hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Terraform hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về tiếng Anh hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về PyTorch hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Redis hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Linux hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Đội ngũ tổ chức chia sẻ về Git hằng tháng", "label": "OTHER", "source_id": "train-OTHER-3"}
+{"text": "Phúc lợi gồm khóa học CI/CD miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học REST API miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Docker miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học TypeScript miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Git miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Linux miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Spark miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Microservices miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học SQL miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Angular miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học MongoDB miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học PostgreSQL miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Kubernetes miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học GraphQL miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Azure miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học AWS miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Redis miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học PyTorch miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học system design miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Java miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Scrum miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học tiếng Anh miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Selenium miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Spring AI miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Airflow miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Kafka miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học Terraform miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Phúc lợi gồm khóa học React miễn phí", "label": "OTHER", "source_id": "train-OTHER-4"}
+{"text": "Môi trường trẻ, nhiều người yêu thích OpenSearch", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Azure", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích PostgreSQL", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích PyTorch", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích React", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích system design", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích TypeScript", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích NG-ZORRO", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Linux", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Git", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Airflow", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Microservices", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích tiếng Anh", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Angular", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích CI/CD", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Spring Boot", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Java", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Kubernetes", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích REST API", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Scrum", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Redis", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Terraform", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Spring AI", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích AWS", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Docker", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Spark", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích Python", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "Môi trường trẻ, nhiều người yêu thích GraphQL", "label": "OTHER", "source_id": "train-OTHER-5"}
+{"text": "We are a company building PostgreSQL products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building React products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Angular products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Redis products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Linux products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building REST API products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building SQL products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Kubernetes products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building MongoDB products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building system design products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building GraphQL products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Java products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Microservices products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building CI/CD products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building NG-ZORRO products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Azure products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Selenium products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Python products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Kafka products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building tiếng Anh products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Scrum products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Terraform products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Spring AI products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building AWS products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Spark products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Git products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building Docker products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "We are a company building OpenSearch products", "label": "OTHER", "source_id": "train-OTHER-6"}
+{"text": "You will have the chance to learn React", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Java", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn SQL", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Terraform", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Git", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Microservices", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn AWS", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Angular", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn MongoDB", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn PostgreSQL", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Airflow", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn PyTorch", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Docker", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Scrum", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn NG-ZORRO", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Spring Boot", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Kafka", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn GraphQL", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn OpenSearch", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Python", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn CI/CD", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Spark", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn system design", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn tiếng Anh", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn TypeScript", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Kubernetes", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn REST API", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "You will have the chance to learn Selenium", "label": "OTHER", "source_id": "train-OTHER-7"}
+{"text": "Our platform is migrating to AWS", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Terraform", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to SQL", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Redis", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Spring AI", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Spark", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to OpenSearch", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to PostgreSQL", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Azure", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Airflow", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to MongoDB", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to NG-ZORRO", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to React", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to tiếng Anh", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Python", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Scrum", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to REST API", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to PyTorch", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Kafka", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Java", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Microservices", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Angular", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Selenium", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Kubernetes", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to GraphQL", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Git", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to TypeScript", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "Our platform is migrating to Spring Boot", "label": "OTHER", "source_id": "train-OTHER-8"}
+{"text": "We offer paid Spark certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Spring Boot certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Scrum certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid tiếng Anh certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Python certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Kubernetes certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Azure certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid OpenSearch certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Kafka certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid React certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Angular certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Airflow certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Selenium certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid SQL certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Microservices certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Linux certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid PyTorch certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Java certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid TypeScript certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid GraphQL certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Docker certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid REST API certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid CI/CD certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Redis certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid PostgreSQL certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid NG-ZORRO certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid Terraform certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "We offer paid MongoDB certification", "label": "OTHER", "source_id": "train-OTHER-9"}
+{"text": "The team hosts Python meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts MongoDB meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Angular meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Docker meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts AWS meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts React meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts CI/CD meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Spring AI meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts SQL meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Kubernetes meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts NG-ZORRO meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Redis meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Airflow meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts OpenSearch meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Spring Boot meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Terraform meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Selenium meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts system design meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts tiếng Anh meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts PostgreSQL meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Spark meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Azure meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Kafka meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Scrum meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Java meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Microservices meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts Git meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "The team hosts PyTorch meetups", "label": "OTHER", "source_id": "train-OTHER-10"}
+{"text": "Lương cạnh tranh, review 2 lần mỗi năm", "label": "OTHER", "source_id": "train-OTHER-11"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Angular", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Kubernetes", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Spring Boot", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Azure", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí system design", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí PyTorch", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí OpenSearch", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí MongoDB", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí SQL", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Airflow", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí GraphQL", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Kafka", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Docker", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Spring AI", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Microservices", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Spark", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí REST API", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Git", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí NG-ZORRO", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí AWS", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Python", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí TypeScript", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí CI/CD", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Java", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Linux", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Terraform", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí PostgreSQL", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Gửi CV về phòng nhân sự, tiêu đề ghi vị trí Selenium", "label": "OTHER", "source_id": "train-OTHER-12"}
+{"text": "Our office is in the city centre near the tiếng Anh hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Scrum hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Azure hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Spring AI hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Kubernetes hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the PyTorch hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the MongoDB hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the AWS hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Terraform hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the TypeScript hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Selenium hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Python hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Java hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Redis hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the system design hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the PostgreSQL hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Kafka hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the NG-ZORRO hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Microservices hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Linux hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the OpenSearch hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the REST API hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Spring Boot hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Spark hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the React hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Airflow hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Git hub", "label": "OTHER", "source_id": "train-OTHER-13"}
+{"text": "Our office is in the city centre near the Docker hub", "label": "OTHER", "source_id": "train-OTHER-13"}

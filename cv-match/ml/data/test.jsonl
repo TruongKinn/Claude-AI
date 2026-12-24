@@ -1,0 +1,96 @@
+{"text": "Không thể thiếu khả năng làm việc với Python", "label": "MUST", "source_id": "test-MUST-0"}
+{"text": "Không thể thiếu khả năng làm việc với NG-ZORRO", "label": "MUST", "source_id": "test-MUST-0"}
+{"text": "Không thể thiếu khả năng làm việc với Scrum", "label": "MUST", "source_id": "test-MUST-0"}
+{"text": "Không thể thiếu khả năng làm việc với GraphQL", "label": "MUST", "source_id": "test-MUST-0"}
+{"text": "Không thể thiếu khả năng làm việc với OpenSearch", "label": "MUST", "source_id": "test-MUST-0"}
+{"text": "Không thể thiếu khả năng làm việc với Spark", "label": "MUST", "source_id": "test-MUST-0"}
+{"text": "Không thể thiếu khả năng làm việc với system design", "label": "MUST", "source_id": "test-MUST-0"}
+{"text": "Không thể thiếu khả năng làm việc với Microservices", "label": "MUST", "source_id": "test-MUST-0"}
+{"text": "Bạn phải từng triển khai Azure trên sản phẩm thật", "label": "MUST", "source_id": "test-MUST-1"}
+{"text": "Bạn phải từng triển khai GraphQL trên sản phẩm thật", "label": "MUST", "source_id": "test-MUST-1"}
+{"text": "Bạn phải từng triển khai Kubernetes trên sản phẩm thật", "label": "MUST", "source_id": "test-MUST-1"}
+{"text": "Bạn phải từng triển khai tiếng Anh trên sản phẩm thật", "label": "MUST", "source_id": "test-MUST-1"}
+{"text": "Bạn phải từng triển khai Airflow trên sản phẩm thật", "label": "MUST", "source_id": "test-MUST-1"}
+{"text": "Bạn phải từng triển khai SQL trên sản phẩm thật", "label": "MUST", "source_id": "test-MUST-1"}
+{"text": "Bạn phải từng triển khai Terraform trên sản phẩm thật", "label": "MUST", "source_id": "test-MUST-1"}
+{"text": "Bạn phải từng triển khai Python trên sản phẩm thật", "label": "MUST", "source_id": "test-MUST-1"}
+{"text": "We expect deep AWS expertise", "label": "MUST", "source_id": "test-MUST-2"}
+{"text": "We expect deep Spring Boot expertise", "label": "MUST", "source_id": "test-MUST-2"}
+{"text": "We expect deep Kubernetes expertise", "label": "MUST", "source_id": "test-MUST-2"}
+{"text": "We expect deep Linux expertise", "label": "MUST", "source_id": "test-MUST-2"}
+{"text": "We expect deep Python expertise", "label": "MUST", "source_id": "test-MUST-2"}
+{"text": "We expect deep OpenSearch expertise", "label": "MUST", "source_id": "test-MUST-2"}
+{"text": "We expect deep Docker expertise", "label": "MUST", "source_id": "test-MUST-2"}
+{"text": "We expect deep React expertise", "label": "MUST", "source_id": "test-MUST-2"}
+{"text": "Solid command of Redis is non-negotiable", "label": "MUST", "source_id": "test-MUST-3"}
+{"text": "Solid command of PostgreSQL is non-negotiable", "label": "MUST", "source_id": "test-MUST-3"}
+{"text": "Solid command of Selenium is non-negotiable", "label": "MUST", "source_id": "test-MUST-3"}
+{"text": "Solid command of Spark is non-negotiable", "label": "MUST", "source_id": "test-MUST-3"}
+{"text": "Solid command of SQL is non-negotiable", "label": "MUST", "source_id": "test-MUST-3"}
+{"text": "Solid command of Spring Boot is non-negotiable", "label": "MUST", "source_id": "test-MUST-3"}
+{"text": "Solid command of CI/CD is non-negotiable", "label": "MUST", "source_id": "test-MUST-3"}
+{"text": "Solid command of Spring AI is non-negotiable", "label": "MUST", "source_id": "test-MUST-3"}
+{"text": "Sẽ đánh giá cao nếu bạn hiểu Angular", "label": "NICE", "source_id": "test-NICE-0"}
+{"text": "Sẽ đánh giá cao nếu bạn hiểu Git", "label": "NICE", "source_id": "test-NICE-0"}
+{"text": "Sẽ đánh giá cao nếu bạn hiểu Spark", "label": "NICE", "source_id": "test-NICE-0"}
+{"text": "Sẽ đánh giá cao nếu bạn hiểu Kafka", "label": "NICE", "source_id": "test-NICE-0"}
+{"text": "Sẽ đánh giá cao nếu bạn hiểu React", "label": "NICE", "source_id": "test-NICE-0"}
+{"text": "Sẽ đánh giá cao nếu bạn hiểu Kubernetes", "label": "NICE", "source_id": "test-NICE-0"}
+{"text": "Sẽ đánh giá cao nếu bạn hiểu GraphQL", "label": "NICE", "source_id": "test-NICE-0"}
+{"text": "Sẽ đánh giá cao nếu bạn hiểu Azure", "label": "NICE", "source_id": "test-NICE-0"}
+{"text": "Chưa biết GraphQL cũng được nhưng biết thì hơn", "label": "NICE", "source_id": "test-NICE-1"}
+{"text": "Chưa biết Microservices cũng được nhưng biết thì hơn", "label": "NICE", "source_id": "test-NICE-1"}
+{"text": "Chưa biết AWS cũng được nhưng biết thì hơn", "label": "NICE", "source_id": "test-NICE-1"}
+{"text": "Chưa biết Redis cũng được nhưng biết thì hơn", "label": "NICE", "source_id": "test-NICE-1"}
+{"text": "Chưa biết REST API cũng được nhưng biết thì hơn", "label": "NICE", "source_id": "test-NICE-1"}
+{"text": "Chưa biết PostgreSQL cũng được nhưng biết thì hơn", "label": "NICE", "source_id": "test-NICE-1"}
+{"text": "Chưa biết OpenSearch cũng được nhưng biết thì hơn", "label": "NICE", "source_id": "test-NICE-1"}
+{"text": "Chưa biết Kubernetes cũng được nhưng biết thì hơn", "label": "NICE", "source_id": "test-NICE-1"}
+{"text": "Exposure to Selenium is welcome", "label": "NICE", "source_id": "test-NICE-2"}
+{"text": "Exposure to Azure is welcome", "label": "NICE", "source_id": "test-NICE-2"}
+{"text": "Exposure to Linux is welcome", "label": "NICE", "source_id": "test-NICE-2"}
+{"text": "Exposure to tiếng Anh is welcome", "label": "NICE", "source_id": "test-NICE-2"}
+{"text": "Exposure to Python is welcome", "label": "NICE", "source_id": "test-NICE-2"}
+{"text": "Exposure to Java is welcome", "label": "NICE", "source_id": "test-NICE-2"}
+{"text": "Exposure to Spark is welcome", "label": "NICE", "source_id": "test-NICE-2"}
+{"text": "Exposure to GraphQL is welcome", "label": "NICE", "source_id": "test-NICE-2"}
+{"text": "It helps if you have touched system design", "label": "NICE", "source_id": "test-NICE-3"}
+{"text": "It helps if you have touched Azure", "label": "NICE", "source_id": "test-NICE-3"}
+{"text": "It helps if you have touched PostgreSQL", "label": "NICE", "source_id": "test-NICE-3"}
+{"text": "It helps if you have touched tiếng Anh", "label": "NICE", "source_id": "test-NICE-3"}
+{"text": "It helps if you have touched Spring AI", "label": "NICE", "source_id": "test-NICE-3"}
+{"text": "It helps if you have touched GraphQL", "label": "NICE", "source_id": "test-NICE-3"}
+{"text": "It helps if you have touched Airflow", "label": "NICE", "source_id": "test-NICE-3"}
+{"text": "It helps if you have touched NG-ZORRO", "label": "NICE", "source_id": "test-NICE-3"}
+{"text": "Sau thử việc bạn có thể chuyển sang nhóm Docker", "label": "OTHER", "source_id": "test-OTHER-0"}
+{"text": "Sau thử việc bạn có thể chuyển sang nhóm PyTorch", "label": "OTHER", "source_id": "test-OTHER-0"}
+{"text": "Sau thử việc bạn có thể chuyển sang nhóm Terraform", "label": "OTHER", "source_id": "test-OTHER-0"}
+{"text": "Sau thử việc bạn có thể chuyển sang nhóm Kubernetes", "label": "OTHER", "source_id": "test-OTHER-0"}
+{"text": "Sau thử việc bạn có thể chuyển sang nhóm React", "label": "OTHER", "source_id": "test-OTHER-0"}
+{"text": "Sau thử việc bạn có thể chuyển sang nhóm Angular", "label": "OTHER", "source_id": "test-OTHER-0"}
+{"text": "Sau thử việc bạn có thể chuyển sang nhóm TypeScript", "label": "OTHER", "source_id": "test-OTHER-0"}
+{"text": "Sau thử việc bạn có thể chuyển sang nhóm system design", "label": "OTHER", "source_id": "test-OTHER-0"}
+{"text": "Văn phòng có thư viện sách về Airflow", "label": "OTHER", "source_id": "test-OTHER-1"}
+{"text": "Văn phòng có thư viện sách về Docker", "label": "OTHER", "source_id": "test-OTHER-1"}
+{"text": "Văn phòng có thư viện sách về Angular", "label": "OTHER", "source_id": "test-OTHER-1"}
+{"text": "Văn phòng có thư viện sách về PyTorch", "label": "OTHER", "source_id": "test-OTHER-1"}
+{"text": "Văn phòng có thư viện sách về Azure", "label": "OTHER", "source_id": "test-OTHER-1"}
+{"text": "Văn phòng có thư viện sách về Linux", "label": "OTHER", "source_id": "test-OTHER-1"}
+{"text": "Văn phòng có thư viện sách về Spark", "label": "OTHER", "source_id": "test-OTHER-1"}
+{"text": "Văn phòng có thư viện sách về Git", "label": "OTHER", "source_id": "test-OTHER-1"}
+{"text": "Our founders previously worked on Angular", "label": "OTHER", "source_id": "test-OTHER-2"}
+{"text": "Our founders previously worked on Spring Boot", "label": "OTHER", "source_id": "test-OTHER-2"}
+{"text": "Our founders previously worked on Microservices", "label": "OTHER", "source_id": "test-OTHER-2"}
+{"text": "Our founders previously worked on TypeScript", "label": "OTHER", "source_id": "test-OTHER-2"}
+{"text": "Our founders previously worked on system design", "label": "OTHER", "source_id": "test-OTHER-2"}
+{"text": "Our founders previously worked on Selenium", "label": "OTHER", "source_id": "test-OTHER-2"}
+{"text": "Our founders previously worked on Kafka", "label": "OTHER", "source_id": "test-OTHER-2"}
+{"text": "Our founders previously worked on Spring AI", "label": "OTHER", "source_id": "test-OTHER-2"}
+{"text": "Lunch talks sometimes cover Python", "label": "OTHER", "source_id": "test-OTHER-3"}
+{"text": "Lunch talks sometimes cover Spring Boot", "label": "OTHER", "source_id": "test-OTHER-3"}
+{"text": "Lunch talks sometimes cover Spring AI", "label": "OTHER", "source_id": "test-OTHER-3"}
+{"text": "Lunch talks sometimes cover Linux", "label": "OTHER", "source_id": "test-OTHER-3"}
+{"text": "Lunch talks sometimes cover Kubernetes", "label": "OTHER", "source_id": "test-OTHER-3"}
+{"text": "Lunch talks sometimes cover Microservices", "label": "OTHER", "source_id": "test-OTHER-3"}
+{"text": "Lunch talks sometimes cover PyTorch", "label": "OTHER", "source_id": "test-OTHER-3"}
+{"text": "Lunch talks sometimes cover TypeScript", "label": "OTHER", "source_id": "test-OTHER-3"}

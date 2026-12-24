@@ -1,0 +1,7 @@
+Hiring: Backend Java.
+Requirements:
+- Strong Java skills
+- Strong Spring Boot skills
+- Strong Hibernate skills
+Nice to have:
+- GraphQL

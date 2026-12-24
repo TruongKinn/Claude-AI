@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Python",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "LLM",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Spring AI",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "PGVector",
+  "aliases": [],
+  "present": true
+ }
+]

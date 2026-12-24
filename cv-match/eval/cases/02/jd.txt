@@ -1,0 +1,7 @@
+Tuyển Backend Java.
+Yêu cầu bắt buộc:
+- Thành thạo Java
+- Thành thạo Kubernetes
+- Thành thạo Redis
+Ưu tiên:
+- Biết Kafka

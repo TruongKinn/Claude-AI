@@ -1,0 +1,6 @@
+Sample candidate 17 (fictional)
+Experience:
+- Built production features using Python.
+- Built production features using scikit-learn.
+- Built production features using MLflow.
+Hobbies: reading.

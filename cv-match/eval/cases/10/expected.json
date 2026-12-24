@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Java",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Microservices",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "System Design",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Scrum",
+  "aliases": [],
+  "present": true
+ }
+]

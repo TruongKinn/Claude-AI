@@ -1,0 +1,7 @@
+Hiring: Security Engineer.
+Requirements:
+- Strong OWASP skills
+- Strong Java skills
+- Strong Penetration Testing skills
+Nice to have:
+- AWS

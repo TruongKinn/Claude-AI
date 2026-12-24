@@ -1,0 +1,7 @@
+Tuyển Mobile.
+Yêu cầu bắt buộc:
+- Thành thạo Kotlin
+- Thành thạo Android
+- Thành thạo REST API
+Ưu tiên:
+- Biết Flutter

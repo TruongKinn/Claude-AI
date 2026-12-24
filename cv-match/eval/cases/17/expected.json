@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "Python",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "PyTorch",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "scikit-learn",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "MLflow",
+  "aliases": [],
+  "present": true
+ }
+]

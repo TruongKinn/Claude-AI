@@ -1,0 +1,4 @@
+Ứng viên mẫu 05 (dữ liệu giả)
+Kinh nghiệm:
+- Đã dùng Docker trong dự án nội bộ.
+Sở thích: đọc sách.

@@ -1,0 +1,22 @@
+[
+ {
+  "skill": "SQL",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Power BI",
+  "aliases": [],
+  "present": false
+ },
+ {
+  "skill": "Excel",
+  "aliases": [],
+  "present": true
+ },
+ {
+  "skill": "Python",
+  "aliases": [],
+  "present": true
+ }
+]

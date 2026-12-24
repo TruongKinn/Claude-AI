@@ -1,0 +1,5 @@
+Sample candidate 13 (fictional)
+Experience:
+- Built production features using Node.js.
+- Built production features using Redis.
+Hobbies: reading.

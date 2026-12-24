@@ -1,0 +1,7 @@
+Tuyển Backend Java.
+Yêu cầu bắt buộc:
+- Thành thạo Java
+- Thành thạo Spring Boot
+- Thành thạo PostgreSQL
+Ưu tiên:
+- Biết Kafka

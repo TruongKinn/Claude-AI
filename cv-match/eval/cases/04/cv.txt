@@ -1,0 +1,6 @@
+Ứng viên mẫu 04 (dữ liệu giả)
+Kinh nghiệm:
+- Đã dùng Java trong dự án nội bộ.
+- Đã dùng Angular trong dự án nội bộ.
+- Đã dùng AWS trong dự án nội bộ.
+Sở thích: đọc sách.

@@ -1,0 +1,7 @@
+Tuyển Backend .NET.
+Yêu cầu bắt buộc:
+- Thành thạo C#
+- Thành thạo .NET
+- Thành thạo SQL Server
+Ưu tiên:
+- Biết Azure

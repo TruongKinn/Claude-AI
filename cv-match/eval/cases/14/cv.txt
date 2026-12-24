@@ -1,0 +1,5 @@
+Sample candidate 14 (fictional)
+Experience:
+- Built production features using Linux.
+- Built production features using Grafana.
+Hobbies: reading.

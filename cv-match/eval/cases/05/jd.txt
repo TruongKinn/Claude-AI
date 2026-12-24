@@ -1,0 +1,7 @@
+Tuyển DevOps.
+Yêu cầu bắt buộc:
+- Thành thạo Docker
+- Thành thạo Kubernetes
+- Thành thạo Terraform
+Ưu tiên:
+- Biết Ansible

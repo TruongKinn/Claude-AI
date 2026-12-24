@@ -49,3 +49,5 @@ keys.txt
 # Ket qua Playwright
 /playwright-report/
 /test-results/
+# Ban ghi codegen cua tung nguoi, co the con du lieu dang nhap
+/e2e/ghi-lai/

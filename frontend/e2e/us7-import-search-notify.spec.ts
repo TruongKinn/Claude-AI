@@ -1,11 +1,14 @@
 import { expect, test } from '@playwright/test';
+import { createSubmittedDocument, loginForApi, rejectDocument, roleCredentials } from './support/documents';
 import { loginWithKeycloak } from './support/login';
 
 /**
  * US7 (quickstart mục US7): nhập loạt đơn hàng, tìm kiếm theo phạm vi, thông báo thời gian thực, báo cáo chạy nền.
  *
  * Chỉ chạy khi stack đã lên (docker compose, mặc định https://noibo.localhost) và có tài khoản kiểm thử:
- * E2E_USERNAME và E2E_PASSWORD (ví dụ kd.hn cho nhập và tìm kiếm, ct.hn để từ chối chứng từ, gd cho duyệt).
+ * E2E_USERNAME và E2E_PASSWORD (ví dụ kd.hn cho nhập và tìm kiếm).
+ * Kịch bản từ chối chứng từ tự lập bằng E2E_CREATOR_USERNAME (mặc định ct.hn) và từ chối bằng E2E_APPROVER_USERNAME
+ * (mặc định gd.hn), mật khẩu mặc định là E2E_PASSWORD; mỗi lần chạy thêm một chứng từ bị từ chối vào môi trường đích.
  * Tệp nhập 5.000 dòng với khoảng 50 dòng lỗi lấy từ E2E_IMPORT_FILE (tạo bằng tests/perf/generate-orders-xlsx.mjs).
  * Thông báo email kiểm qua MailHog khi có E2E_MAILHOG_URL (ví dụ http://localhost:8025).
  * Bước dừng và khởi động lại service giữa lúc nhập (quickstart bước 2) làm thủ công, không có trong bộ này.
@@ -63,36 +66,6 @@ test.describe('US7 nhập, tìm kiếm, thông báo, báo cáo', () => {
     }
   });
 
-  test('chứng từ bị từ chối: người lập thấy thông báo trên giao diện trong 1 phút', async ({ page }) => {
-    const bell = page.getByRole('button', { name: /^Thông báo/ });
-    await expect(bell).toBeVisible();
-    const before = await bell.getAttribute('aria-label');
-
-    // Từ chối một chứng từ do người khác lập bằng tài khoản duyệt (ct.hn lập, gd từ chối) được làm trong bước thủ công của quickstart.
-    test.info().annotations.push({ type: 'manual', description: 'Từ chối chứng từ bằng tài khoản duyệt trước khi chạy bước kiểm tra này.' });
-
-    await expect
-      .poll(async () => bell.getAttribute('aria-label'), { timeout: 60_000, intervals: [2_000] })
-      .not.toBe(before);
-
-    await bell.click();
-    await expect(page.getByRole('dialog', { name: 'Thông báo' })).toContainText('Chứng từ bị từ chối');
-  });
-
-  test('email thông báo từ chối xuất hiện trong MailHog (khi có E2E_MAILHOG_URL)', async ({ request }) => {
-    test.skip(!MAILHOG, 'Thiếu E2E_MAILHOG_URL.');
-    await expect
-      .poll(
-        async () => {
-          const res = await request.get(`${MAILHOG}/api/v2/messages`);
-          const body = (await res.json()) as { items?: { Content?: { Headers?: { Subject?: string[] } } }[] };
-          return (body.items ?? []).some((m) => m.Content?.Headers?.Subject?.some((s) => s.includes('bị từ chối')));
-        },
-        { timeout: 60_000, intervals: [3_000] },
-      )
-      .toBe(true);
-  });
-
   test('yêu cầu báo cáo lớn: giao diện không bị chặn, tải về chỉ khi báo cáo sẵn sàng', async ({ page }) => {
     await page.goto(new URL('reports', page.url()).toString());
     await expect(page.getByRole('heading', { name: 'Báo cáo', exact: true })).toBeVisible();
@@ -111,5 +84,40 @@ test.describe('US7 nhập, tìm kiếm, thông báo, báo cáo', () => {
 
   test('nav vẫn hiển thị đúng sau khi dùng chức năng US7', async ({ page }) => {
     await expect(page.getByRole('navigation', { name: NAV_LABEL })).toBeVisible();
+  });
+});
+
+test.describe('US7 thông báo từ chối chứng từ', () => {
+  // Không dùng tài khoản của nhóm trên: người lập (ct.hn) nộp, người khác (gd.hn) từ chối (FR-012).
+  test('chứng từ bị từ chối: người lập thấy thông báo trên giao diện trong 1 phút', async ({ page, browser, baseURL }) => {
+    test.setTimeout(3 * 60_000);
+    const creator = await loginForApi(page, roleCredentials('CREATOR', 'ct.hn'));
+    const submitted = await createSubmittedDocument(page.request, creator);
+
+    // Lý do riêng cho mỗi lần chạy, để không nhầm với thông báo cũ.
+    const reason = `E2E từ chối ${Date.now()}`;
+    const approverContext = await browser.newContext({ baseURL, ignoreHTTPSErrors: true });
+    const approverPage = await approverContext.newPage();
+    const approver = await loginForApi(approverPage, roleCredentials('APPROVER', 'gd.hn'));
+    await rejectDocument(approverPage.request, approver, submitted, reason);
+    await approverContext.close();
+
+    // Không tải lại trang: thông báo phải tự đến.
+    await page.getByRole('button', { name: /^Thông báo/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Thông báo' })).toContainText(reason, { timeout: 60_000 });
+  });
+
+  test('email thông báo từ chối xuất hiện trong MailHog (khi có E2E_MAILHOG_URL)', async ({ request }) => {
+    test.skip(!MAILHOG, 'Thiếu E2E_MAILHOG_URL.');
+    await expect
+      .poll(
+        async () => {
+          const res = await request.get(`${MAILHOG}/api/v2/messages`);
+          const body = (await res.json()) as { items?: { Content?: { Headers?: { Subject?: string[] } } }[] };
+          return (body.items ?? []).some((m) => m.Content?.Headers?.Subject?.some((s) => s.includes('bị từ chối')));
+        },
+        { timeout: 60_000, intervals: [3_000] },
+      )
+      .toBe(true);
   });
 });

@@ -19,6 +19,10 @@ export default defineConfig({
     baseURL,
     ignoreHTTPSErrors: true,
     trace: 'on-first-retry',
+    // Đặt E2E_SLOWMO (mili giây) để mỗi thao tác chậm lại, dùng khi muốn nhìn trình duyệt chạy.
+    // Đặt E2E_ACTION_TIMEOUT (mili giây) để thao tác không tìm thấy phần tử báo lỗi sớm, thay vì chờ hết thời hạn test.
+    actionTimeout: Number(process.env['E2E_ACTION_TIMEOUT'] ?? 0),
+    launchOptions: { slowMo: Number(process.env['E2E_SLOWMO'] ?? 0) },
   },
   projects: [
     {

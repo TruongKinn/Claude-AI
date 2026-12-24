@@ -25,6 +25,7 @@ echo   4. Di tung buoc mot, chi nhom test US1
 echo   5. Xem bao cao cua lan chay truoc
 echo   6. Ghi lai thao tac cua ban (tu luu thanh file)
 echo   7. Chay lai nhung thao tac da ghi (hien trinh duyet, chay cham)
+echo   8. Chay nhanh, xong tu mo bao cao
 echo   0. Thoat
 echo.
 set "CHOICE=1"
@@ -36,6 +37,7 @@ if "%CHOICE%"=="3" (set "E2E_SLOWMO=800" & set "E2E_ACTION_TIMEOUT=15000" & set 
 if "%CHOICE%"=="4" (set "PW_ARGS=--debug -g US1" & goto :start)
 if "%CHOICE%"=="5" goto :report
 if "%CHOICE%"=="6" (set "MODE=codegen" & goto :start)
+if "%CHOICE%"=="8" (set "MODE=fast" & goto :start)
 if not "%CHOICE%"=="7" goto :unknown
 if not exist frontend\e2e\ghi-lai\*.spec.ts (echo Chua co ban ghi nao. Chon 6 truoc. & goto :menu)
 set "TESTS=ghi-lai"
@@ -106,6 +108,7 @@ set "rc=%errorlevel%"
 echo.
 if "%MODE%"=="ui" goto :end
 if "%rc%"=="0" (echo KET QUA: DAT) else (echo KET QUA: CO LOI. Chay lai file nay va chon 5 de xem bao cao.)
+if "%MODE%"=="fast" goto :openreport
 :end
 pause
 exit /b %rc%
@@ -127,18 +130,19 @@ exit /b
 
 :report
 cd frontend
+:openreport
 rem Cong 9323 dang ban nghia la bao cao da mo o cua so khac: chi can mo trinh duyet.
 netstat -ano | findstr /c:":9323 " | findstr LISTENING >nul
 if errorlevel 1 goto :serve
 echo Bao cao dang chay san. Mo http://localhost:9323 tren trinh duyet.
 start "" http://localhost:9323
 pause
-exit /b
+exit /b %rc%
 :serve
 echo Trinh duyet se mo bao cao. Bam Ctrl+C trong cua so nay khi xem xong.
 call npx playwright show-report
 pause
-exit /b
+exit /b %rc%
 
 :fail
 echo.

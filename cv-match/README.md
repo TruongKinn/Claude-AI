@@ -16,7 +16,7 @@ export ANTHROPIC_API_KEY=...
 (cd frontend && npm ci && npm start)       # http://localhost:4202
 ```
 
-Trên Windows dùng `mvnw.cmd` và đặt biến môi trường theo cách của shell. Lần đầu chạy tải model embedding từ huggingface.co và thư viện PyTorch từ publish.djl.ai, cần mạng tới cả hai.
+Trên Windows: bấm đúp `run.bat`. Lần đầu chạy tải model embedding từ huggingface.co và thư viện PyTorch từ publish.djl.ai, cần mạng tới cả hai.
 
 ## Mô hình tự huấn luyện (tùy chọn)
 

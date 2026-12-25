@@ -2,6 +2,8 @@ import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import type { Subscription } from 'rxjs';
+import { WorkingBranchStore, onWorkingBranchChange } from '../../branch/working-branch.store';
 import {
   FilterBarComponent,
   FilterDef,
@@ -210,6 +212,9 @@ export class OrderListComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly pager = new CursorPager();
   readonly pageSize = signal(PAGE_SIZE);
+  private readonly working = inject(WorkingBranchStore);
+  /** Lượt tải đang chờ: hủy khi tải lại để kết quả cũ không ghi đè kết quả mới. */
+  private request?: Subscription;
 
   readonly filters: FilterDef[] = [
     {
@@ -244,6 +249,13 @@ export class OrderListComponent implements OnInit {
     inject(ActivatedRoute).snapshot.queryParamMap,
   );
   private query: OrderQuery = toOrderQuery(this.initialFilters);
+
+  constructor() {
+    onWorkingBranchChange(() => {
+      this.pager.reset();
+      this.load();
+    });
+  }
 
   ngOnInit(): void {
     this.api
@@ -319,8 +331,9 @@ export class OrderListComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(false);
-    this.api
-      .listOrders({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() })
+    this.request?.unsubscribe();
+    this.request = this.api
+      .listOrders({ ...this.query, branchId: this.working.selectedId() ?? undefined, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {

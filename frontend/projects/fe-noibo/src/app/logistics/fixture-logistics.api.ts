@@ -110,6 +110,11 @@ export class FixtureLogisticsApi implements LogisticsApi {
   private readonly movements: StockMovementItem[] = [];
   private readonly histories = new Map<string, StatusHistoryItem[]>();
 
+  /** Tồn và lượt ghi thuộc chi nhánh của kho. */
+  private inBranch(warehouseId: string, branchId?: string): boolean {
+    return !branchId || this.warehouses.some((w) => w.id === warehouseId && w.branchId === branchId);
+  }
+
   private actorId(): string {
     return this.access.user()?.id ?? '';
   }
@@ -117,7 +122,7 @@ export class FixtureLogisticsApi implements LogisticsApi {
   listDocuments(query: DocumentQuery): Observable<CursorPage<DocumentItem>> {
     return defer(() => {
       const rows = this.documents.filter(
-        (d) => (!query.type || d.type === query.type) && (!query.status || d.status === query.status) && (!query.orderId || d.orderId === query.orderId),
+        (d) => (!query.branchId || d.branchId === query.branchId) && (!query.type || d.type === query.type) && (!query.status || d.status === query.status) && (!query.orderId || d.orderId === query.orderId),
       );
       return [clone(page(rows, query.cursor, query.limit))];
     });
@@ -236,7 +241,7 @@ export class FixtureLogisticsApi implements LogisticsApi {
   listShipments(query: ShipmentQuery): Observable<CursorPage<ShipmentItem>> {
     return defer(() => {
       const rows = this.shipments.filter(
-        (s) => (!query.status || s.status === query.status) && (!query.orderId || s.orderId === query.orderId) && (!query.mode || s.mode === query.mode),
+        (s) => (!query.branchId || s.branchId === query.branchId) && (!query.status || s.status === query.status) && (!query.orderId || s.orderId === query.orderId) && (!query.mode || s.mode === query.mode),
       );
       return [clone(page(rows, query.cursor, query.limit))];
     });
@@ -302,6 +307,7 @@ export class FixtureLogisticsApi implements LogisticsApi {
         ...body,
         status: 'PLANNED',
         branchId: BRANCH_HN,
+        partnerId: PARTNER_A,
         containers: [],
         version: 1,
       };
@@ -317,7 +323,7 @@ export class FixtureLogisticsApi implements LogisticsApi {
   listStockMovements(query: StockMovementQuery): Observable<CursorPage<StockMovementItem>> {
     return defer(() => {
       const rows = this.movements.filter(
-        (m) => (!query.warehouseId || m.warehouseId === query.warehouseId) && (!query.productId || m.productId === query.productId) && (!query.type || m.type === query.type),
+        (m) => this.inBranch(m.warehouseId, query.branchId) && (!query.warehouseId || m.warehouseId === query.warehouseId) && (!query.productId || m.productId === query.productId) && (!query.type || m.type === query.type),
       );
       return [clone(page(rows, query.cursor, query.limit))];
     });
@@ -361,7 +367,7 @@ export class FixtureLogisticsApi implements LogisticsApi {
   listStockBalances(query: StockBalanceQuery): Observable<CursorPage<StockBalanceItem>> {
     return defer(() => {
       const rows = this.balances.filter(
-        (b) => (!query.warehouseId || b.warehouseId === query.warehouseId) && (!query.productId || b.productId === query.productId),
+        (b) => this.inBranch(b.warehouseId, query.branchId) && (!query.warehouseId || b.warehouseId === query.warehouseId) && (!query.productId || b.productId === query.productId),
       );
       return [clone(page(rows, query.cursor, query.limit))];
     });

@@ -43,8 +43,8 @@ import vn.xnk.common.util.BusinessDates;
 public class OrderService {
 
     /** Bộ lọc danh sách (contracts/openapi: status, contractId, partnerId, direction, orderDateFrom/To). */
-    public record OrderFilter(OrderStatus status, UUID contractId, UUID partnerId, Direction direction,
-            LocalDate orderDateFrom, LocalDate orderDateTo) {
+    public record OrderFilter(OrderStatus status, UUID contractId, UUID branchId, UUID partnerId,
+            Direction direction, LocalDate orderDateFrom, LocalDate orderDateTo) {
     }
 
     private final TradeOrderRepository orders;
@@ -68,7 +68,9 @@ public class OrderService {
 
     @Transactional(readOnly = true)
     public CursorPage<OrderView> list(AccessContext ctx, OrderFilter f, String cursor, int limit) {
-        Specification<TradeOrder> spec = ScopeSpecifications.<TradeOrder>of(ctx).and(CursorSupport.afterCursor(cursor));
+        Specification<TradeOrder> spec = ScopeSpecifications.<TradeOrder>of(ctx)
+                .and(ScopeSpecifications.narrowToBranch(f.branchId()))
+                .and(CursorSupport.afterCursor(cursor));
         if (f.status() != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), f.status()));
         }

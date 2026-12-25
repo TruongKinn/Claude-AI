@@ -73,6 +73,8 @@ export interface ListContractsRequestParams {
     currency?: string;
     signedDateFrom?: string;
     signedDateTo?: string;
+    /** Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi */
+    branchId?: string;
 }
 
 export interface RejectContractRequestParams {
@@ -406,6 +408,7 @@ export class ContractsApi extends BaseService {
         const currency = requestParameters?.currency;
         const signedDateFrom = requestParameters?.signedDateFrom;
         const signedDateTo = requestParameters?.signedDateTo;
+        const branchId = requestParameters?.branchId;
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -485,6 +488,15 @@ export class ContractsApi extends BaseService {
             localVarQueryParameters,
             'signedDateTo',
             <any>signedDateTo,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'branchId',
+            <any>branchId,
             QueryParamStyle.Form,
             true,
         );

@@ -2,6 +2,8 @@ import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import type { Subscription } from 'rxjs';
+import { WorkingBranchStore, onWorkingBranchChange } from '../../branch/working-branch.store';
 import { initialFiltersFrom } from '../../shared/query-filters';
 import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
@@ -99,6 +101,9 @@ export class ContractListComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly pager = new CursorPager();
   readonly pageSize = signal(PAGE_SIZE);
+  private readonly working = inject(WorkingBranchStore);
+  /** Lượt tải đang chờ: hủy khi tải lại để kết quả cũ không ghi đè kết quả mới. */
+  private request?: Subscription;
 
   readonly rows = signal<ContractItem[]>([]);
   readonly loading = signal(false);
@@ -136,6 +141,13 @@ export class ContractListComponent implements OnInit {
   /** Bộ lọc đến từ đường dẫn (bảng điều khiển): giá trị lạ bị bỏ khi đổi sang tham số API. */
   readonly initialFilters: FilterValues = initialFiltersFrom(inject(ActivatedRoute).snapshot.queryParamMap, ['status']);
   private query: ContractQuery = toContractQuery(this.initialFilters);
+
+  constructor() {
+    onWorkingBranchChange(() => {
+      this.pager.reset();
+      this.load();
+    });
+  }
 
   ngOnInit(): void {
     this.master
@@ -200,8 +212,9 @@ export class ContractListComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(false);
-    this.api
-      .listContracts({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() })
+    this.request?.unsubscribe();
+    this.request = this.api
+      .listContracts({ ...this.query, branchId: this.working.selectedId() ?? undefined, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {

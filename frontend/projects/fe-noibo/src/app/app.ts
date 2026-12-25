@@ -24,9 +24,11 @@ export class App {
   readonly i18n = inject(XnkI18n);
   readonly navItems = NAV_ITEMS;
   readonly branches = computed(() => this.working.allowed().map((b) => ({ code: b.code, label: b.name })));
-  readonly branchOptions = computed(() =>
-    this.working.allowed().flatMap((b) => (b.id ? [{ id: b.id, name: b.name, code: b.code }] : [])),
-  );
+  /** Có từ hai chi nhánh thì thêm lựa chọn xem tất cả (id rỗng), đứng đầu và là mặc định. */
+  readonly branchOptions = computed(() => {
+    const own = this.working.allowed().flatMap((b) => (b.id ? [{ id: b.id, name: b.name, code: b.code }] : []));
+    return own.length < 2 ? own : [{ id: '', name: this.i18n.t('Tất cả chi nhánh'), code: 'ALL' }, ...own];
+  });
 
   constructor() {
     // Lịch, phân trang, nút xác nhận của ng-zorro đổi theo ngôn ngữ đã chọn trên thanh bên.

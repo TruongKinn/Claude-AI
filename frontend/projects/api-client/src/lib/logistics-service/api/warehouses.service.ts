@@ -55,6 +55,8 @@ export interface ListStockBalancesRequestParams {
     cursor?: string;
     warehouseId?: string;
     productId?: string;
+    /** Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi */
+    branchId?: string;
 }
 
 export interface ListStockMovementsRequestParams {
@@ -64,6 +66,8 @@ export interface ListStockMovementsRequestParams {
     warehouseId?: string;
     productId?: string;
     type?: 'IN' | 'OUT' | 'ADJUST';
+    /** Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi */
+    branchId?: string;
 }
 
 export interface ListWarehousesRequestParams {
@@ -250,6 +254,7 @@ export class WarehousesApi extends BaseService {
         const cursor = requestParameters?.cursor;
         const warehouseId = requestParameters?.warehouseId;
         const productId = requestParameters?.productId;
+        const branchId = requestParameters?.branchId;
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -284,6 +289,15 @@ export class WarehousesApi extends BaseService {
             localVarQueryParameters,
             'productId',
             <any>productId,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'branchId',
+            <any>branchId,
             QueryParamStyle.Form,
             true,
         );
@@ -349,6 +363,7 @@ export class WarehousesApi extends BaseService {
         const warehouseId = requestParameters?.warehouseId;
         const productId = requestParameters?.productId;
         const type = requestParameters?.type;
+        const branchId = requestParameters?.branchId;
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -392,6 +407,15 @@ export class WarehousesApi extends BaseService {
             localVarQueryParameters,
             'type',
             <any>type,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'branchId',
+            <any>branchId,
             QueryParamStyle.Form,
             true,
         );

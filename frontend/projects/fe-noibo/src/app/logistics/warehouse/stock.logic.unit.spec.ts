@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { movementSign, projectStock } from './stock.logic';
+import { movementSign, projectStock, signedQuantity } from './stock.logic';
 
 describe('projectStock', () => {
   it('adds an inbound quantity with decimal precision', () => {
@@ -28,5 +28,11 @@ describe('projectStock', () => {
   it('computes the movement sign for display', () => {
     expect(movementSign('IN', '2')).toBe('+');
     expect(movementSign('OUT', '2')).toBe('-');
+  });
+
+  it('hiện đúng một dấu cho số lượng', () => {
+    expect(signedQuantity('ADJUST', '-5')).toBe('-5');
+    expect(signedQuantity('ADJUST', '5')).toBe('+5');
+    expect(signedQuantity('OUT', '2')).toBe('-2');
   });
 });

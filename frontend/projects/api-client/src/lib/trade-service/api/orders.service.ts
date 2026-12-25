@@ -76,6 +76,8 @@ export interface ListOrdersRequestParams {
     direction?: Direction;
     orderDateFrom?: string;
     orderDateTo?: string;
+    /** Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi */
+    branchId?: string;
 }
 
 export interface RejectOrderRequestParams {
@@ -422,6 +424,7 @@ export class OrdersApi extends BaseService {
         const direction = requestParameters?.direction;
         const orderDateFrom = requestParameters?.orderDateFrom;
         const orderDateTo = requestParameters?.orderDateTo;
+        const branchId = requestParameters?.branchId;
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -501,6 +504,15 @@ export class OrdersApi extends BaseService {
             localVarQueryParameters,
             'orderDateTo',
             <any>orderDateTo,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'branchId',
+            <any>branchId,
             QueryParamStyle.Form,
             true,
         );

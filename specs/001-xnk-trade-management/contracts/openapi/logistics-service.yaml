@@ -31,6 +31,7 @@ paths:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/DocumentStatus' } }
         - { name: orderId, in: query, schema: { type: string, format: uuid } }
         - { name: shipmentId, in: query, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, description: 'Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi', schema: { type: string, format: uuid } }
       responses:
         '200':
           description: OK
@@ -234,6 +235,7 @@ paths:
         - { name: status, in: query, schema: { $ref: '#/components/schemas/ShipmentStatus' } }
         - { name: orderId, in: query, schema: { type: string, format: uuid } }
         - { name: mode, in: query, schema: { type: string, enum: [SEA, AIR] } }
+        - { name: branchId, in: query, description: 'Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi', schema: { type: string, format: uuid } }
       responses:
         '200':
           description: OK
@@ -445,6 +447,7 @@ paths:
         - { name: warehouseId, in: query, schema: { type: string, format: uuid } }
         - { name: productId, in: query, schema: { type: string, format: uuid } }
         - { name: type, in: query, schema: { type: string, enum: [IN, OUT, ADJUST] } }
+        - { name: branchId, in: query, description: 'Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi', schema: { type: string, format: uuid } }
       responses:
         '200':
           description: OK
@@ -491,6 +494,7 @@ paths:
         - { $ref: 'common.yaml#/components/parameters/Cursor' }
         - { name: warehouseId, in: query, schema: { type: string, format: uuid } }
         - { name: productId, in: query, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, description: 'Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi', schema: { type: string, format: uuid } }
       responses:
         '200':
           description: OK

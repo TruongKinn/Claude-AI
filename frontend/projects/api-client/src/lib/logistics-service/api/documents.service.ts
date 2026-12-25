@@ -80,6 +80,8 @@ export interface ListDocumentsRequestParams {
     status?: DocumentStatus;
     orderId?: string;
     shipmentId?: string;
+    /** Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi */
+    branchId?: string;
 }
 
 export interface RejectDocumentRequestParams {
@@ -477,6 +479,7 @@ export class DocumentsApi extends BaseService {
         const status = requestParameters?.status;
         const orderId = requestParameters?.orderId;
         const shipmentId = requestParameters?.shipmentId;
+        const branchId = requestParameters?.branchId;
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -538,6 +541,15 @@ export class DocumentsApi extends BaseService {
             localVarQueryParameters,
             'shipmentId',
             <any>shipmentId,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'branchId',
+            <any>branchId,
             QueryParamStyle.Form,
             true,
         );

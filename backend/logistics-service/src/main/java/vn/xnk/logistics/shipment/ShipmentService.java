@@ -57,8 +57,9 @@ public class ShipmentService {
 
     @Transactional(readOnly = true)
     public CursorPage<View> list(AccessContext ctx, ShipmentStatus status, UUID orderId, ShipmentMode mode,
-            String cursor, int limit) {
+            UUID branchId, String cursor, int limit) {
         Specification<Shipment> spec = ScopeSpecifications.<Shipment>of(ctx)
+                .and(ScopeSpecifications.narrowToBranch(branchId))
                 .and((root, query, cb) -> cursor == null || cursor.isBlank()
                         ? cb.conjunction()
                         : cb.greaterThan(root.get("id"), CursorCodec.decode(cursor).id()));

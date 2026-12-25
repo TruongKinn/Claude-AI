@@ -115,6 +115,7 @@ paths:
         - { name: partnerId, in: query, schema: { type: string, format: uuid } }
         - { name: currency, in: query, schema: { $ref: 'common.yaml#/components/schemas/CurrencyCode' } }
         - { name: overdue, in: query, schema: { type: boolean } }
+        - { name: branchId, in: query, description: 'Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi', schema: { type: string, format: uuid } }
       responses:
         '200':
           description: OK

@@ -36,8 +36,8 @@ import vn.xnk.trade.ref.RefPartnerRepository;
 public class ContractService {
 
     /** Bộ lọc danh sách (contracts/openapi: status, partnerId, direction, currency, signedDateFrom/To). */
-    public record ContractFilter(ContractStatus status, UUID partnerId, Direction direction, String currency,
-            LocalDate signedDateFrom, LocalDate signedDateTo) {
+    public record ContractFilter(ContractStatus status, UUID branchId, UUID partnerId, Direction direction,
+            String currency, LocalDate signedDateFrom, LocalDate signedDateTo) {
     }
 
     private final ContractRepository contracts;
@@ -62,7 +62,9 @@ public class ContractService {
 
     @Transactional(readOnly = true)
     public CursorPage<ContractView> list(AccessContext ctx, ContractFilter f, String cursor, int limit) {
-        Specification<Contract> spec = ScopeSpecifications.<Contract>of(ctx).and(CursorSupport.afterCursor(cursor));
+        Specification<Contract> spec = ScopeSpecifications.<Contract>of(ctx)
+                .and(ScopeSpecifications.narrowToBranch(f.branchId()))
+                .and(CursorSupport.afterCursor(cursor));
         if (f.status() != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), f.status()));
         }

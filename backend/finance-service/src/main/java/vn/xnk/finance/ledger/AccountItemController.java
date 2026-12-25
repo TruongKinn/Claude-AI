@@ -40,9 +40,11 @@ public class AccountItemController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             @RequestParam(required = false) String kind,
-            @RequestParam(required = false) String status) {
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) UUID branchId) {
         AccessContext ctx = resolver.current();
-        Specification<AccountItem> spec = ScopeSpecifications.of(ctx);
+        Specification<AccountItem> spec = ScopeSpecifications.<AccountItem>of(ctx)
+                .and(ScopeSpecifications.narrowToBranch(branchId));
         if (kind != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("kind"), kind));
         }

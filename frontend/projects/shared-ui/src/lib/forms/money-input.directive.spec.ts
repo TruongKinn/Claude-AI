@@ -85,6 +85,10 @@ describe('money-input helpers', () => {
     expect(formatMoneyText('100000.2', true)).toBe('100,000.2');
     expect(formatMoneyText('1000.', false)).toBe('1,000.');
     expect(formatMoneyText('.5', true)).toBe('0.5');
+    expect(formatMoneyText('1000.00', true)).toBe('1,000');
+    expect(formatMoneyText('80000.0000', true)).toBe('80,000');
+    expect(formatMoneyText('0.00', true)).toBe('0');
+    expect(formatMoneyText('.0', true)).toBe('0');
     expect(formatMoneyText('', true)).toBe('');
     expect(formatMoneyText('abc', true)).toBe('abc');
   });

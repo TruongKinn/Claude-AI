@@ -45,8 +45,9 @@ public class ShipmentController {
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) ShipmentStatus status,
             @RequestParam(required = false) UUID orderId,
-            @RequestParam(required = false) ShipmentMode mode) {
-        return shipments.list(resolver.current(), status, orderId, mode, cursor,
+            @RequestParam(required = false) ShipmentMode mode,
+            @RequestParam(required = false) UUID branchId) {
+        return shipments.list(resolver.current(), status, orderId, mode, branchId, cursor,
                 CursorPage.normalizeLimit(limit));
     }
 

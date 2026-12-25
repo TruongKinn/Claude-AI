@@ -70,6 +70,8 @@ export interface AccountItem {
 }
 
 export interface AccountItemQuery {
+  /** Chi nhánh đang làm việc; bỏ trống là mọi chi nhánh trong phạm vi. Backend chỉ thu hẹp thêm. */
+  branchId?: string;
   kind?: AccountKind;
   status?: AccountItemStatus;
   partnerId?: string;

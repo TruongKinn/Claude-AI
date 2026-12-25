@@ -62,3 +62,8 @@ export function movementSign(type: MovementType, quantity: string): '+' | '-' | 
   }
   return q > 0n ? '+' : '-';
 }
+
+/** Số lượng kèm đúng một dấu: điều chỉnh giảm đã mang dấu trừ sẵn trong số lượng. */
+export function signedQuantity(type: MovementType, quantity: string): string {
+  return movementSign(type, quantity) + quantity.trim().replace(/^[+-]/, '');
+}

@@ -328,7 +328,7 @@ export class ContractFormComponent implements OnInit {
   readonly form = this.fb.group(
     {
       partnerId: this.fb.control('', Validators.required),
-      branchId: this.fb.control('', Validators.required),
+      branchId: this.fb.control(this.working.selectedId() ?? '', Validators.required),
       direction: this.fb.control<Direction>('IMPORT', Validators.required),
       incoterm: this.fb.control<Incoterm>('FOB', Validators.required),
       incotermPlace: this.fb.control(''),

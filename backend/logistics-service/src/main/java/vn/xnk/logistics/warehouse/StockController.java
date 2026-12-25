@@ -37,8 +37,9 @@ public class StockController {
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) UUID warehouseId,
             @RequestParam(required = false) UUID productId,
-            @RequestParam(required = false) StockMovementType type) {
-        return stock.listMovements(resolver.current(), warehouseId, productId, type, cursor,
+            @RequestParam(required = false) StockMovementType type,
+            @RequestParam(required = false) UUID branchId) {
+        return stock.listMovements(resolver.current(), warehouseId, productId, type, branchId, cursor,
                 CursorPage.normalizeLimit(limit));
     }
 
@@ -55,8 +56,9 @@ public class StockController {
     public CursorPage<BalanceView> listStockBalances(@RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) UUID warehouseId,
-            @RequestParam(required = false) UUID productId) {
-        return stock.listBalances(resolver.current(), warehouseId, productId, cursor,
+            @RequestParam(required = false) UUID productId,
+            @RequestParam(required = false) UUID branchId) {
+        return stock.listBalances(resolver.current(), warehouseId, productId, branchId, cursor,
                 CursorPage.normalizeLimit(limit));
     }
 }

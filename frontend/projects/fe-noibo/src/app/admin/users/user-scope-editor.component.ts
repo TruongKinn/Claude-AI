@@ -118,7 +118,7 @@ export function scopeErrorMessage(error: ScopeEditError): string {
       <nz-select
         nzMode="multiple"
         style="width: 100%"
-        [ngModel]="currencies()"
+        [ngModel]="currencyCodes()"
         (ngModelChange)="setCurrencies($event)"
         [nzOptions]="currencyOptions()"
         [nzPlaceHolder]="currencyPlaceholder"

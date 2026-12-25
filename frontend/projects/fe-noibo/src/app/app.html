@@ -3,8 +3,8 @@
     <xnk-branch-switcher
       xnkSidebarBranch
       [branches]="branchOptions()"
-      [value]="working.selectedId()"
-      (branchChange)="working.select($event)"
+      [value]="working.selectedId() ?? ''"
+      (branchChange)="working.select($event || null)"
     />
   }
   <xnk-notification-bell xnkSidebarTools />

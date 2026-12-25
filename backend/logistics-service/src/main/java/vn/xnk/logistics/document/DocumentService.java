@@ -75,8 +75,9 @@ public class DocumentService {
 
     @Transactional(readOnly = true)
     public CursorPage<View> list(AccessContext ctx, DocumentType type, DocumentStatus status, UUID orderId,
-            UUID shipmentId, String cursor, int limit) {
+            UUID shipmentId, UUID branchId, String cursor, int limit) {
         Specification<Document> spec = ScopeSpecifications.<Document>of(ctx)
+                .and(ScopeSpecifications.narrowToBranch(branchId))
                 .and((root, query, cb) -> cursor == null || cursor.isBlank()
                         ? cb.conjunction()
                         : cb.greaterThan(root.get("id"), CursorCodec.decode(cursor).id()));

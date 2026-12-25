@@ -47,8 +47,9 @@ public class DocumentController {
             @RequestParam(required = false) DocumentType type,
             @RequestParam(required = false) DocumentStatus status,
             @RequestParam(required = false) UUID orderId,
-            @RequestParam(required = false) UUID shipmentId) {
-        return documents.list(resolver.current(), type, status, orderId, shipmentId, cursor,
+            @RequestParam(required = false) UUID shipmentId,
+            @RequestParam(required = false) UUID branchId) {
+        return documents.list(resolver.current(), type, status, orderId, shipmentId, branchId, cursor,
                 CursorPage.normalizeLimit(limit));
     }
 

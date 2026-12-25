@@ -75,6 +75,8 @@ export interface DownloadUrlItem {
 }
 
 export interface DocumentQuery {
+  /** Chi nhánh đang làm việc; bỏ trống là mọi chi nhánh trong phạm vi. Backend chỉ thu hẹp thêm. */
+  branchId?: string;
   type?: DocumentType;
   status?: DocumentStatus;
   orderId?: string;
@@ -112,6 +114,8 @@ export interface ShipmentItem extends ShipmentWriteBody {
 }
 
 export interface ShipmentQuery {
+  /** Chi nhánh đang làm việc; bỏ trống là mọi chi nhánh trong phạm vi. Backend chỉ thu hẹp thêm. */
+  branchId?: string;
   status?: ShipmentStatus;
   orderId?: string;
   mode?: ShipmentMode;
@@ -150,6 +154,8 @@ export interface StockBalanceItem {
 }
 
 export interface StockMovementQuery {
+  /** Chi nhánh đang làm việc; bỏ trống là mọi chi nhánh trong phạm vi. Backend chỉ thu hẹp thêm. */
+  branchId?: string;
   warehouseId?: string;
   productId?: string;
   type?: MovementType;
@@ -158,6 +164,8 @@ export interface StockMovementQuery {
 }
 
 export interface StockBalanceQuery {
+  /** Chi nhánh đang làm việc; bỏ trống là mọi chi nhánh trong phạm vi. Backend chỉ thu hẹp thêm. */
+  branchId?: string;
   warehouseId?: string;
   productId?: string;
   cursor?: string;

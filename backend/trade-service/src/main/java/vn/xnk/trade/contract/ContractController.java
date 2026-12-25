@@ -45,13 +45,15 @@ public class ContractController {
     public CursorPage<ContractView> list(@RequestParam(required = false) Integer limit,
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) ContractStatus status,
+            @RequestParam(required = false) UUID branchId,
             @RequestParam(required = false) UUID partnerId,
             @RequestParam(required = false) Direction direction,
             @RequestParam(required = false) String currency,
             @RequestParam(required = false) LocalDate signedDateFrom,
             @RequestParam(required = false) LocalDate signedDateTo) {
         return contracts.list(resolver.current(),
-                new ContractFilter(status, partnerId, direction, currency, signedDateFrom, signedDateTo),
+                new ContractFilter(status, branchId, partnerId, direction, currency, signedDateFrom,
+                        signedDateTo),
                 cursor, CursorPage.normalizeLimit(limit));
     }
 

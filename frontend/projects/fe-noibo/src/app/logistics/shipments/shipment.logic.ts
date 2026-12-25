@@ -1,4 +1,4 @@
-import type { ContainerItem, ShipmentStatus } from '../logistics.models';
+import type { ContainerItem, ShipmentMode, ShipmentStatus, ShipmentWriteBody } from '../logistics.models';
 
 /**
  * Máy trạng thái lô hàng (data-model.md mục 3): chỉ đi tiến theo thứ tự, không nhảy cóc.
@@ -48,4 +48,33 @@ export function duplicateContainerNos(containers: readonly ContainerItem[]): str
     seen.add(key);
   }
   return [...dups];
+}
+
+/** Giá trị form tạo lô hàng; ngày dạng yyyy-MM-dd, rỗng khi chưa chọn. */
+export interface ShipmentFormValue {
+  orderId: string;
+  mode: ShipmentMode;
+  carrier: string;
+  blNo: string;
+  awbNo: string;
+  etd: string;
+  eta: string;
+}
+
+/**
+ * Form → thân yêu cầu tạo lô hàng. Chỉ gửi số vận đơn đúng chế độ. API nhận thời điểm, còn các màn hình hiển thị
+ * phần ngày của chuỗi UTC, nên gửi 00:00 UTC (07:00 giờ Việt Nam) để ngày hiện ra đúng ngày đã chọn.
+ */
+export function toShipmentWriteBody(v: ShipmentFormValue): ShipmentWriteBody {
+  const text = (s: string) => s.trim() || undefined;
+  const instant = (day: string) => (day ? `${day}T00:00:00Z` : undefined);
+  return {
+    orderId: v.orderId,
+    mode: v.mode,
+    carrier: text(v.carrier),
+    blNo: v.mode === 'SEA' ? text(v.blNo) : undefined,
+    awbNo: v.mode === 'AIR' ? text(v.awbNo) : undefined,
+    etd: instant(v.etd),
+    eta: instant(v.eta),
+  };
 }

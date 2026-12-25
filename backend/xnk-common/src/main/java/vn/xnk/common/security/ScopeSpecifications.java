@@ -48,6 +48,14 @@ public final class ScopeSpecifications {
     }
 
     /**
+     * Bộ lọc chi nhánh đang làm việc (US1 tình huống 3). Luôn kết hợp AND với {@link #of}: chỉ thu hẹp phạm vi,
+     * chi nhánh ngoài phạm vi cho kết quả rỗng. Null nghĩa là mọi chi nhánh trong phạm vi.
+     */
+    public static <T> Specification<T> narrowToBranch(UUID branchId) {
+        return (root, query, cb) -> branchId == null ? cb.conjunction() : cb.equal(root.get(BRANCH), branchId);
+    }
+
+    /**
      * Specification áp lên entity có các thuộc tính {@code branchId}, {@code partnerId}, {@code currency}.
      * Thuộc tính không có trong entity thì bỏ qua loại phạm vi đó.
      */

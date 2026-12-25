@@ -1,6 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { map } from 'rxjs';
 import { TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -274,6 +276,10 @@ export class StockMovementFormComponent implements OnInit {
   });
 
   private readonly values = signal(this.form.getRawValue());
+  /** Đọc thẳng form.valid trong computed() không được theo dõi, nên nút ghi không bao giờ mở. */
+  private readonly formValid = toSignal(this.form.statusChanges.pipe(map(() => this.form.valid)), {
+    initialValue: this.form.valid,
+  });
 
   /** Tồn hiện tại theo kho và sản phẩm đã chọn, và tồn sau lượt ghi nếu số lượng hợp lệ. */
   readonly balance = computed(() => {
@@ -305,7 +311,7 @@ export class StockMovementFormComponent implements OnInit {
     return result.ok ? null : result.error;
   });
 
-  readonly canSubmit = computed(() => this.form.valid && this.projectionError() === null);
+  readonly canSubmit = computed(() => this.formValid() && this.projectionError() === null);
 
   readonly shipmentOptions = computed(() => {
     const w = this.warehouses().find((x) => x.id === this.values().warehouseId);

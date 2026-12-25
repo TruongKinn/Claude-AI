@@ -138,6 +138,7 @@ export class FixtureFinanceApi implements FinanceApi {
     return defer(() => {
       const rows = this.items.filter(
         (i) =>
+          (!query.branchId || i.branchId === query.branchId) &&
           (!query.kind || i.kind === query.kind) &&
           (!query.status || i.status === query.status) &&
           (!query.partnerId || i.partnerId === query.partnerId) &&

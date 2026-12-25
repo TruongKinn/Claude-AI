@@ -1,5 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import type { Subscription } from 'rxjs';
+import { WorkingBranchStore, onWorkingBranchChange } from '../../branch/working-branch.store';
 import { initialFiltersFrom } from '../../shared/query-filters';
 import { FilterBarComponent, FilterDef, FilterValues, HasPermissionDirective, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, xnkT, XnkI18n } from 'shared-ui';
 import { CursorPager } from '../../shared/cursor-pager';
@@ -100,6 +102,9 @@ export class AccountItemListComponent implements OnInit {
 
   readonly pager = new CursorPager();
   readonly pageSize = signal(PAGE_SIZE);
+  private readonly working = inject(WorkingBranchStore);
+  /** Lượt tải đang chờ: hủy khi tải lại để kết quả cũ không ghi đè kết quả mới. */
+  private request?: Subscription;
   readonly rows = signal<AccountItem[]>([]);
   readonly nextCursor = signal<string | null>(null);
   readonly loading = signal(false);
@@ -132,6 +137,13 @@ export class AccountItemListComponent implements OnInit {
     },
     { key: 'currency', label: xnkT('Đồng tiền (ví dụ USD)'), type: 'text' },
   ];
+
+  constructor() {
+    onWorkingBranchChange(() => {
+      this.pager.reset();
+      this.load();
+    });
+  }
 
   ngOnInit(): void {
     this.partners.load();
@@ -186,7 +198,8 @@ export class AccountItemListComponent implements OnInit {
   private load(): void {
     this.loading.set(true);
     this.error.set(false);
-    this.api.listAccountItems({ ...this.query, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() }).subscribe({
+    this.request?.unsubscribe();
+    this.request = this.api.listAccountItems({ ...this.query, branchId: this.working.selectedId() ?? undefined, cursor: this.pager.cursor ?? undefined, limit: this.pageSize() }).subscribe({
       next: (page) => {
         this.rows.set(page.items);
         this.nextCursor.set(page.nextCursor);

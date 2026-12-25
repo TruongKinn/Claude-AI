@@ -1,14 +1,16 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { Subscription } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import { HasPermissionDirective, TopbarComponent, XnkI18n } from 'shared-ui';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { formatDate } from '../../trade/trade-labels';
+import { WorkingBranchStore, onWorkingBranchChange } from '../../branch/working-branch.store';
 import { LOGISTICS_API } from '../logistics.api';
 import type { StockBalanceItem, StockMovementItem, WarehouseItem } from '../logistics.models';
 import { movementTypeLabel } from '../logistics-labels';
-import { movementSign } from './stock.logic';
+import { signedQuantity } from './stock.logic';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import { NzSelectModule } from 'ng-zorro-antd/select';
@@ -159,7 +161,7 @@ interface ProductInfo {
               <td>{{ warehouseName(m.warehouseId) }}</td>
               <td>{{ product(m.productId).name }}</td>
               <td>{{ typeText(m.type) }}</td>
-              <td class="num xnk-num">{{ sign(m) }}{{ m.quantity }}</td>
+              <td class="num xnk-num">{{ quantityText(m) }}</td>
               <td>{{ m.reference || '—' }}</td>
             </tr>
           } @empty {
@@ -177,10 +179,19 @@ export class StockListComponent implements OnInit {
   private readonly api = inject(LOGISTICS_API);
   private readonly master = inject(MASTER_DATA_API);
 
+  private readonly working = inject(WorkingBranchStore);
+  /** Lượt tải đang chờ: hủy khi tải lại để kết quả cũ không ghi đè kết quả mới. */
+  private request?: Subscription;
+
   readonly warehouses = signal<WarehouseItem[]>([]);
+  /** Kho của chi nhánh đang làm việc (mọi kho trong phạm vi khi xem tất cả chi nhánh). */
+  private readonly branchWarehouses = computed(() => {
+    const branchId = this.working.selectedId();
+    return this.warehouses().filter((w) => !branchId || w.branchId === branchId);
+  });
   readonly warehouseOptions = computed(() => [
     { label: this.i18n.t('Tất cả kho'), value: '' },
-    ...this.warehouses().map((w) => ({ label: `${w.name} (${w.code})`, value: w.id })),
+    ...this.branchWarehouses().map((w) => ({ label: `${w.name} (${w.code})`, value: w.id })),
   ]);
   readonly warehouseId = signal('');
   readonly balances = signal<StockBalanceItem[]>([]);
@@ -192,6 +203,15 @@ export class StockListComponent implements OnInit {
   readonly warehouseNames = computed(
     () => new Map(this.warehouses().map((w) => [w.id ?? '', `${w.name}`])),
   );
+
+  constructor() {
+    onWorkingBranchChange(() => {
+      if (!this.branchWarehouses().some((w) => w.id === this.warehouseId())) {
+        this.warehouseId.set('');
+      }
+      this.load();
+    });
+  }
 
   ngOnInit(): void {
     this.master.listProducts({ limit: 200 }).subscribe({
@@ -229,8 +249,8 @@ export class StockListComponent implements OnInit {
     return movementTypeLabel(type);
   }
 
-  sign(m: StockMovementItem): string {
-    return movementSign(m.type, m.quantity);
+  quantityText(m: StockMovementItem): string {
+    return signedQuantity(m.type, m.quantity);
   }
 
   timeText(value: string | undefined): string {
@@ -241,7 +261,9 @@ export class StockListComponent implements OnInit {
     this.loading.set(true);
     this.error.set(false);
     const warehouseId = this.warehouseId() || undefined;
-    this.api.listStockBalances({ warehouseId, limit: 100 }).subscribe({
+    const branchId = this.working.selectedId() ?? undefined;
+    this.request?.unsubscribe();
+    this.request = this.api.listStockBalances({ warehouseId, branchId, limit: 100 }).subscribe({
       next: (page) => {
         this.balances.set(page.items);
         this.loading.set(false);
@@ -252,9 +274,11 @@ export class StockListComponent implements OnInit {
         this.loading.set(false);
       },
     });
-    this.api.listStockMovements({ warehouseId, limit: 20 }).subscribe({
-      next: (page) => this.movements.set(page.items),
-      error: () => this.movements.set([]),
-    });
+    this.request.add(
+      this.api.listStockMovements({ warehouseId, branchId, limit: 20 }).subscribe({
+        next: (page) => this.movements.set(page.items),
+        error: () => this.movements.set([]),
+      }),
+    );
   }
 }

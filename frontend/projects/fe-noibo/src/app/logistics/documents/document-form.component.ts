@@ -1,7 +1,8 @@
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
+import { map, merge } from 'rxjs';
 import { AccessContextStore, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -339,6 +340,12 @@ export class DocumentFormComponent implements OnInit {
     note: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(1000)] }),
   });
 
+  /** Trạng thái form theo thời gian thực: đọc thẳng form.valid hay control.value trong computed() không được theo dõi. */
+  private readonly formState = toSignal(
+    merge(this.form.valueChanges, this.form.statusChanges).pipe(map(() => this.readForm())),
+    { initialValue: this.readForm() },
+  );
+
   readonly isEdit = computed(() => this.id() !== undefined);
 
   readonly editable = computed(() => {
@@ -353,7 +360,7 @@ export class DocumentFormComponent implements OnInit {
     return documentActions(d, { id: user?.id ?? '', permissions: user?.permissions ?? [] }).canEdit;
   });
 
-  readonly canSave = computed(() => this.editable() && this.form.valid);
+  readonly canSave = computed(() => this.editable() && this.formState().valid);
 
   readonly currentFiles = computed<DocumentFileItem[]>(() => {
     const d = this.doc();
@@ -366,12 +373,21 @@ export class DocumentFormComponent implements OnInit {
   });
 
   readonly shipmentsForOrder = computed(() => {
-    const orderId = this.form.controls.orderId.value;
+    const { orderId } = this.formState();
     return this.shipments().filter((s) => s.orderId === orderId);
   });
 
   ngOnInit(): void {
     this.partners.load();
+    // Đổi đơn hàng thì bỏ lô hàng đã chọn nếu lô đó thuộc đơn khác.
+    this.form.controls.orderId.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((orderId) => {
+        const chosen = this.shipments().find((s) => s.id === this.form.controls.shipmentId.value);
+        if (chosen && chosen.orderId !== orderId) {
+          this.form.controls.shipmentId.setValue('');
+        }
+      });
     this.trade.listOrders({ status: 'APPROVED', limit: 100 }).subscribe({
       next: (page) => this.orders.set(page.items),
       error: () => this.orders.set([]),
@@ -502,6 +518,10 @@ export class DocumentFormComponent implements OnInit {
           this.uploadError.set(logisticsErrorMessage(err));
         },
       });
+  }
+
+  private readForm(): { valid: boolean; orderId: string } {
+    return { valid: this.form.valid, orderId: this.form.controls.orderId.value };
   }
 
   private fail(err: unknown): void {

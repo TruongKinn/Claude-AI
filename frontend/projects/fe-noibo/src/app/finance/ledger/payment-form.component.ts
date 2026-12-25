@@ -20,6 +20,7 @@ import { FINANCE_API } from '../finance.api';
 import type { AccountItem, ExchangeRateItem } from '../finance.models';
 import { financeErrorMessage } from '../finance-labels';
 import { isCarryOverRate } from '../rates/rate.logic';
+import { todayInVietnam } from '../../trade/trade.logic';
 import {
   AMOUNT_PATTERN,
   CURRENCY_PATTERN,
@@ -354,7 +355,7 @@ export class PaymentFormComponent implements OnInit {
 
   readonly form = new FormGroup({
     partnerId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    branchId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    branchId: new FormControl(this.working.selectedId() ?? '', { nonNullable: true, validators: [Validators.required] }),
     currency: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(CURRENCY_PATTERN)],
@@ -363,7 +364,7 @@ export class PaymentFormComponent implements OnInit {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(AMOUNT_PATTERN)],
     }),
-    paidAt: new FormControl(new Date().toISOString().slice(0, 10), {
+    paidAt: new FormControl(todayInVietnam(), {
       nonNullable: true,
       validators: [Validators.required],
     }),

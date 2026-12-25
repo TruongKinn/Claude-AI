@@ -49,9 +49,10 @@ export function formatMoneyText(canonical: string, trimZeros: boolean): string {
   }
   let dec = parts.dec;
   if (dec !== undefined && trimZeros) {
-    dec = dec.replace(/0+$/, '');
+    // "1000.00" → "1,000": hết chữ số thập phân thì bỏ luôn dấu chấm.
+    dec = dec.replace(/0+$/, '') || undefined;
   }
-  const int = parts.int ? groupThousands(parts.int) : dec !== undefined ? '0' : '';
+  const int = parts.int ? groupThousands(parts.int) : parts.dec !== undefined ? '0' : '';
   return parts.sign + int + (dec !== undefined ? '.' + dec : '');
 }
 

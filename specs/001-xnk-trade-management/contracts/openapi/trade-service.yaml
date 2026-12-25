@@ -32,6 +32,7 @@ paths:
         - { name: currency, in: query, schema: { $ref: 'common.yaml#/components/schemas/CurrencyCode' } }
         - { name: signedDateFrom, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
         - { name: signedDateTo, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { name: branchId, in: query, description: 'Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi', schema: { type: string, format: uuid } }
       responses:
         '200':
           description: OK
@@ -185,6 +186,7 @@ paths:
         - { name: direction, in: query, schema: { $ref: '#/components/schemas/Direction' } }
         - { name: orderDateFrom, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
         - { name: orderDateTo, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { name: branchId, in: query, description: 'Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi', schema: { type: string, format: uuid } }
       responses:
         '200':
           description: OK

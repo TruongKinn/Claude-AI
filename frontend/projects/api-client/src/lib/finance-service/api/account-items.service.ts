@@ -51,6 +51,8 @@ export interface ListAccountItemsRequestParams {
     partnerId?: string;
     currency?: string;
     overdue?: boolean;
+    /** Chi nhánh đang làm việc; chỉ thu hẹp trong phạm vi, bỏ trống là mọi chi nhánh trong phạm vi */
+    branchId?: string;
 }
 
 
@@ -221,6 +223,7 @@ export class AccountItemsApi extends BaseService {
         const partnerId = requestParameters?.partnerId;
         const currency = requestParameters?.currency;
         const overdue = requestParameters?.overdue;
+        const branchId = requestParameters?.branchId;
 
         let localVarQueryParameters = new OpenApiHttpParams(this.encoder);
 
@@ -282,6 +285,15 @@ export class AccountItemsApi extends BaseService {
             localVarQueryParameters,
             'overdue',
             <any>overdue,
+            QueryParamStyle.Form,
+            true,
+        );
+
+
+        localVarQueryParameters = this.addToHttpParams(
+            localVarQueryParameters,
+            'branchId',
+            <any>branchId,
             QueryParamStyle.Form,
             true,
         );

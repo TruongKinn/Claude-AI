@@ -74,8 +74,9 @@ public class StockService {
 
     @Transactional(readOnly = true)
     public CursorPage<MovementView> listMovements(AccessContext ctx, UUID warehouseId, UUID productId,
-            StockMovementType type, String cursor, int limit) {
+            StockMovementType type, UUID branchId, String cursor, int limit) {
         Specification<StockMovement> spec = ScopeSpecifications.<StockMovement>of(ctx)
+                .and(ScopeSpecifications.narrowToBranch(branchId))
                 .and((root, query, cb) -> cursor == null || cursor.isBlank()
                         ? cb.conjunction()
                         : cb.greaterThan(root.get("id"), CursorCodec.decode(cursor).id()));
@@ -97,9 +98,10 @@ public class StockService {
     }
 
     @Transactional(readOnly = true)
-    public CursorPage<BalanceView> listBalances(AccessContext ctx, UUID warehouseId, UUID productId, String cursor,
-            int limit) {
-        Specification<StockBalance> spec = ScopeSpecifications.<StockBalance>of(ctx);
+    public CursorPage<BalanceView> listBalances(AccessContext ctx, UUID warehouseId, UUID productId, UUID branchId,
+            String cursor, int limit) {
+        Specification<StockBalance> spec = ScopeSpecifications.<StockBalance>of(ctx)
+                .and(ScopeSpecifications.narrowToBranch(branchId));
         if (cursor != null && !cursor.isBlank()) {
             CursorCodec.Position after = CursorCodec.decode(cursor);
             // Vị trí = (warehouseId ở sortValue, productId ở id), sắp xếp theo cặp khóa.

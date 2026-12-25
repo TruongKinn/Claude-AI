@@ -47,12 +47,13 @@ public class OrderController {
             @RequestParam(required = false) String cursor,
             @RequestParam(required = false) OrderStatus status,
             @RequestParam(required = false) UUID contractId,
+            @RequestParam(required = false) UUID branchId,
             @RequestParam(required = false) UUID partnerId,
             @RequestParam(required = false) Direction direction,
             @RequestParam(required = false) LocalDate orderDateFrom,
             @RequestParam(required = false) LocalDate orderDateTo) {
         return orders.list(resolver.current(),
-                new OrderFilter(status, contractId, partnerId, direction, orderDateFrom, orderDateTo),
+                new OrderFilter(status, contractId, branchId, partnerId, direction, orderDateFrom, orderDateTo),
                 cursor, vn.xnk.common.web.CursorPage.normalizeLimit(limit));
     }
 

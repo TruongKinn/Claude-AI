@@ -130,6 +130,7 @@ export class FixtureTradeApi implements TradeApi {
     return defer(() => {
       const rows = this.contracts.filter(
         (c) =>
+          (!query.branchId || c.branchId === query.branchId) &&
           (!query.status || c.status === query.status) &&
           (!query.partnerId || c.partnerId === query.partnerId) &&
           (!query.direction || c.direction === query.direction) &&
@@ -215,6 +216,7 @@ export class FixtureTradeApi implements TradeApi {
     return defer(() => {
       const rows = this.orders.filter(
         (o) =>
+          (!query.branchId || o.branchId === query.branchId) &&
           (!query.status || o.status === query.status) &&
           (!query.contractId || o.contractId === query.contractId) &&
           (!query.direction || o.direction === query.direction) &&

@@ -95,6 +95,8 @@ export interface ApprovalThreshold {
 }
 
 export interface ContractQuery {
+  /** Chi nhánh đang làm việc; bỏ trống là mọi chi nhánh trong phạm vi. Backend chỉ thu hẹp thêm. */
+  branchId?: string;
   status?: ContractStatus;
   partnerId?: string;
   direction?: Direction;
@@ -106,6 +108,8 @@ export interface ContractQuery {
 }
 
 export interface OrderQuery {
+  /** Chi nhánh đang làm việc; bỏ trống là mọi chi nhánh trong phạm vi. Backend chỉ thu hẹp thêm. */
+  branchId?: string;
   status?: OrderStatus;
   contractId?: string;
   partnerId?: string;

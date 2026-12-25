@@ -25,6 +25,8 @@ export function dateToIso(value: Date | null | undefined): string {
 /**
  * Chọn ngày bằng date picker của Ant Design. Giá trị của form control vẫn là chuỗi `yyyy-MM-dd`
  * (rỗng khi chưa chọn) nên dùng thay cho `<input type="date">` mà không đổi logic form.
+ * Enter trong ô ngày chỉ chốt ngày: ng-zorro ghi giá trị lúc nhả phím, còn trình duyệt gửi form ngay lúc nhấn,
+ * nên phải chặn việc gửi form ngầm, nếu không form được lưu với ngày cũ.
  */
 @Component({
   selector: 'xnk-date-picker',
@@ -50,6 +52,7 @@ export function dateToIso(value: Date | null | undefined): string {
       [nzPlaceHolder]="placeholder()"
       [attr.aria-label]="ariaLabel() || null"
       (nzOnOpenChange)="onTouched()"
+      (keydown.enter)="$event.preventDefault()"
     />
   `,
 })

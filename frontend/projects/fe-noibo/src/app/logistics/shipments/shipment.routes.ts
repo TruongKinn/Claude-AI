@@ -4,6 +4,7 @@ import { permissionGuard } from 'shared-ui';
 import { resolveMasterDataSource } from '../../master-data/provide-master-data';
 import { provideLogistics } from '../provide-logistics';
 import { ShipmentDetailComponent } from './shipment-detail.component';
+import { ShipmentFormComponent } from './shipment-form.component';
 import { ShipmentListComponent } from './shipment-list.component';
 
 /**
@@ -22,6 +23,7 @@ export const SHIPMENT_ROUTES: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['shipment:read'] },
       },
+      modalRoute({ path: 'new', title: 'Tạo lô hàng', perms: ['shipment:manage'], listPath: '/shipments', list: async () => ShipmentListComponent, form: async () => ShipmentFormComponent, width: 860 }),
       modalRoute({ path: ':id', title: 'Chi tiết lô hàng', perms: ['shipment:read'], listPath: '/shipments', list: async () => ShipmentListComponent, form: async () => ShipmentDetailComponent, width: 1000, detail: true }),
     ],
   },

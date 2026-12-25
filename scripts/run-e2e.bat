@@ -26,6 +26,7 @@ echo   5. Xem bao cao cua lan chay truoc
 echo   6. Ghi lai thao tac cua ban (tu luu thanh file)
 echo   7. Chay lai nhung thao tac da ghi (hien trinh duyet, chay cham)
 echo   8. Chay nhanh, xong tu mo bao cao
+echo   9. Test moi man hinh voi moi vai tro (du lieu mau, khong can Docker hay mat khau)
 echo   0. Thoat
 echo.
 set "CHOICE=1"
@@ -38,6 +39,7 @@ if "%CHOICE%"=="4" (set "PW_ARGS=--debug -g US1" & goto :start)
 if "%CHOICE%"=="5" goto :report
 if "%CHOICE%"=="6" (set "MODE=codegen" & goto :start)
 if "%CHOICE%"=="8" (set "MODE=fast" & goto :start)
+if "%CHOICE%"=="9" goto :roles
 if not "%CHOICE%"=="7" goto :unknown
 if not exist frontend\e2e\ghi-lai\*.spec.ts (echo Chua co ban ghi nao. Chon 6 truoc. & goto :menu)
 set "TESTS=ghi-lai"
@@ -141,6 +143,18 @@ exit /b %rc%
 :serve
 echo Trinh duyet se mo bao cao. Bam Ctrl+C trong cua so nay khi xem xong.
 call npx playwright show-report
+pause
+exit /b %rc%
+
+:roles
+cd frontend
+echo Chay tren du lieu mau, trinh duyet an. Lan dau cho khoang 1 phut de bat ung dung.
+call npx playwright test -c playwright.vai-tro.config.ts
+set "rc=%errorlevel%"
+echo.
+if "%rc%"=="0" (echo KET QUA: DAT) else (echo KET QUA: CO LOI. Xem bao cao vua mo tren trinh duyet.)
+echo Bam Ctrl+C trong cua so nay khi xem bao cao xong.
+call npx playwright show-report playwright-report-vai-tro --port 9324
 pause
 exit /b %rc%
 

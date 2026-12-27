@@ -1,7 +1,7 @@
 import { TradeService, LogisticsService } from 'api-client';
 import type { StatusTone } from 'shared-ui';
 
-import { xnkT } from 'shared-ui';
+import { xnkT, XnkI18n } from 'shared-ui';
 /** Nhãn trạng thái và định dạng hiển thị bằng tiếng Việt cho cổng đối tác. */
 export function orderStatusLabel(status: TradeService.OrderStatus): string {
   switch (status) {
@@ -105,6 +105,32 @@ export function scanStatusLabel(scanStatus: string): string {
     default:
       return xnkT('Không khả dụng');
   }
+}
+
+/** Kết quả quét nói rõ hơn, dùng ở luồng nộp chứng từ. Trả khóa dịch, bên gọi dịch bằng XnkI18n. */
+export function scanDetailLabel(scanStatus: string): string {
+  switch (scanStatus) {
+    case 'CLEAN':
+      return 'Sẵn sàng';
+    case 'PENDING':
+      return 'Đang quét mã độc';
+    default:
+      return 'Bị chặn: phát hiện mã độc';
+  }
+}
+
+export function scanStatusTone(scanStatus: string): StatusTone {
+  return scanStatus === 'CLEAN' ? 'approved' : scanStatus === 'PENDING' ? 'pending' : 'rejected';
+}
+
+/** Thời điểm ISO → dd/MM/yyyy HH:mm theo giờ của trình duyệt. */
+export function formatDateTime(value: string | null | undefined): string {
+  const d = new Date(value ?? '');
+  if (Number.isNaN(d.getTime())) {
+    return '—';
+  }
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)}/${d.getFullYear()} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
 /** yyyy-MM-dd hoặc ISO → dd/MM/yyyy. Giá trị rỗng hoặc lạ trả '—'. */

@@ -7,7 +7,7 @@ import { CursorPager } from '../../shared/cursor-pager';
 import { initialFiltersFrom } from '../../shared/query-filters';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
-import { formatDate } from '../../trade/trade-labels';
+import { instantDateText } from './storage-charge.logic';
 import { LOGISTICS_API } from '../logistics.api';
 import type { ShipmentItem, ShipmentMode, ShipmentQuery, ShipmentStatus } from '../logistics.models';
 import { shipmentModeLabel, shipmentStatusLabel, shipmentStatusTone, type LogisticsTone } from '../logistics-labels';
@@ -183,7 +183,7 @@ export class ShipmentListComponent implements OnInit {
   }
 
   dateText(value: string | null | undefined): string {
-    return formatDate(value?.slice(0, 10));
+    return instantDateText(value);
   }
 
   private load(): void {

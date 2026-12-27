@@ -115,6 +115,20 @@
         },
         "toStatus": {
           "type": "string"
+        },
+        "atd": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
+        },
+        "ata": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "format": "date-time"
         }
       },
       "not": {

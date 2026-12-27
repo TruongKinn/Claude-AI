@@ -24,6 +24,18 @@ export type ContractStatus =
 export type OrderStatus =
   'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED' | 'IN_FULFILLMENT' | 'COMPLETED' | 'CANCELLED';
 
+/** Đối tác xác nhận đơn hoặc yêu cầu sửa. CONFIRMED là trạng thái cuối. */
+export type PartnerConfirmationStatus = 'PENDING' | 'CONFIRMED' | 'CHANGE_REQUESTED';
+
+export type PaymentTermTrigger = 'ORDER_DATE' | 'BL_DATE' | 'ARRIVAL_DATE';
+
+/** Một đợt thanh toán: percent là chuỗi tối đa 2 số lẻ, hạn = mốc + days ngày. */
+export interface PaymentTerm {
+  percent: string;
+  trigger: PaymentTermTrigger;
+  days: number;
+}
+
 /** Ghi hợp đồng (POST/PATCH). Số tiền là chuỗi thập phân, tối đa 4 chữ số thập phân. */
 export interface ContractWriteBody {
   partnerId: string;
@@ -36,10 +48,13 @@ export interface ContractWriteBody {
   signedDate: string;
   validFrom?: string;
   validTo?: string;
+  /** Luôn gửi khi sửa: backend thay toàn bộ danh sách. Rỗng là chưa thỏa thuận. */
+  paymentTerms: PaymentTerm[];
 }
 
-export interface ContractItem extends ContractWriteBody {
+export interface ContractItem extends Omit<ContractWriteBody, 'paymentTerms'> {
   id: string;
+  paymentTerms?: PaymentTerm[];
   no: string;
   status: ContractStatus;
   requiresDirectorApproval?: boolean;
@@ -84,6 +99,10 @@ export interface OrderItem {
   totalAmount?: string;
   status: OrderStatus;
   lines: OrderLineItem[];
+  /** Phản hồi của đối tác trên cổng. Trống nghĩa là backend chưa trả trường này. */
+  partnerConfirmation?: PartnerConfirmationStatus;
+  partnerNote?: string | null;
+  partnerRespondedAt?: string | null;
   version?: number;
 }
 
@@ -114,6 +133,62 @@ export interface OrderQuery {
   contractId?: string;
   partnerId?: string;
   direction?: Direction;
+  cursor?: string;
+  limit?: number;
+}
+
+export type LcStatus =
+  'DRAFT' | 'ISSUED' | 'PRESENTED' | 'DISCREPANT' | 'ACCEPTED' | 'PAID' | 'CANCELLED';
+export type LcDeadlineType = 'LATEST_SHIPMENT' | 'PRESENTATION' | 'EXPIRY';
+
+/** Ghi L/C (POST/PUT). Đồng tiền theo hợp đồng nên không gửi. */
+export interface LcWriteBody {
+  lcNo: string;
+  contractId: string;
+  orderId?: string | null;
+  issuingBank: string;
+  advisingBank?: string | null;
+  amount: string;
+  tolerancePercent?: string | null;
+  issueDate: string;
+  expiryDate: string;
+  latestShipmentDate: string;
+  presentationDays: number;
+  shippedDate?: string | null;
+  note?: string | null;
+}
+
+export interface LcHistoryItem {
+  fromStatus?: LcStatus | null;
+  toStatus: LcStatus;
+  actorId: string;
+  note?: string | null;
+  at: string;
+}
+
+export interface LcItem extends LcWriteBody {
+  id: string;
+  contractNo: string;
+  partnerId: string;
+  branchId: string;
+  direction?: Direction;
+  currency: string;
+  /** Trống khi chưa giao hàng. */
+  presentationDeadline?: string | null;
+  status: LcStatus;
+  nextDeadlineType?: LcDeadlineType | null;
+  nextDeadline?: string | null;
+  /** Âm khi đã quá hạn. */
+  daysLeft?: number | null;
+  version: number;
+  /** Chỉ có ở API chi tiết. */
+  history?: LcHistoryItem[];
+}
+
+export interface LcQuery {
+  branchId?: string;
+  status?: LcStatus;
+  contractId?: string;
   cursor?: string;
   limit?: number;
 }

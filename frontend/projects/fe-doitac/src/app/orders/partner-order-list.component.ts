@@ -6,12 +6,13 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 import { TradeService } from 'api-client';
 import { AccessContextStore, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent, XnkI18n } from 'shared-ui';
 import type { StatusTone } from 'shared-ui';
-import { isOwnedByPartner } from '../access/partner-access';
+import { PARTNER_PERMISSIONS, isOwnedByPartner } from '../access/partner-access';
 import { PARTNER_LIST_STYLES } from '../layout/list-styles';
 import { CursorStack } from '../partner-api/cursor-stack';
 import { directionLabel, formatDate, formatMoney, orderStatusLabel, orderStatusTone } from '../partner-api/labels';
 import { PARTNER_API } from '../partner-api/partner.api';
 import type { PartnerOrder } from '../partner-api/partner.api';
+import { confirmationLabel, confirmationToShow, confirmationTone } from './order-confirmation.logic';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzSelectModule } from 'ng-zorro-antd/select';
 import { FormsModule } from '@angular/forms';
@@ -25,7 +26,7 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
   TradeService.OrderStatus.Cancelled,
 ];
 
-/** Đơn hàng của đối tác (chỉ đọc). Backend chỉ trả đơn thuộc đối tác đang đăng nhập; giao diện lọc lại để chắc chắn. */
+/** Đơn hàng của đối tác, kèm trạng thái xác nhận. Xác nhận hoặc yêu cầu sửa ở màn hình chi tiết. Backend chỉ trả đơn thuộc đối tác đang đăng nhập; giao diện lọc lại để chắc chắn. */
 @Component({
   selector: 'xnk-partner-order-list',
   imports: [FormsModule, NzSelectModule, NzButtonModule, NgClass, RouterLink, NzTableModule, TopbarComponent, XnkIconButtonComponent, XnkPageSizeComponent],
@@ -34,7 +35,9 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
     <xnk-topbar [breadcrumb]="[i18n.t('Tài khoản của tôi'), i18n.t('Đơn hàng')]" />
 
     <h1 class="page-title">{{ i18n.t('Đơn hàng') }}</h1>
-    <p class="sub">{{ i18n.t('Các đơn hàng của công ty bạn với chúng tôi. Danh sách chỉ để xem; cần thay đổi đơn, vui lòng liên hệ đầu mối tại Việt Nam.') }}</p>
+    <p class="sub">{{ canConfirm()
+      ? i18n.t('Các đơn hàng của công ty bạn với chúng tôi. Mở một đơn để xem chi tiết, xác nhận hoặc yêu cầu sửa.')
+      : i18n.t('Các đơn hàng của công ty bạn với chúng tôi. Mở một đơn để xem chi tiết.') }}</p>
 
     <div class="toolbar">
       <label for="order-status">{{ i18n.t('Trạng thái') }}</label>
@@ -59,6 +62,7 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
             <th>{{ i18n.t('Ngày đặt') }}</th>
             <th class="num">{{ i18n.t('Tổng tiền') }}</th>
             <th>{{ i18n.t('Trạng thái') }}</th>
+            <th>{{ i18n.t('Xác nhận của bạn') }}</th>
             <th>{{ i18n.t('Thao tác') }}</th>
           </tr>
         </thead>
@@ -70,6 +74,13 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
               <td>{{ date(o.orderDate) }}</td>
               <td class="num">{{ o.currency }} {{ money(o.totalAmount) }}</td>
               <td><span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{ statusLabel(o.status) }}</span></td>
+              <td>
+                @if (confirmation(o); as c) {
+                  <span class="xnk-status" [ngClass]="'xnk-status--' + confirmTone(c)">{{ i18n.t(confirmLabel(c)) }}</span>
+                } @else {
+                  <span class="muted">—</span>
+                }
+              </td>
               <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem chi tiết đơn hàng')" [routerLink]="['/orders', o.id]"></a></td>
             </tr>
           }
@@ -91,7 +102,7 @@ const ORDER_STATUSES: readonly TradeService.OrderStatus[] = [
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
       <button nz-button nzType="default" type="button" [disabled]="!canGoBack() || loading()" (click)="back()">{{ i18n.t('Trước') }}</button>
-      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()">Sau</button>
+      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()">{{ i18n.t('Sau') }}</button>
     </div>
   `,
 })
@@ -116,6 +127,11 @@ export class PartnerOrderListComponent implements OnInit {
   readonly canGoBack = signal(false);
 
   private readonly partnerId = computed(() => this.access.user()?.partnerId ?? null);
+
+  readonly canConfirm = computed(() => this.access.hasPermission(PARTNER_PERMISSIONS.orderConfirm));
+  readonly confirmation = confirmationToShow;
+  readonly confirmLabel = confirmationLabel;
+  readonly confirmTone = confirmationTone;
 
   readonly statusLabel = orderStatusLabel;
   readonly statusTone = (s: TradeService.OrderStatus): StatusTone => orderStatusTone(s);

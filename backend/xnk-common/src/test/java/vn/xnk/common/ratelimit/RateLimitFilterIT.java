@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.net.URI;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -71,6 +72,21 @@ class RateLimitFilterIT {
 
         mvc.perform(get("/test/limited").with(jwt().jwt(j -> j.subject(UUID.randomUUID().toString()))))
                 .andExpect(status().isOk());
+    }
+
+    /** Spring MVC so đường dẫn đã giải mã, nên viết %-encoding một ký tự không được thoát giới hạn. */
+    @Test
+    void percentEncodedPathCountsAgainstTheSameLimit() throws Exception {
+        String sub = UUID.randomUUID().toString();
+        for (String path : new String[] {"/test/limited", "/test/%6Cimited", "/%74est/limite%64"}) {
+            mvc.perform(get(URI.create(path)).with(jwt().jwt(j -> j.subject(sub))))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("X-RateLimit-Limit", "3"));
+        }
+        for (String path : new String[] {"/test/%6cimited", "/test/limited"}) {
+            mvc.perform(get(URI.create(path)).with(jwt().jwt(j -> j.subject(sub))))
+                    .andExpect(status().isTooManyRequests());
+        }
     }
 
     @RestController

@@ -88,7 +88,14 @@ xnk:
     stale-ttl: PT10M
   # Idempotency-Key bắt buộc cho các POST tạo mới, nộp và duyệt (api-conventions mục 5).
   idempotency:
-    required-paths: /api/trade/v1/contracts,/api/trade/v1/contracts/*/submit,/api/trade/v1/contracts/*/approve,/api/trade/v1/orders,/api/trade/v1/orders/*/submit,/api/trade/v1/orders/*/approve,/api/trade/v1/order-imports
+    required-paths: /api/trade/v1/contracts,/api/trade/v1/contracts/*/submit,/api/trade/v1/contracts/*/approve,/api/trade/v1/orders,/api/trade/v1/orders/*/submit,/api/trade/v1/orders/*/approve,/api/trade/v1/orders/*/partner-confirmation,/api/trade/v1/order-imports,/api/trade/v1/letters-of-credit,/api/trade/v1/letters-of-credit/*/status
+  # Job định kỳ (xnk-common): lịch đọc từ job_schedule; giám sát run treo; cảnh báo thất bại liên tiếp qua outbox.
+  jobs:
+    scheduler-enabled: ${TRADE_JOBS_SCHEDULER_ENABLED:true}
+    supervisor-enabled: true
+    max-run-duration: PT2H
+    failure-alert-threshold: ${JOB_FAILURE_ALERT_THRESHOLD:3}
+    event-topic: xnk.trade.v1
   # Thư mục lưu tệp nhập đơn hàng để job chạy tiếp sau khi dừng. Nhiều instance cần chung một ổ đĩa (hoặc đổi sang MinIO).
   order-import:
     storage-dir: ${ORDER_IMPORT_STORAGE_DIR:${java.io.tmpdir}/xnk-order-import}

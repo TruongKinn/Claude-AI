@@ -13,5 +13,8 @@ export interface Container {
     containerNo: string;
     type?: string;
     sealNo?: string;
+    readonly id?: string;
+    readonly gateOutDate?: string | null;
+    readonly emptyReturnedDate?: string | null;
 }
 

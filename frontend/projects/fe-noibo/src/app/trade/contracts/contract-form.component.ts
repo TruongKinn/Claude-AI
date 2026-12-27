@@ -15,6 +15,7 @@ import { NzSelectModule } from 'ng-zorro-antd/select';
 import { firstValueFrom, catchError, map, merge, of } from 'rxjs';
 import {
   AccessContextStore,
+  IdempotentAction,
   TopbarComponent,
   XnkDatePickerComponent,
   XnkMoneyInputDirective,
@@ -29,6 +30,8 @@ import { INCOTERMS } from '../models';
 import type { ApprovalThreshold, ContractWriteBody, Direction, Incoterm } from '../models';
 import { directorCheck, parseDecimal, todayInVietnam } from '../trade.logic';
 import { formatMoney, tradeErrorMessage } from '../trade-labels';
+import { PaymentTermsEditorComponent } from './payment-terms-editor.component';
+import { paymentTermsProblem, toPaymentTerms, toTermDrafts, type PaymentTermDraft } from './payment-terms.logic';
 
 /** Giá trị phải là số dương, tối đa 4 chữ số thập phân. */
 function positiveDecimal(control: AbstractControl): ValidationErrors | null {
@@ -58,6 +61,7 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
     ReactiveFormsModule,
     RouterLink,
     TopbarComponent,
+    PaymentTermsEditorComponent,
     NzButtonModule,
     NzInputModule,
     NzSelectModule,
@@ -261,6 +265,14 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
         </div>
       </form>
 
+      <section class="card">
+        <xnk-payment-terms-editor
+          [(terms)]="terms"
+          [disabled]="readOnly()"
+          [showErrors]="submitted()"
+        />
+      </section>
+
       <div class="actions">
         <a nz-button nzType="default" [routerLink]="cancelLink()" i18n>{{ i18n.t('Hủy') }}</a>
         @if (!readOnly()) {
@@ -300,8 +312,8 @@ export class ContractFormComponent implements OnInit {
   ];
   readonly incotermOptions = INCOTERMS.map((t) => ({ label: t, value: t }));
 
-  /** Khóa idempotency giữ nguyên qua các lần lưu lại (api-conventions mục 5). */
-  private readonly idempotencyKey = crypto.randomUUID();
+  /** Khóa idempotency của lệnh tạo: giữ khi chưa rõ kết quả, đổi khi server đã từ chối hoặc nội dung khác. */
+  private readonly createAction = new IdempotentAction();
 
   readonly isEdit = computed(() => this.id() !== undefined);
   readonly loading = signal(true);
@@ -324,6 +336,10 @@ export class ContractFormComponent implements OnInit {
     this.working.allowed().flatMap((b) => (b.id ? [{ label: b.name, value: b.id }] : [])),
   );
   readonly thresholds = signal<ApprovalThreshold[]>([]);
+
+  /** Các đợt thanh toán đang nhập. Khi sửa phải nạp đủ: backend thay toàn bộ danh sách khi lưu. */
+  readonly terms = signal<PaymentTermDraft[]>([]);
+  readonly submitted = signal(false);
 
   readonly form = this.fb.group(
     {
@@ -408,6 +424,7 @@ export class ContractFormComponent implements OnInit {
           validFrom: value.validFrom ?? '',
           validTo: value.validTo ?? '',
         });
+        this.terms.set(toTermDrafts(value.paymentTerms));
       }
       this.loading.set(false);
     } catch {
@@ -421,7 +438,8 @@ export class ContractFormComponent implements OnInit {
       return;
     }
     this.form.markAllAsTouched();
-    if (this.form.invalid) {
+    this.submitted.set(true);
+    if (this.form.invalid || paymentTermsProblem(this.terms()) !== null) {
       return;
     }
     this.saving.set(true);
@@ -438,6 +456,7 @@ export class ContractFormComponent implements OnInit {
         signedDate: raw.signedDate,
         validFrom: raw.validFrom || undefined,
         validTo: raw.validTo || undefined,
+        paymentTerms: toPaymentTerms(this.terms()),
       };
       let savedId: string;
       if (this.isEdit()) {
@@ -450,12 +469,17 @@ export class ContractFormComponent implements OnInit {
         );
         savedId = saved.id;
       } else {
-        const created = await firstValueFrom(this.api.createContract(body, this.idempotencyKey));
+        const key = this.createAction.keyFor(JSON.stringify(body));
+        const created = await firstValueFrom(this.api.createContract(body, key));
+        this.createAction.succeeded();
         savedId = created.id;
       }
       this.message.success(xnkT('Đã lưu hợp đồng.'));
       void this.router.navigate(['/contracts', savedId]);
     } catch (err) {
+      if (!this.isEdit()) {
+        this.createAction.failed(err);
+      }
       this.message.error(tradeErrorMessage(err));
     } finally {
       this.saving.set(false);

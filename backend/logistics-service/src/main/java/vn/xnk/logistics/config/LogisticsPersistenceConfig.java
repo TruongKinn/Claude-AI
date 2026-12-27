@@ -1,7 +1,9 @@
 package vn.xnk.logistics.config;
 
+import java.time.Clock;
 import org.springframework.boot.persistence.autoconfigure.EntityScan;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
@@ -19,4 +21,10 @@ import vn.xnk.logistics.storage.MinioProperties;
 @EnableConfigurationProperties({MinioProperties.class, ClamAvProperties.class})
 @EnableTransactionManagement(order = Ordered.HIGHEST_PRECEDENCE)
 public class LogisticsPersistenceConfig {
+
+    /** Đồng hồ hệ thống; test thay bằng đồng hồ cố định. Ngày nghiệp vụ tính theo Asia/Ho_Chi_Minh. */
+    @Bean
+    public Clock logisticsClock() {
+        return Clock.systemUTC();
+    }
 }

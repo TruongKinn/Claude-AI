@@ -14,6 +14,8 @@ tags:
   - name: orders
   - name: order-imports
   - name: dashboards
+  - name: letters-of-credit
+  - name: jobs
 
 paths:
   /contracts:
@@ -440,6 +442,269 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/OrdersByStatus' }
 
+  /orders/{id}/partner-confirmation:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [orders]
+      operationId: confirmOrderByPartner
+      summary: Đối tác xác nhận đơn hoặc yêu cầu sửa; đơn phải APPROVED hoặc IN_FULFILLMENT, CONFIRMED là cuối
+      x-required-permission: order:confirm
+      x-scope: [PARTNER]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerConfirmationWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /letters-of-credit:
+    get:
+      tags: [letters-of-credit]
+      operationId: listLettersOfCredit
+      summary: Danh sách L/C, hạn gần nhất trước
+      x-required-permission: lc:read
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/LcStatus' } }
+        - { name: contractId, in: query, schema: { type: string, format: uuid } }
+        - { name: partnerId, in: query, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/LetterOfCredit' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+    post:
+      tags: [letters-of-credit]
+      operationId: createLetterOfCredit
+      summary: Tạo L/C ở DRAFT cho hợp đồng APPROVED
+      x-required-permission: lc:manage
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LetterOfCreditWrite' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LetterOfCredit' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /letters-of-credit/{id}:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [letters-of-credit]
+      operationId: getLetterOfCredit
+      summary: Chi tiết L/C kèm lịch sử trạng thái
+      x-required-permission: lc:read
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LetterOfCredit' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+    put:
+      tags: [letters-of-credit]
+      operationId: updateLetterOfCredit
+      summary: Sửa L/C ở DRAFT hoặc ISSUED (tu chỉnh); không đổi contractId
+      x-required-permission: lc:manage
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LetterOfCreditWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LetterOfCredit' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /letters-of-credit/{id}/status:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [letters-of-credit]
+      operationId: changeLetterOfCreditStatus
+      summary: Chuyển trạng thái L/C; DISCREPANT và CANCELLED bắt buộc có note
+      x-required-permission: lc:manage
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LcStatusChange' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LetterOfCredit' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /jobs:
+    get:
+      tags: [jobs]
+      operationId: listJobs
+      summary: Danh sách job định kỳ kèm tóm tắt (lần chạy gần nhất, thất bại liên tiếp, lần chạy kế tiếp)
+      x-required-permission: user:manage
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: array, items: { type: object } }
+  /jobs/{name}/summary:
+    get:
+      tags: [jobs]
+      operationId: summary
+      summary: Tóm tắt một job
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+  /jobs/{name}/runs:
+    get:
+      tags: [jobs]
+      operationId: listRuns
+      summary: Lịch sử chạy, lọc theo trạng thái và khoảng thời gian (started_at)
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: status, in: query, schema: { type: string, enum: [RUNNING, SUCCESS, FAILED, SKIPPED] } }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { items: { type: array, items: { type: object } } } }
+    post:
+      tags: [jobs]
+      operationId: runNow
+      summary: Chạy ngay một job (không cho job đang chạy hoặc không cho chạy thủ công)
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        '201':
+          description: Đã chạy; trả về dòng lịch sử
+          content:
+            application/json:
+              schema: { type: object }
+        '409':
+          description: Job đang chạy hoặc không cho chạy thủ công
+  /jobs/{name}/schedule:
+    get:
+      tags: [jobs]
+      operationId: schedule
+      summary: Lịch hiện hành của job
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+    put:
+      tags: [jobs]
+      operationId: updateSchedule
+      summary: Sửa lịch (cron 6 trường, múi giờ IANA, bật/tắt); có hiệu lực ngay và ghi job_schedule_history
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cron, timeZone, enabled]
+              properties:
+                cron: { type: string, maxLength: 100 }
+                timeZone: { type: string, maxLength: 64 }
+                enabled: { type: boolean }
+                reason: { type: string, maxLength: 300 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object }
+        '422':
+          description: Cron, múi giờ không hợp lệ hoặc chu kỳ nhỏ hơn 5 giây
+  /jobs/{name}/schedule/history:
+    get:
+      tags: [jobs]
+      operationId: scheduleHistory
+      summary: Lịch sử thay đổi lịch của job, mới nhất trước
+      x-required-permission: user:manage
+      parameters:
+        - { name: name, in: path, required: true, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { type: object, properties: { items: { type: array, items: { type: object } } } }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -507,6 +772,11 @@ components:
         signedDate: { $ref: 'common.yaml#/components/schemas/Date' }
         validFrom: { $ref: 'common.yaml#/components/schemas/Date' }
         validTo: { $ref: 'common.yaml#/components/schemas/Date' }
+        paymentTerms:
+          type: array
+          maxItems: 10
+          description: Điều khoản thanh toán theo thứ tự; rỗng là chưa thỏa thuận (công nợ không có hạn)
+          items: { $ref: '#/components/schemas/PaymentTerm' }
     Contract:
       allOf:
         - $ref: '#/components/schemas/ContractWrite'
@@ -571,6 +841,9 @@ components:
         lines:
           type: array
           items: { $ref: '#/components/schemas/OrderLine' }
+        partnerConfirmation: { $ref: '#/components/schemas/PartnerConfirmationStatus' }
+        partnerNote: { type: string, nullable: true }
+        partnerRespondedAt: { type: string, format: date-time, nullable: true }
         version: { type: integer }
     OrderImportJob:
       type: object
@@ -583,3 +856,87 @@ components:
         errorRows: { type: integer }
         createdAt: { type: string, format: date-time }
         finishedAt: { type: string, format: date-time, nullable: true }
+    PaymentTerm:
+      type: object
+      required: [percent, trigger, days]
+      properties:
+        percent: { type: string, pattern: '^\d{1,3}(\.\d{1,2})?$', description: 'Lớn hơn 0; tổng các dòng đúng 100' }
+        trigger: { type: string, enum: [ORDER_DATE, BL_DATE, ARRIVAL_DATE] }
+        days: { type: integer, minimum: 0, maximum: 365 }
+    PartnerConfirmationStatus:
+      type: string
+      enum: [PENDING, CONFIRMED, CHANGE_REQUESTED]
+    PartnerConfirmationWrite:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [CONFIRMED, CHANGE_REQUESTED] }
+        note: { type: string, maxLength: 1000, description: Bắt buộc với CHANGE_REQUESTED }
+    LcStatus:
+      type: string
+      enum: [DRAFT, ISSUED, PRESENTED, DISCREPANT, ACCEPTED, PAID, CANCELLED]
+    LetterOfCreditWrite:
+      type: object
+      required: [lcNo, contractId, issuingBank, amount, issueDate, expiryDate, latestShipmentDate]
+      properties:
+        lcNo: { type: string, minLength: 1, maxLength: 50 }
+        contractId: { type: string, format: uuid }
+        orderId: { type: string, format: uuid, nullable: true, description: Đơn thuộc cùng hợp đồng }
+        issuingBank: { type: string, minLength: 1, maxLength: 200 }
+        advisingBank: { type: string, maxLength: 200, nullable: true }
+        amount: { $ref: 'common.yaml#/components/schemas/Money' }
+        tolerancePercent: { type: string, pattern: '^\d{1,2}(\.\d{1,2})?$', nullable: true }
+        issueDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        expiryDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        latestShipmentDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        presentationDays: { type: integer, minimum: 1, maximum: 90, default: 21 }
+        shippedDate: { type: string, format: date, nullable: true }
+        note: { type: string, maxLength: 1000, nullable: true }
+    LetterOfCredit:
+      type: object
+      required: [id, lcNo, contractId, contractNo, partnerId, branchId, issuingBank, currency, amount, issueDate, expiryDate, latestShipmentDate, presentationDays, status, version]
+      properties:
+        id: { type: string, format: uuid }
+        lcNo: { type: string }
+        contractId: { type: string, format: uuid }
+        contractNo: { type: string }
+        orderId: { type: string, format: uuid, nullable: true }
+        partnerId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        direction: { $ref: '#/components/schemas/Direction' }
+        issuingBank: { type: string }
+        advisingBank: { type: string, nullable: true }
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        amount: { $ref: 'common.yaml#/components/schemas/Money' }
+        tolerancePercent: { type: string, nullable: true }
+        issueDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        expiryDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        latestShipmentDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        presentationDays: { type: integer }
+        shippedDate: { type: string, format: date, nullable: true }
+        presentationDeadline: { type: string, format: date, nullable: true, description: 'min(expiryDate, shippedDate + presentationDays); null khi chưa giao hàng' }
+        status: { $ref: '#/components/schemas/LcStatus' }
+        nextDeadlineType: { type: string, enum: [LATEST_SHIPMENT, PRESENTATION, EXPIRY], nullable: true }
+        nextDeadline: { type: string, format: date, nullable: true }
+        daysLeft: { type: integer, nullable: true, description: Âm khi đã quá hạn }
+        note: { type: string, nullable: true }
+        version: { type: integer }
+        history:
+          type: array
+          description: Chỉ có ở API chi tiết
+          items: { $ref: '#/components/schemas/LcHistoryEntry' }
+    LcHistoryEntry:
+      type: object
+      required: [toStatus, actorId, at]
+      properties:
+        fromStatus: { type: string, nullable: true }
+        toStatus: { $ref: '#/components/schemas/LcStatus' }
+        actorId: { type: string, format: uuid }
+        note: { type: string, nullable: true }
+        at: { type: string, format: date-time }
+    LcStatusChange:
+      type: object
+      required: [toStatus]
+      properties:
+        toStatus: { $ref: '#/components/schemas/LcStatus' }
+        note: { type: string, maxLength: 1000 }

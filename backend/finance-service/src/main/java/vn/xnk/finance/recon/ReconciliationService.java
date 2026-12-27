@@ -21,14 +21,13 @@ import vn.xnk.common.util.Ids;
 import vn.xnk.common.web.ApiException;
 import vn.xnk.common.web.ErrorCode;
 import vn.xnk.finance.ledger.AccountItem;
-import vn.xnk.finance.ledger.AccountItemRepository;
 import vn.xnk.finance.ledger.LedgerService;
 import vn.xnk.finance.ref.RefOrder;
 import vn.xnk.finance.ref.RefOrderRepository;
 import vn.xnk.finance.ledger.PaymentRepository;
 
 /**
- * Đối soát tệp ngân hàng (FR-022). Tệp CSV có tiêu đề {@code order_no,amount,currency,paid_at}. Mỗi dòng khớp với công nợ AR
+ * Đối soát tệp ngân hàng (FR-022). Tệp CSV có tiêu đề {@code order_no,amount,currency,paid_at}. Mỗi dòng khớp với các đợt công nợ AR
  * đang mở của đơn cùng số, cùng đồng tiền, trong phạm vi người gọi; khớp thì ghi thanh toán {@code RECON_FILE}. Dòng
  * không khớp được đếm, không làm hỏng cả tệp. Phân tích đồng bộ; chỉ lưu sha256 và số dòng.
  */
@@ -39,15 +38,13 @@ public class ReconciliationService {
 
     private final ReconciliationFileRepository files;
     private final RefOrderRepository refOrders;
-    private final AccountItemRepository items;
     private final LedgerService ledger;
     private final PaymentRepository payments;
 
     public ReconciliationService(ReconciliationFileRepository files, RefOrderRepository refOrders,
-            AccountItemRepository items, LedgerService ledger, PaymentRepository payments) {
+            LedgerService ledger, PaymentRepository payments) {
         this.files = files;
         this.refOrders = refOrders;
-        this.items = items;
         this.ledger = ledger;
         this.payments = payments;
     }
@@ -83,23 +80,37 @@ public class ReconciliationService {
         if (order.isEmpty() || !order.get().getCurrency().equals(row.currency())) {
             return false;
         }
-        Optional<AccountItem> item = items.findAllByOrderIdAndKind(order.get().getId(), "AR").stream()
-                .filter(i -> AccountItem.OPEN.equals(i.getStatus()) || AccountItem.PARTIAL.equals(i.getStatus()))
-                .findFirst();
-        if (item.isEmpty() || !ScopeSpecifications.allows(ctx, item.get().getBranchId(), item.get().getPartnerId(),
-                item.get().getCurrency())) {
+        List<AccountItem> open = ledger.openItemsOfOrder(order.get().getId(), "AR");
+        if (open.isEmpty() || !ScopeSpecifications.allows(ctx, open.get(0).getBranchId(), open.get(0).getPartnerId(),
+                open.get(0).getCurrency())) {
             return false;
         }
-        AccountItem ar = item.get();
-        BigDecimal allocated = row.amount().min(ar.getOutstandingAmount());
+        List<LedgerService.Allocation> allocations = allocate(row.amount(), open);
+        if (allocations.isEmpty()) {
+            return false;
+        }
+        AccountItem ar = open.get(0);
         try {
             ledger.post(ctx, new LedgerService.Posting("IN", ar.getPartnerId(), ar.getBranchId(), ar.getCurrency(),
-                    row.amount(), row.paidAt(), List.of(new LedgerService.Allocation(ar.getId(), allocated)),
-                    LedgerService.METHOD_RECON, file.getId()));
+                    row.amount(), row.paidAt(), allocations, LedgerService.METHOD_RECON, file.getId()));
             return true;
         } catch (ApiException ex) {
             return false;
         }
+    }
+
+    /** Trả lần lượt các đợt theo thứ tự đã sắp. Phần vượt tổng còn lại nằm ở thanh toán, không phân bổ. */
+    private static List<LedgerService.Allocation> allocate(BigDecimal amount, List<AccountItem> open) {
+        List<LedgerService.Allocation> allocations = new ArrayList<>();
+        BigDecimal remaining = amount;
+        for (AccountItem item : open) {
+            BigDecimal part = remaining.min(item.getOutstandingAmount());
+            if (part.signum() > 0) {
+                allocations.add(new LedgerService.Allocation(item.getId(), part));
+                remaining = remaining.subtract(part);
+            }
+        }
+        return allocations;
     }
 
     static List<Row> parse(byte[] bytes) {

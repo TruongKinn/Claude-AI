@@ -9,6 +9,7 @@
  */
 import { OrderStatus } from './order-status.model';
 import { OrderLine } from './order-line.model';
+import { PartnerConfirmationStatus } from './partner-confirmation-status.model';
 import { Direction } from './direction.model';
 
 
@@ -30,6 +31,9 @@ export interface Order {
     totalAmount?: string;
     status: OrderStatus;
     lines?: Array<OrderLine>;
+    partnerConfirmation?: PartnerConfirmationStatus;
+    partnerNote?: string | null;
+    partnerRespondedAt?: string | null;
     version?: number;
 }
 

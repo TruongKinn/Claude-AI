@@ -12,8 +12,9 @@ Tệp này là **nguồn** của bộ test phân quyền: mỗi dòng của ma t
 | Danh mục | `partner:read`, `partner:manage`, `product:read`, `product:manage`, `branch:manage` | |
 | Thuế | `tax:read`, `tax:manage` | Biểu thuế có ngày hiệu lực |
 | Hợp đồng | `contract:read`, `contract:create`, `contract:update`, `contract:submit`, `contract:approve` | |
-| Đơn hàng | `order:read`, `order:create`, `order:update`, `order:submit`, `order:approve`, `order:import` | |
-| Chứng từ | `document:read`, `document:create`, `document:update`, `document:submit`, `document:approve`, `document:download` | |
+| L/C | `lc:read`, `lc:manage` | Thư tín dụng của hợp đồng |
+| Đơn hàng | `order:read`, `order:create`, `order:update`, `order:submit`, `order:approve`, `order:import`, `order:confirm` | `order:confirm`: đối tác xác nhận đơn của mình |
+| Chứng từ | `document:read`, `document:create`, `document:update`, `document:submit`, `document:approve`, `document:download`, `document:partner_submit` | `document:partner_submit`: đối tác tạo và nộp chứng từ do phía mình lập |
 | Lô hàng | `shipment:read`, `shipment:manage` | |
 | Kho | `warehouse:read`, `stock:read`, `stock:move` | |
 | Tài chính | `finance:view`, `payment:record`, `rate:manage`, `finance:revalue` | |
@@ -34,7 +35,7 @@ Tệp này là **nguồn** của bộ test phân quyền: mỗi dòng của ma t
 | `KE_TOAN` | internal | Công nợ, thanh toán, tỷ giá, thuế |
 | `HAI_QUAN_XEM` | internal | Chỉ xem chứng từ và lô hàng |
 | `QUAN_TRI` | internal | **Vai trò đề xuất thêm**: quản trị người dùng, danh mục, biểu thuế. Thiết kế chưa liệt kê vai trò này; cần để có nơi gán `user:manage`. Chờ bạn xác nhận |
-| `DOI_TAC` | partner | Đối tác bên ngoài: chỉ xem đơn và chứng từ của mình |
+| `DOI_TAC` | partner | Đối tác bên ngoài: xem đơn và chứng từ của mình, xác nhận đơn, nộp chứng từ do mình lập |
 
 ## 3. Ma trận role × permission
 
@@ -62,12 +63,16 @@ Tệp này là **nguồn** của bộ test phân quyền: mỗi dòng của ma t
 | `order:submit` | | ● | | | | | | | |
 | `order:approve` | ● | | | | | | | | |
 | `order:import` | | ● | | | | | | | |
+| `order:confirm` | | | | | | | | | ● |
+| `lc:read` | ● | ● | ● | | | ● | | | |
+| `lc:manage` | | | ● | | | ● | | | |
 | `document:read` | ● | ● | ● | ● | | ● | ● | | ● |
 | `document:create` | | | ● | | | | | | |
 | `document:update` | | | ● | | | | | | |
 | `document:submit` | | | ● | | | | | | |
 | `document:approve` | ● | | | ● | | | | | |
 | `document:download` | ● | ● | ● | ● | | ● | ● | | ● |
+| `document:partner_submit` | | | | | | | | | ● |
 | `shipment:read` | ● | ● | ● | ● | ● | ● | ● | | |
 | `shipment:manage` | | | | ● | | | | | |
 | `warehouse:read` | ● | | | ● | ● | | | | |
@@ -86,7 +91,7 @@ Tệp này là **nguồn** của bộ test phân quyền: mỗi dòng của ma t
 Ghi chú:
 
 - `document:approve` có ở `GD` và `LG`, nhưng luôn kèm quy tắc người duyệt khác người lập và người nộp (FR-012).
-- Đối tác (`ĐT`) có `order:read` và `document:read`/`document:download` nhưng **chỉ trong phạm vi `PARTNER` của chính họ**; không permission ghi nào.
+- Đối tác (`ĐT`) có `order:read` và `document:read`/`document:download` nhưng **chỉ trong phạm vi `PARTNER` của chính họ**. Permission ghi chỉ gồm `order:confirm` và `document:partner_submit` (chỉ với chứng từ do phía đối tác tạo).
 - Ma trận trên là **đề xuất khởi điểm** suy từ tên vai trò trong thiết kế; cần bạn rà soát trước khi sinh test và dữ liệu mẫu.
 
 ## 4. Phạm vi (scope)

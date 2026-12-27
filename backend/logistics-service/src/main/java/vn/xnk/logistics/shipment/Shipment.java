@@ -1,12 +1,15 @@
 package vn.xnk.logistics.shipment;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
+import vn.xnk.common.crypto.MoneyAmountConverter;
 import vn.xnk.logistics.common.AuditableEntity;
 
 /**
@@ -58,6 +61,26 @@ public class Shipment extends AuditableEntity {
     @Column(name = "status", nullable = false, length = 20)
     private ShipmentStatus status;
 
+    /** Số ngày miễn phí lưu tại cảng; null nghĩa là không theo dõi demurrage. */
+    @Column(name = "demurrage_free_days")
+    private Integer demurrageFreeDays;
+
+    /** Số ngày miễn phí giữ vỏ; null nghĩa là không theo dõi detention. */
+    @Column(name = "detention_free_days")
+    private Integer detentionFreeDays;
+
+    @Convert(converter = MoneyAmountConverter.class)
+    @Column(name = "demurrage_daily_rate", length = 256)
+    private BigDecimal demurrageDailyRate;
+
+    @Convert(converter = MoneyAmountConverter.class)
+    @Column(name = "detention_daily_rate", length = 256)
+    private BigDecimal detentionDailyRate;
+
+    /** Không đặt tên {@code currency}: ScopeSpecifications sẽ lọc lô hàng theo phạm vi đồng tiền của thuộc tính đó. */
+    @Column(name = "free_time_currency", length = 3)
+    private String freeTimeCurrency;
+
     protected Shipment() {
     }
 
@@ -77,6 +100,19 @@ public class Shipment extends AuditableEntity {
         this.awbNo = awbNo;
         this.etd = etd;
         this.eta = eta;
+        if (mode != ShipmentMode.SEA) {
+            setFreeTime(null, null, null, null, null); // phí lưu container chỉ áp cho lô SEA
+        }
+    }
+
+    /** Thay toàn bộ điều kiện miễn phí và đơn giá lưu container. */
+    public void setFreeTime(Integer demurrageFreeDays, Integer detentionFreeDays, BigDecimal demurrageDailyRate,
+            BigDecimal detentionDailyRate, String currency) {
+        this.demurrageFreeDays = demurrageFreeDays;
+        this.detentionFreeDays = detentionFreeDays;
+        this.demurrageDailyRate = demurrageDailyRate;
+        this.detentionDailyRate = detentionDailyRate;
+        this.freeTimeCurrency = currency;
     }
 
     /** Đổi trạng thái đã được máy trạng thái chấp nhận; ghi thời điểm khởi hành và đến cảng khi chuyển sang đó. */
@@ -139,5 +175,25 @@ public class Shipment extends AuditableEntity {
 
     public ShipmentStatus getStatus() {
         return status;
+    }
+
+    public Integer getDemurrageFreeDays() {
+        return demurrageFreeDays;
+    }
+
+    public Integer getDetentionFreeDays() {
+        return detentionFreeDays;
+    }
+
+    public BigDecimal getDemurrageDailyRate() {
+        return demurrageDailyRate;
+    }
+
+    public BigDecimal getDetentionDailyRate() {
+        return detentionDailyRate;
+    }
+
+    public String getFreeTimeCurrency() {
+        return freeTimeCurrency;
     }
 }

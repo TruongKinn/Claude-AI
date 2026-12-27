@@ -1,9 +1,11 @@
 import '@angular/localize/init';
 import { describe, expect, it } from 'vitest';
+import { XNK_ICON_NAMES } from 'shared-ui';
 import type { NotificationItem } from '../platform/platform.api';
 import {
   encodeStompFrame,
   mergeNotifications,
+  notificationKind,
   notificationRoute,
   notificationSocketUrl,
   parseStompFrames,
@@ -86,6 +88,37 @@ describe('notificationRoute', () => {
     expect(notificationRoute(null)).toBeNull();
     expect(notificationRoute('')).toBeNull();
     expect(notificationRoute('/unknown/1')).toBeNull();
+  });
+});
+
+describe('loại thông báo mới', () => {
+  it('đủ nhãn và icon cho chín sự kiện trong events.md', () => {
+    const types = [
+      'order.partner_responded',
+      'lc.deadline_approaching',
+      'account_item.due_soon',
+      'account_item.due_today',
+      'account_item.overdue',
+      'shipment.document_missing',
+      'shipment.overdue_documents',
+      'shipment.free_time_expiring',
+      'shipment.free_time_exceeded',
+    ];
+    for (const type of types) {
+      const kind = notificationKind(type);
+      expect(kind?.label(), type).toBeTruthy();
+      expect(XNK_ICON_NAMES, type).toContain(kind?.icon);
+      expect(notificationRoute(null, type), type).toMatch(/^\//);
+    }
+    expect(new Set(types.map((t) => notificationKind(t)?.label())).size).toBe(types.length);
+  });
+
+  it('ưu tiên liên kết cụ thể; loại cũ hoặc lạ không có nhãn', () => {
+    expect(notificationRoute('/shipments/s1', 'shipment.free_time_exceeded')).toBe('/shipments/s1');
+    expect(notificationRoute('/letters-of-credit/l1', 'lc.deadline_approaching')).toBe('/letters-of-credit/l1');
+    expect(notificationKind('order.approved')).toBeNull();
+    expect(notificationKind('constructor')).toBeNull();
+    expect(notificationRoute(null, 'order.approved')).toBeNull();
   });
 });
 

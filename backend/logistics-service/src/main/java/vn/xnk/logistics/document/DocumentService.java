@@ -21,6 +21,7 @@ import vn.xnk.common.audit.Audited;
 import vn.xnk.common.audit.AuditPublisher;
 import vn.xnk.common.event.EventEnvelope;
 import vn.xnk.common.security.AccessContext;
+import vn.xnk.common.security.Realm;
 import vn.xnk.common.security.ScopeSpecifications;
 import vn.xnk.common.util.Ids;
 import vn.xnk.common.web.ApiException;
@@ -40,6 +41,7 @@ import vn.xnk.logistics.storage.ObjectStorageClient;
 
 /**
  * Chứng từ: lập, sửa, tải tệp, nộp, duyệt, từ chối (FR-011 đến FR-015, FR-031).
+ * Đối tác lập, tải tệp và nộp chứng từ của mình qua các phương thức {@code ...ByPartner}, dùng chung mọi quy tắc còn lại.
  * Mọi đọc đi qua phạm vi (404 khi ngoài phạm vi). Mọi lượt xem và tải ghi {@code audit.entry} loại ACCESS.
  */
 @Service
@@ -52,6 +54,7 @@ public class DocumentService {
     private final DocumentFileRepository files;
     private final DocumentStatusHistoryRepository history;
     private final RefOrderRepository orders;
+    private final PartnerDocumentLinker linker;
     private final ObjectStorageClient storage;
     private final FileValidator validator;
     private final SelfApprovalGuard selfApproval;
@@ -59,13 +62,14 @@ public class DocumentService {
     private final AuditPublisher audit;
 
     public DocumentService(DocumentRepository documents, DocumentFileRepository files,
-            DocumentStatusHistoryRepository history, RefOrderRepository orders, ObjectStorageClient storage,
-            FileValidator validator, SelfApprovalGuard selfApproval, LogisticsEventPublisher events,
+            DocumentStatusHistoryRepository history, RefOrderRepository orders, PartnerDocumentLinker linker,
+            ObjectStorageClient storage, FileValidator validator, SelfApprovalGuard selfApproval, LogisticsEventPublisher events,
             AuditPublisher audit) {
         this.documents = documents;
         this.files = files;
         this.history = history;
         this.orders = orders;
+        this.linker = linker;
         this.storage = storage;
         this.validator = validator;
         this.selfApproval = selfApproval;
@@ -111,8 +115,25 @@ public class DocumentService {
     @Transactional
     @Audited(action = "document.create", entityType = "Document")
     public View create(AccessContext ctx, UUID id, DocumentDtos.Write cmd) {
+        return doCreate(ctx, id, cmd, DocumentSource.INTERNAL);
+    }
+
+    /** Đối tác lập chứng từ nháp cho đơn của mình; đơn của đối tác khác trả 404. Tờ khai hải quan do nội bộ lập. */
+    @Transactional
+    @Audited(action = "document.partner_create", entityType = "Document")
+    public View createByPartner(AccessContext ctx, UUID id, DocumentDtos.PartnerWrite cmd) {
+        requirePartnerRealm(ctx);
+        if (cmd.type() == DocumentType.CUSTOMS_DECLARATION) {
+            throw new ApiException(ErrorCode.VALIDATION_ERROR, "Dữ liệu không hợp lệ")
+                    .withFieldError("type", "Đối tác không được nộp tờ khai hải quan");
+        }
+        return doCreate(ctx, id, new DocumentDtos.Write(cmd.type(), cmd.orderId(), null, cmd.note()),
+                DocumentSource.PARTNER);
+    }
+
+    private View doCreate(AccessContext ctx, UUID id, DocumentDtos.Write cmd, DocumentSource source) {
         RefOrder order = findOrder(ctx, cmd.orderId());
-        Document doc = new Document(id, newNo(), ctx.userId());
+        Document doc = new Document(id, newNo(), source, ctx.userId());
         doc.update(cmd.type(), cmd.orderId(), cmd.shipmentId(), cmd.note(), order.getPartnerId(), order.getBranchId());
         documents.saveAndFlush(doc);
         record(doc.getId(), null, DocumentStatus.DRAFT, ctx.userId(), null);
@@ -123,6 +144,7 @@ public class DocumentService {
     @Audited(action = "document.update", entityType = "Document")
     public View update(AccessContext ctx, UUID id, long expectedVersion, DocumentDtos.Write cmd) {
         Document doc = findScoped(ctx, id);
+        requireInternalSource(doc);
         checkVersion(doc, expectedVersion);
         requireEditable(doc);
         RefOrder order = findOrder(ctx, cmd.orderId());
@@ -136,10 +158,22 @@ public class DocumentService {
     @Transactional
     @Audited(action = "document.upload_file", entityType = "Document")
     public FileView uploadFile(AccessContext ctx, UUID documentId, MultipartFile upload) {
+        Document doc = findScoped(ctx, documentId);
+        requireInternalSource(doc);
+        return doUpload(ctx, doc, upload);
+    }
+
+    /** Đối tác tải tệp cho chứng từ do phía mình lập; cùng kiểm tra nội dung và quét mã độc. */
+    @Transactional
+    @Audited(action = "document.partner_upload_file", entityType = "Document")
+    public FileView uploadFileByPartner(AccessContext ctx, UUID documentId, MultipartFile upload) {
+        return doUpload(ctx, findPartnerOwned(ctx, documentId), upload);
+    }
+
+    private FileView doUpload(AccessContext ctx, Document doc, MultipartFile upload) {
         if (upload.getSize() > FileValidator.MAX_SIZE_BYTES) {
             throw new ApiException(ErrorCode.PAYLOAD_TOO_LARGE, "Tệp vượt quá 20 MB");
         }
-        Document doc = findScoped(ctx, documentId);
         requireEditable(doc);
         byte[] content = readBytes(upload);
         AllowedType type = validator.validate(content);
@@ -172,6 +206,18 @@ public class DocumentService {
     @Audited(action = "document.submit", entityType = "Document")
     public View submit(AccessContext ctx, UUID id, long expectedVersion) {
         Document doc = findScoped(ctx, id);
+        requireInternalSource(doc);
+        return doSubmit(ctx, doc, expectedVersion);
+    }
+
+    /** Đối tác nộp (hoặc nộp lại sau khi bị từ chối) chứng từ do phía mình lập. */
+    @Transactional
+    @Audited(action = "document.partner_submit", entityType = "Document")
+    public View submitByPartner(AccessContext ctx, UUID id, long expectedVersion) {
+        return doSubmit(ctx, findPartnerOwned(ctx, id), expectedVersion);
+    }
+
+    private View doSubmit(AccessContext ctx, Document doc, long expectedVersion) {
         checkVersion(doc, expectedVersion);
         DocumentStatus from = doc.getStatus();
         DocumentStateMachine.next(from, Action.SUBMIT, null);
@@ -183,6 +229,7 @@ public class DocumentService {
             throw new ApiException(ErrorCode.VALIDATION_ERROR,
                     "Chứng từ cần ít nhất một tệp và mọi tệp của phiên bản hiện tại phải đã quét sạch");
         }
+        linker.link(ctx, doc);
         doc.submit(ctx.userId());
         doc.touch(ctx.userId());
         documents.saveAndFlush(doc);
@@ -206,6 +253,7 @@ public class DocumentService {
         selfApproval.check(ctx.userId(), doc.getCreatedBy(), doc.getSubmittedBy());
         DocumentStateMachine.next(doc.getStatus(), Action.APPROVE, null);
         DocumentStatus from = doc.getStatus();
+        linker.link(ctx, doc);
         doc.approve(ctx.userId());
         doc.touch(ctx.userId());
         documents.saveAndFlush(doc);
@@ -254,6 +302,28 @@ public class DocumentService {
                 .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy chứng từ"));
     }
 
+    /** Chứng từ do chính đối tác này lập. Chứng từ nội bộ, kể cả của cùng đối tác, trả 404 như không tồn tại. */
+    private Document findPartnerOwned(AccessContext ctx, UUID id) {
+        requirePartnerRealm(ctx);
+        return documents.findScopedById(id, ctx)
+                .filter(d -> d.getSource() == DocumentSource.PARTNER)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy chứng từ"));
+    }
+
+    private static void requirePartnerRealm(AccessContext ctx) {
+        if (ctx.realm() != Realm.PARTNER) {
+            throw new ApiException(ErrorCode.ACCESS_DENIED, "Chỉ tài khoản đối tác được dùng chức năng này");
+        }
+    }
+
+    /** Nhân viên chỉ duyệt hoặc từ chối chứng từ của đối tác, không sửa, tải tệp hay nộp thay. */
+    private static void requireInternalSource(Document doc) {
+        if (doc.getSource() != DocumentSource.INTERNAL) {
+            throw new ApiException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Chứng từ do đối tác lập, chỉ đối tác được sửa hoặc nộp");
+        }
+    }
+
     /** Đơn hàng phải nằm trong phạm vi và chưa bị hủy (R9 và FR-003). Ngoài phạm vi trả 404. */
     private RefOrder findOrder(AccessContext ctx, UUID orderId) {
         RefOrder order = orders.findById(orderId)
@@ -291,7 +361,8 @@ public class DocumentService {
     private View toView(Document doc, List<DocumentFile> fileList) {
         return new View(doc.getId(), doc.getNo(), doc.getType(), doc.getOrderId(), doc.getShipmentId(),
                 doc.getNote(), doc.getPartnerId(), doc.getBranchId(), doc.getStatus(), doc.getCreatedBy(),
-                doc.getSubmittedBy(), doc.getApprovedBy(), doc.getRejectReason(), doc.getCurrentVersion(),
+                doc.getSubmittedBy(), doc.getApprovedBy(), doc.getRejectReason(), doc.getSource(),
+                doc.getCurrentVersion(),
                 fileList.stream().map(DocumentService::toFileView).toList(), doc.getVersion());
     }
 

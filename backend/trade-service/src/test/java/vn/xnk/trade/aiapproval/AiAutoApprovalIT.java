@@ -19,6 +19,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MvcResult;
 import tools.jackson.databind.JsonNode;
 import vn.xnk.trade.aiapproval.AiAutoApprovalService.Result;
+import vn.xnk.trade.support.EventSchemas;
 import vn.xnk.trade.support.TradeIntegrationTest;
 
 /**
@@ -134,6 +135,25 @@ class AiAutoApprovalIT extends TradeIntegrationTest {
         // Chạy lại không duyệt lần hai.
         assertThat(service.process(order).result()).isEqualTo(Result.NOT_PENDING);
         assertThat(logs(order, "APPROVED")).isEqualTo(1);
+    }
+
+    @Test
+    void theApprovedEventOfTheAiPathCarriesThePaymentTerms() throws Exception {
+        World w = world();
+        enable(w, "1000", 20);
+        band(w, "5", "20");
+        insertPaymentTerm(w.contract(), 0, "40.00", "ORDER_DATE", 0);
+        insertPaymentTerm(w.contract(), 1, "60.00", "ARRIVAL_DATE", 30);
+        UUID order = submittedOrder(w, null);
+
+        assertThat(service.process(order).result()).isEqualTo(Result.APPROVED);
+
+        String envelope = outboxEvent("order.approved", order);
+        assertThat(EventSchemas.errors("order.approved", envelope)).isEmpty();
+        JsonNode terms = JSON.readTree(envelope).path("payload").path("paymentTerms");
+        assertThat(terms).hasSize(2);
+        assertThat(terms.get(0).path("percent").asString()).isEqualTo("40.00");
+        assertThat(terms.get(1).path("trigger").asString()).isEqualTo("ARRIVAL_DATE");
     }
 
     @Test

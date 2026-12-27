@@ -16,7 +16,7 @@ import type {
 } from './jobs.logic';
 
 /**
- * Cài đặt thật: gọi các endpoint .../jobs của finance-service và logistics-service (cùng gốc, qua gateway).
+ * Cài đặt thật: gọi các endpoint .../jobs của finance-service, logistics-service và trade-service (cùng gốc, qua gateway).
  * Lỗi HTTP đi qua problemDetailsInterceptor. Hợp đồng chưa nằm trong openapi sinh sẵn nên gọi HttpClient trực tiếp.
  */
 @Injectable()

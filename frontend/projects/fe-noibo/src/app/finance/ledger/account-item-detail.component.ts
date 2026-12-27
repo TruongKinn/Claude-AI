@@ -5,6 +5,8 @@ import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { formatDate, formatMoney } from '../../trade/trade-labels';
 import { FINANCE_API } from '../finance.api';
+import { DueDateModalComponent } from './due-date-modal.component';
+import { dueWaitingText, installmentText, isOpenItem } from './due-date.logic';
 import type { AccountItem, ExchangeRateItem } from '../finance.models';
 import { accountKindLabel, accountStatusLabel, accountStatusTone, type FinanceTone } from '../finance-labels';
 import { isCarryOverRate } from '../rates/rate.logic';
@@ -17,7 +19,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
  */
 @Component({
   selector: 'xnk-account-item-detail-page',
-  imports: [NzTableModule, NzButtonModule, RouterLink, HasPermissionDirective, TopbarComponent],
+  imports: [NzTableModule, NzButtonModule, RouterLink, HasPermissionDirective, TopbarComponent, DueDateModalComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -71,7 +73,8 @@ import { NzTableModule } from 'ng-zorro-antd/table';
     <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Công nợ'), item() ? kindText(item()!.kind) : '…']" [status]="statusInfo()">
       <div xnkActions>
         @if (item(); as i) {
-          @if (i.status !== 'SETTLED' && i.status !== 'CANCELLED') {
+          @if (isOpen(i)) {
+            <button nz-button nzType="default" type="button" *xnkHasPermission="'payment:record'" style="margin-right: 8px" (click)="dueDateOpen.set(true)" i18n>{{ i18n.t('Đặt hạn thanh toán') }}</button>
             <a nz-button nzType="primary" *xnkHasPermission="'payment:record'" [routerLink]="['/ledger/payments']" [queryParams]="{ accountItemId: i.id }" i18n>{{ i18n.t('Ghi thanh toán') }}</a>
           }
         }
@@ -89,6 +92,9 @@ import { NzTableModule } from 'ng-zorro-antd/table';
     }
 
     @if (item(); as i) {
+      @if (dueDateOpen()) {
+        <xnk-due-date-modal [item]="i" (saved)="onDueDateSaved($event)" (closed)="dueDateOpen.set(false)" />
+      }
       <div class="layout">
         <section class="card" aria-labelledby="amount-title">
           <h2 class="card__title" id="amount-title" i18n>{{ i18n.t('Số tiền') }}</h2>
@@ -103,6 +109,10 @@ import { NzTableModule } from 'ng-zorro-antd/table';
             <dd class="xnk-num">{{ money(i.outstandingAmount) }}</dd>
             <dt i18n>{{ i18n.t('Quy đổi VND') }}</dt>
             <dd class="xnk-num">{{ money(i.baseAmount) }}</dd>
+            @if (installment(i); as text) {
+              <dt i18n>{{ i18n.t('Đợt thanh toán') }}</dt>
+              <dd>{{ text }}</dd>
+            }
             <dt i18n>{{ i18n.t('Trạng thái') }}</dt>
             <dd><span class="xnk-status" [class]="'xnk-status xnk-status--' + tone(i.status)">{{ statusText(i.status) }}</span></dd>
           </dl>
@@ -114,7 +124,13 @@ import { NzTableModule } from 'ng-zorro-antd/table';
             <dt i18n>{{ i18n.t('Ngày giao dịch') }}</dt>
             <dd class="xnk-num">{{ dateText(i.txnDate) }}</dd>
             <dt i18n>{{ i18n.t('Hạn thanh toán') }}</dt>
-            <dd class="xnk-num">{{ dateText(i.dueDate) }}</dd>
+            <dd>
+              @if (waiting(i); as text) {
+                <span class="muted">{{ text }}</span>
+              } @else {
+                <span class="xnk-num">{{ dateText(i.dueDate) }}</span>
+              }
+            </dd>
             <dt i18n>{{ i18n.t('Tỷ giá ngày giao dịch') }}</dt>
             <dd class="xnk-num">{{ rate()?.rateToBase ? money(rate()!.rateToBase) : '—' }}</dd>
             <dt i18n>{{ i18n.t('Mã tỷ giá đã dùng') }}</dt>
@@ -164,6 +180,7 @@ export class AccountItemDetailComponent implements OnInit {
   readonly item = signal<AccountItem | null>(null);
   readonly rate = signal<ExchangeRateItem | null>(null);
   readonly loadError = signal(false);
+  readonly dueDateOpen = signal(false);
 
   readonly carryOver = computed(() => isCarryOverRate(this.rate()));
 
@@ -205,7 +222,25 @@ export class AccountItemDetailComponent implements OnInit {
     return value === undefined ? '—' : formatMoney(value);
   }
 
-  dateText(value: string | undefined): string {
+  installment(item: AccountItem): string {
+    return installmentText(item);
+  }
+
+  waiting(item: AccountItem): string {
+    return dueWaitingText(item);
+  }
+
+  isOpen(item: AccountItem): boolean {
+    return isOpenItem(item);
+  }
+
+  onDueDateSaved(item: AccountItem): void {
+    this.dueDateOpen.set(false);
+    // Chỉ lấy hạn mới: phản hồi của lệnh ghi có thể không kèm các lần phân bổ như API chi tiết.
+    this.item.update((current) => (current ? { ...current, dueDate: item.dueDate } : item));
+  }
+
+  dateText(value: string | null | undefined): string {
     return value ? formatDate(value) : '—';
   }
 }

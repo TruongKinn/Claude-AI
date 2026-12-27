@@ -14,6 +14,7 @@ tags:
   - name: shipments
   - name: warehouses
   - name: dashboards
+  - name: partner-documents
 
 paths:
   /documents:
@@ -662,6 +663,168 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocumentsByStatus' }
 
+  /shipments/{id}/free-time:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    put:
+      tags: [shipments]
+      operationId: setShipmentFreeTime
+      summary: Đặt ngày miễn phí và đơn giá lưu container; chỉ lô SEA
+      x-required-permission: shipment:manage
+      x-scope: [BRANCH, PARTNER]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FreeTimeWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Shipment' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /shipments/{id}/containers/{containerId}/milestones:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+      - { name: containerId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      tags: [shipments]
+      operationId: setContainerMilestones
+      summary: Ghi ngày lấy container và ngày trả vỏ
+      x-required-permission: shipment:manage
+      x-scope: [BRANCH, PARTNER]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContainerMilestonesWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Container' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /shipments/{id}/storage-charges:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [shipments]
+      operationId: getShipmentStorageCharges
+      summary: Phí lưu ước tính theo container tới hôm nay
+      x-required-permission: shipment:read
+      x-scope: [BRANCH, PARTNER]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StorageCharge' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+
+  /storage-risks:
+    get:
+      tags: [shipments]
+      operationId: listStorageRisks
+      summary: Container đang chạy ngày miễn phí hoặc đã quá, hạn gần nhất trước; tối đa limit
+      x-required-permission: shipment:read
+      x-scope: [BRANCH, PARTNER]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/StorageCharge' }
+
+  /partner-documents:
+    post:
+      tags: [partner-documents]
+      operationId: createPartnerDocument
+      summary: Đối tác tạo chứng từ nháp cho đơn của mình; không nhận CUSTOMS_DECLARATION
+      x-required-permission: document:partner_submit
+      x-scope: [PARTNER]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PartnerDocumentWrite' }
+      responses:
+        '201':
+          description: Đã tạo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /partner-documents/{id}/files:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [partner-documents]
+      operationId: uploadPartnerDocumentFile
+      summary: Đối tác tải tệp cho chứng từ do phía mình tạo (cùng quy tắc tệp và quét mã độc)
+      x-required-permission: document:partner_submit
+      x-scope: [PARTNER]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file: { type: string, format: binary }
+      responses:
+        '201':
+          description: Đã nhận tệp, chờ quét
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DocumentFile' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /partner-documents/{id}/submit:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    post:
+      tags: [partner-documents]
+      operationId: submitPartnerDocument
+      summary: Đối tác nộp chứng từ do phía mình tạo
+      x-required-permission: document:partner_submit
+      x-scope: [PARTNER]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+        - { $ref: 'common.yaml#/components/parameters/IfMatch' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Document' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -736,6 +899,7 @@ components:
             submittedBy: { type: string, format: uuid, nullable: true }
             approvedBy: { type: string, format: uuid, nullable: true }
             rejectReason: { type: string, nullable: true }
+            source: { type: string, enum: [INTERNAL, PARTNER] }
             currentVersion: { type: integer }
             files:
               type: array
@@ -814,6 +978,7 @@ components:
             containers:
               type: array
               items: { $ref: '#/components/schemas/Container' }
+            freeTime: { $ref: '#/components/schemas/FreeTimeWrite' }
             version: { type: integer }
     Container:
       type: object
@@ -822,6 +987,9 @@ components:
         containerNo: { type: string }
         type: { type: string, example: 40HC }
         sealNo: { type: string }
+        id: { type: string, format: uuid, readOnly: true }
+        gateOutDate: { type: string, format: date, nullable: true, readOnly: true }
+        emptyReturnedDate: { type: string, format: date, nullable: true, readOnly: true }
     Warehouse:
       type: object
       required: [branchId, code, name]
@@ -851,3 +1019,38 @@ components:
             id: { type: string, format: uuid }
             occurredAt: { type: string, format: date-time }
             createdBy: { type: string, format: uuid }
+    PartnerDocumentWrite:
+      type: object
+      required: [type, orderId]
+      properties:
+        type: { type: string, enum: [COMMERCIAL_INVOICE, PACKING_LIST, BILL_OF_LADING, AIR_WAYBILL, CERTIFICATE_OF_ORIGIN] }
+        orderId: { type: string, format: uuid }
+        note: { type: string, maxLength: 1000 }
+    FreeTimeWrite:
+      type: object
+      properties:
+        demurrageFreeDays: { type: integer, minimum: 0, maximum: 90, nullable: true }
+        detentionFreeDays: { type: integer, minimum: 0, maximum: 90, nullable: true }
+        demurrageDailyRate: { type: string, nullable: true, description: Đơn giá mỗi container mỗi ngày }
+        detentionDailyRate: { type: string, nullable: true }
+        currency: { type: string, pattern: '^[A-Z]{3}$', nullable: true, description: Bắt buộc khi có đơn giá }
+    ContainerMilestonesWrite:
+      type: object
+      properties:
+        gateOutDate: { type: string, format: date, nullable: true }
+        emptyReturnedDate: { type: string, format: date, nullable: true, description: Không trước gateOutDate }
+    StorageCharge:
+      type: object
+      required: [shipmentId, shipmentNo, containerId, containerNo, kind, state, chargeableDays]
+      properties:
+        shipmentId: { type: string, format: uuid }
+        shipmentNo: { type: string }
+        containerId: { type: string, format: uuid }
+        containerNo: { type: string }
+        kind: { type: string, enum: [DEMURRAGE, DETENTION] }
+        state: { type: string, enum: [NOT_STARTED, RUNNING, EXPIRING, EXCEEDED, STOPPED], description: 'EXPIRING khi còn 0 đến 3 ngày' }
+        lastFreeDate: { type: string, format: date, nullable: true }
+        daysLeft: { type: integer, nullable: true, description: Âm khi đã quá }
+        chargeableDays: { type: integer }
+        estimatedAmount: { type: string, nullable: true, description: null khi chưa có đơn giá }
+        currency: { type: string, nullable: true }

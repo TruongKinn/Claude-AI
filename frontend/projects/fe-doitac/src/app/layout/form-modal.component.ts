@@ -2,7 +2,7 @@ import { NgComponentOutlet } from '@angular/common';
 import { Component, OnInit, Type, inject, signal } from '@angular/core';
 import { ActivatedRoute, Route, Router } from '@angular/router';
 import { NzModalModule } from 'ng-zorro-antd/modal';
-import { permissionGuard } from 'shared-ui';
+import { permissionGuard, XnkI18n } from 'shared-ui';
 
 type Loader = () => Promise<Type<unknown>>;
 
@@ -22,7 +22,7 @@ type Loader = () => Promise<Type<unknown>>;
       <nz-modal
        nzVisible
         nzClassName="xnk-form-modal"
-        [nzTitle]="title"
+        [nzTitle]="i18n.t(title)"
         [nzFooter]="null"
         [nzWidth]="width"
         [nzMaskClosable]="false"
@@ -37,6 +37,7 @@ type Loader = () => Promise<Type<unknown>>;
   `,
 })
 export class FormModalComponent implements OnInit {
+  protected readonly i18n = inject(XnkI18n);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
 

@@ -110,6 +110,14 @@ class PlatformAuthorizationMatrixIT extends AbstractPlatformIT {
         if (path.endsWith("/notification-preferences") && "PUT".equals(op.method())) {
             builder.contentType(MediaType.APPLICATION_JSON).content("[]");
         }
+        if (path.endsWith("/document-checks")) {
+            if ("POST".equals(op.method())) {
+                builder.contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"documentId\":\"" + Ids.newUuidV7() + "\"}");
+            } else {
+                builder.param("documentId", Ids.newUuidV7().toString());
+            }
+        }
         return builder;
     }
 }

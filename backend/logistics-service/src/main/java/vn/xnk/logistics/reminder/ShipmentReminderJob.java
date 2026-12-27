@@ -12,10 +12,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.xnk.common.event.EventEnvelope;
 import vn.xnk.common.jobs.JobOutcome;
+import vn.xnk.common.util.BusinessDates;
 import vn.xnk.common.util.Ids;
 import vn.xnk.logistics.common.LogisticsEventPublisher;
 import vn.xnk.logistics.document.Document;
 import vn.xnk.logistics.document.DocumentRepository;
+import vn.xnk.logistics.document.DocumentSource;
 import vn.xnk.logistics.document.ShipmentDocumentChecklist;
 import vn.xnk.logistics.document.ShipmentDocumentChecklist.DocInput;
 import vn.xnk.logistics.document.ShipmentDocumentChecklist.Result;
@@ -92,18 +94,19 @@ public class ShipmentReminderJob {
         payload.put("branchId", shipment.getBranchId().toString());
         payload.put("recipientUserId", recipient.toString());
         payload.put("documentType", reminder.documentType() == null ? ALL : reminder.documentType().name());
-        payload.put("etaDate", today.toString());
+        // ReminderPolicy không nhắc lô chưa có ETA nên eta luôn có giá trị ở đây.
+        payload.put("etaDate", BusinessDates.businessDate(shipment.getEta()).toString());
         events.publish(eventType, "Shipment", shipment.getId(), EventEnvelope.Actor.system(JOB), payload);
         log.save(new ShipmentReminderLog(Ids.newUuidV7(), shipment.getId(), typeKey, today,
                 recipient, kind, Instant.now()));
         return true;
     }
 
-    /** Nhắc thiếu: người lập chứng từ loại đó nếu đã có; chưa có chứng từ thì người tạo lô. Quá ETA: người tạo lô. */
+    /** Nhắc thiếu: người lập chứng từ loại đó nếu đã có; chưa có, hoặc do đối tác lập, thì người tạo lô. Quá ETA: người tạo lô. */
     private static UUID recipientOf(Shipment shipment, List<Document> docs, Reminder reminder) {
         if (reminder.documentType() != null) {
             for (Document d : docs) {
-                if (d.getType() == reminder.documentType()) {
+                if (d.getType() == reminder.documentType() && d.getSource() == DocumentSource.INTERNAL) {
                     return d.getCreatedBy();
                 }
             }

@@ -4,6 +4,7 @@ import { AccessContextStore, ApiProblemError } from 'shared-ui';
 import type { LogisticsApi } from './logistics.api';
 import type {
   ContainerItem,
+  ContainerMilestonesBody,
   CursorPage,
   DocumentFileItem,
   DocumentItem,
@@ -11,6 +12,7 @@ import type {
   DocumentStatus,
   DocumentWriteBody,
   DownloadUrlItem,
+  FreeTimeBody,
   ShipmentDocumentCheckResult,
   ShipmentItem,
   ShipmentQuery,
@@ -22,10 +24,13 @@ import type {
   StockMovementItem,
   StockMovementQuery,
   StockMovementWriteBody,
+  StorageChargeItem,
+  StorageRiskQuery,
   WarehouseItem,
 } from './logistics.models';
-import { checkUploadFile, filesOfCurrentVersion, scanSummary } from './documents/document.logic';
+import { checkUploadFile, filesToSubmit, isPartnerDocument, scanSummary } from './documents/document.logic';
 import { canCancelShipment, isInboundAllowed, nextShipmentStatus } from './shipments/shipment.logic';
+import { chargesOfShipment, vietnamDay } from './shipments/storage-charge.logic';
 import { evaluateDocumentCheck } from './shipments/document-check.logic';
 import { projectStock } from './warehouse/stock.logic';
 /** Đơn hàng mẫu của trade/fixture-trade.api.ts (DH-2026-0001 và DH-2026-0002). */
@@ -38,6 +43,7 @@ const PRODUCT_1 = '30000000-0000-4000-8000-000000000001';
 const PRODUCT_2 = '30000000-0000-4000-8000-000000000002';
 const USER_KD_HN = '20000000-0000-4000-8000-000000000001';
 const USER_TK_HN = '20000000-0000-4000-8000-000000000003';
+const USER_PARTNER = '20000000-0000-4000-8000-0000000000aa';
 const WH_HN = '60000000-0000-4000-8000-000000000001';
 const WH_HCM = '60000000-0000-4000-8000-000000000002';
 
@@ -68,12 +74,18 @@ const SEED_DOCUMENTS: DocumentItem[] = [
     rejectReason: 'Thiếu số container trên vận đơn', currentVersion: 1, version: 3,
     files: [{ id: '71000000-0000-4000-8000-000000000002', version: 1, fileName: 'bl.pdf', contentType: 'application/pdf', sizeBytes: 98304, scanStatus: 'CLEAN', uploadedBy: USER_KD_HN }],
   },
+  {
+    id: '70000000-0000-4000-8000-000000000004', no: 'CT-2026-0004', type: 'COMMERCIAL_INVOICE', orderId: TRADE_ORDER_IDS[0],
+    partnerId: PARTNER_A, branchId: BRANCH_HN, status: 'SUBMITTED', source: 'PARTNER', createdBy: USER_PARTNER, submittedBy: USER_PARTNER,
+    currentVersion: 1, version: 2,
+    files: [{ id: '71000000-0000-4000-8000-000000000003', version: 1, fileName: 'invoice.pdf', contentType: 'application/pdf', sizeBytes: 154200, scanStatus: 'CLEAN', uploadedBy: USER_PARTNER }],
+  },
 ];
 
 const SEED_SHIPMENTS: ShipmentItem[] = [
-  { id: '80000000-0000-4000-8000-000000000001', no: 'LH-2026-0001', orderId: TRADE_ORDER_IDS[0], mode: 'SEA', carrier: 'Hãng tàu mẫu', blNo: 'BL-0001', eta: '2026-12-20T03:00:00Z', status: 'IN_TRANSIT', branchId: BRANCH_HN, partnerId: PARTNER_A, atd: '2026-12-10T02:00:00Z', ata: null, containers: [{ containerNo: 'MSCU1234567', type: '40HC', sealNo: 'S-778' }], version: 3 },
+  { id: '80000000-0000-4000-8000-000000000001', no: 'LH-2026-0001', orderId: TRADE_ORDER_IDS[0], mode: 'SEA', carrier: 'Hãng tàu mẫu', blNo: 'BL-0001', eta: '2026-12-20T03:00:00Z', status: 'IN_TRANSIT', branchId: BRANCH_HN, partnerId: PARTNER_A, atd: '2026-12-10T02:00:00Z', ata: null, containers: [{ id: '81000000-0000-4000-8000-000000000001', containerNo: 'MSCU1234567', type: '40HC', sealNo: 'S-778' }], version: 3 },
   { id: '80000000-0000-4000-8000-000000000002', no: 'LH-2026-0002', orderId: TRADE_ORDER_IDS[1], mode: 'AIR', awbNo: '176-12345678', status: 'PLANNED', branchId: BRANCH_HCM, partnerId: PARTNER_A, containers: [], version: 1 },
-  { id: '80000000-0000-4000-8000-000000000003', no: 'LH-2026-0003', orderId: TRADE_ORDER_IDS[0], mode: 'SEA', status: 'ARRIVED', branchId: BRANCH_HN, partnerId: PARTNER_A, ata: '2026-12-15T08:00:00Z', containers: [{ containerNo: 'TCLU7654321', type: '20GP' }], version: 4 },
+  { id: '80000000-0000-4000-8000-000000000003', no: 'LH-2026-0003', orderId: TRADE_ORDER_IDS[0], mode: 'SEA', status: 'ARRIVED', branchId: BRANCH_HN, partnerId: PARTNER_A, ata: '2026-12-15T08:00:00Z', containers: [{ id: '81000000-0000-4000-8000-000000000002', containerNo: 'TCLU7654321', type: '20GP' }], freeTime: { demurrageFreeDays: 7, detentionFreeDays: 5, demurrageDailyRate: '25', detentionDailyRate: '15', currency: 'USD' }, version: 4 },
 ];
 
 const SEED_WAREHOUSES: WarehouseItem[] = [
@@ -163,7 +175,7 @@ export class FixtureLogisticsApi implements LogisticsApi {
   updateDocument(id: string, etag: string, body: DocumentWriteBody): Observable<DocumentItem> {
     return defer(() => {
       const d = this.requireDocument(id, etag);
-      if (d.status !== 'DRAFT' && d.status !== 'REJECTED') {
+      if (isPartnerDocument(d) || (d.status !== 'DRAFT' && d.status !== 'REJECTED')) {
         return throwError(() => problem(409, 'INVALID_STATE_TRANSITION', 'Chỉ sửa chứng từ ở trạng thái nháp hoặc bị từ chối'));
       }
       Object.assign(d, body, { version: (d.version ?? 1) + 1 });
@@ -183,7 +195,7 @@ export class FixtureLogisticsApi implements LogisticsApi {
       }
       const item: DocumentFileItem = {
         id: crypto.randomUUID(),
-        version: d.currentVersion ?? 1,
+        version: (d.currentVersion ?? 1) + (d.status === 'REJECTED' ? 1 : 0),
         fileName: file.name,
         contentType: file.type || 'application/octet-stream',
         sizeBytes: file.size,
@@ -276,9 +288,68 @@ export class FixtureLogisticsApi implements LogisticsApi {
       if (new Set(nos).size !== nos.length) {
         return throwError(() => problem(422, 'DUPLICATE_CONTAINER_NO', 'Số container bị trùng'));
       }
-      s.containers = clone(containers);
+      // Như backend: các mốc ngày được giữ theo số container.
+      const before = new Map((s.containers ?? []).map((c) => [c.containerNo.trim().toUpperCase(), c]));
+      s.containers = containers.map((c) => {
+        const old = before.get(c.containerNo.trim().toUpperCase());
+        return {
+          containerNo: c.containerNo,
+          type: c.type,
+          sealNo: c.sealNo,
+          id: old?.id ?? crypto.randomUUID(),
+          gateOutDate: old?.gateOutDate ?? null,
+          emptyReturnedDate: old?.emptyReturnedDate ?? null,
+        };
+      });
       s.version = (s.version ?? 1) + 1;
-      return [clone(containers)];
+      return [clone(s.containers)];
+    });
+  }
+
+  setShipmentFreeTime(id: string, etag: string, body: FreeTimeBody): Observable<ShipmentItem> {
+    return defer(() => {
+      const s = this.requireShipment(id, etag);
+      if (s.mode !== 'SEA') {
+        return throwError(() => problem(422, 'VALIDATION_FAILED', 'Chỉ áp dụng cho lô đường biển'));
+      }
+      if (s.status === 'CANCELLED') {
+        return throwError(() => problem(409, 'INVALID_STATE_TRANSITION', 'Lô hàng đã hủy'));
+      }
+      s.freeTime = clone(body);
+      s.version = (s.version ?? 1) + 1;
+      return [clone(s)];
+    });
+  }
+
+  setContainerMilestones(id: string, containerId: string, body: ContainerMilestonesBody): Observable<ContainerItem> {
+    return defer(() => {
+      const s = this.requireShipment(id);
+      const c = s.containers?.find((x) => x.id === containerId);
+      if (!c) {
+        return throwError(() => problem(404, 'NOT_FOUND', 'Không tìm thấy container'));
+      }
+      if (body.gateOutDate && body.emptyReturnedDate && body.emptyReturnedDate < body.gateOutDate) {
+        return throwError(() => problem(422, 'VALIDATION_FAILED', 'Ngày trả vỏ trước ngày lấy container'));
+      }
+      Object.assign(c, body);
+      s.version = (s.version ?? 1) + 1;
+      return [clone(c)];
+    });
+  }
+
+  getShipmentStorageCharges(id: string): Observable<StorageChargeItem[]> {
+    return defer(() => [chargesOfShipment(this.requireShipment(id), vietnamDay(new Date()))]);
+  }
+
+  listStorageRisks(query: StorageRiskQuery): Observable<StorageChargeItem[]> {
+    return defer(() => {
+      const today = vietnamDay(new Date());
+      const rows = this.shipments
+        .filter((s) => !query.branchId || s.branchId === query.branchId)
+        .flatMap((s) => chargesOfShipment(s, today))
+        .filter((c) => c.state === 'RUNNING' || c.state === 'EXPIRING' || c.state === 'EXCEEDED')
+        .sort((a, b) => (a.lastFreeDate ?? '').localeCompare(b.lastFreeDate ?? ''));
+      return [rows.slice(0, query.limit ?? 50)];
     });
   }
 
@@ -377,10 +448,10 @@ export class FixtureLogisticsApi implements LogisticsApi {
     return defer(() => {
       const d = this.requireDocument(id, etag);
       if (to === 'SUBMITTED') {
-        if (!(d.status === 'DRAFT' || d.status === 'REJECTED')) {
+        if (isPartnerDocument(d) || !(d.status === 'DRAFT' || d.status === 'REJECTED')) {
           return throwError(() => problem(409, 'INVALID_STATE_TRANSITION', 'Chỉ nộp chứng từ nháp hoặc bị từ chối'));
         }
-        const current = filesOfCurrentVersion(d.files, d.currentVersion);
+        const current = filesToSubmit(d);
         if (current.length === 0 || scanSummary(current) !== 'clean') {
           return throwError(() => problem(422, 'DOCUMENT_FILE_NOT_CLEAN', 'Tệp chưa quét xong hoặc nhiễm mã độc'));
         }

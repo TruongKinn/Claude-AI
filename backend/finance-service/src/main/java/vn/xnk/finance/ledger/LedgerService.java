@@ -1,10 +1,10 @@
 package vn.xnk.finance.ledger;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.xnk.common.audit.AuditPublisher;
 import vn.xnk.common.event.EventEnvelope;
 import vn.xnk.common.security.AccessContext;
 import vn.xnk.common.security.ScopeSpecifications;
@@ -24,6 +25,7 @@ import vn.xnk.finance.common.FinanceEventPublisher;
 import vn.xnk.finance.common.FinanceSystem;
 import vn.xnk.finance.rate.ExchangeRate;
 import vn.xnk.finance.rate.ExchangeRateService;
+import vn.xnk.finance.reminder.AccountItemReminderStore;
 
 /**
  * Sổ công nợ (FR-018, FR-019, FR-022). Mở công nợ khi đơn được duyệt, ghi thanh toán và phân bổ vào công nợ,
@@ -42,39 +44,82 @@ public class LedgerService {
     private final PaymentAllocationRepository allocations;
     private final ExchangeRateService rates;
     private final FinanceEventPublisher events;
-    private final Clock clock;
+    private final AuditPublisher audit;
+    private final AccountItemReminderStore reminders;
 
     public LedgerService(AccountItemRepository items, PaymentRepository payments,
             PaymentAllocationRepository allocations, ExchangeRateService rates, FinanceEventPublisher events,
-            Clock clock) {
+            AuditPublisher audit, AccountItemReminderStore reminders) {
         this.items = items;
         this.payments = payments;
         this.allocations = allocations;
         this.rates = rates;
         this.events = events;
-        this.clock = clock;
+        this.audit = audit;
+        this.reminders = reminders;
     }
 
-    /** Mở công nợ cho đơn đã duyệt: xuất khẩu tạo AR, nhập khẩu tạo AP. Đã có thì trả lại dòng cũ (idempotent). */
+    /**
+     * Mở công nợ cho đơn đã duyệt: xuất khẩu tạo AR, nhập khẩu tạo AP, mỗi điều khoản thanh toán một khoản. Không có điều
+     * khoản thì một khoản, chưa có hạn. Đã có thì trả lại các dòng cũ (idempotent).
+     */
     @Transactional
-    public AccountItem openForOrder(UUID orderId, String direction, UUID partnerId, UUID branchId, String currency,
-            BigDecimal total, LocalDate orderDate) {
+    public List<AccountItem> openForOrder(UUID orderId, String direction, UUID partnerId, UUID branchId, String currency,
+            BigDecimal total, LocalDate orderDate, List<InstallmentPlan.Term> terms) {
         String kind = "EXPORT".equals(direction) ? "AR" : "AP";
         List<AccountItem> existing = items.findAllByOrderIdAndKind(orderId, kind);
         if (!existing.isEmpty()) {
-            return existing.get(0);
+            return existing;
         }
-        BigDecimal base = total;
-        UUID rateId = null;
-        if (!BASE.equals(currency)) {
-            ExchangeRate rate = rates.requireRate(currency, orderDate);
-            CurrencyConverter.Conversion conversion = CurrencyConverter.convert(Money.of(total, currency), rate);
-            base = conversion.baseAmount();
-            rateId = conversion.rateId();
+        ExchangeRate rate = BASE.equals(currency) ? null : rates.requireRate(currency, orderDate);
+        List<AccountItem> opened = new ArrayList<>();
+        // Quy đổi theo số lũy kế rồi lấy hiệu: tổng VND của các đợt đúng bằng VND của cả đơn, không đợt nào âm.
+        BigDecimal cumulative = BigDecimal.ZERO;
+        BigDecimal baseBefore = BigDecimal.ZERO;
+        for (InstallmentPlan.Installment installment : InstallmentPlan.split(total, currency, terms,
+                orderDate)) {
+            cumulative = cumulative.add(installment.amount());
+            BigDecimal baseAfter = rate == null ? cumulative
+                    : CurrencyConverter.convert(Money.of(cumulative, currency), rate).baseAmount();
+            opened.add(items.save(new AccountItem(Ids.newUuidV7(), FinanceSystem.ACTOR, kind, partnerId, branchId,
+                    orderId, currency, installment, baseAfter.subtract(baseBefore), orderDate,
+                    rate == null ? null : rate.getId())));
+            baseBefore = baseAfter;
         }
-        AccountItem item = new AccountItem(Ids.newUuidV7(), FinanceSystem.ACTOR, kind, partnerId, branchId, orderId,
-                currency, total, base, orderDate, rateId);
-        return items.save(item);
+        return opened;
+    }
+
+    /** Điền hạn cho các đợt đang chờ mốc {@code trigger} của đơn (F1); hạn đã có không bị ghi đè. */
+    @Transactional
+    public void fillDueDates(UUID orderId, DueTrigger trigger, LocalDate eventDate) {
+        items.findAllByOrderId(orderId).forEach(i -> i.fillDueDate(trigger, eventDate, FinanceSystem.ACTOR));
+    }
+
+    /**
+     * Kế toán đặt hoặc sửa hạn của khoản đang mở; ghi kiểm toán kèm lý do. Đổi hạn thì xóa dấu nhắc nợ đã gửi để bắt đầu
+     * lại chuỗi nhắc theo hạn mới.
+     */
+    @Transactional
+    public AccountItem changeDueDate(AccessContext ctx, UUID itemId, LocalDate dueDate, String reason) {
+        AccountItem item = items.findScopedById(itemId, ctx).orElseThrow(LedgerService::notFound);
+        if (!item.isActive()) {
+            throw new ApiException(ErrorCode.INVALID_STATE_TRANSITION,
+                    "Chỉ sửa hạn của công nợ đang mở, trạng thái hiện tại: " + item.getStatus());
+        }
+        LocalDate before = item.getDueDate();
+        if (!dueDate.equals(before)) {
+            reminders.deleteForItem(itemId);
+        }
+        item.changeDueDate(dueDate, ctx.userId());
+        Map<String, Object> after = new LinkedHashMap<>();
+        after.put("dueDate", dueDate.toString());
+        after.put("reason", reason);
+        Map<String, Object> old = new HashMap<>();
+        old.put("dueDate", before == null ? null : before.toString());
+        audit.publish(AuditPublisher.Kind.CHANGE, "account_item.due_date", "AccountItem", itemId, item.getBranchId(),
+                item.getPartnerId(), EventEnvelope.Actor.user(ctx.userId(), item.getBranchId(), item.getPartnerId()),
+                old, after);
+        return item;
     }
 
     /** Hủy công nợ đang mở của đơn bị hủy (events.md: order.cancelled). Khoản đã thanh toán không bị hủy. */
@@ -150,11 +195,13 @@ public class LedgerService {
         return new PostedPayment(payment, saved);
     }
 
-    /** Công nợ đang mở của một đơn, theo loại (AR hoặc AP); dùng để đối soát. */
+    /** Công nợ đang mở của một đơn, theo loại (AR hoặc AP), theo thứ tự trả: hạn sớm trước, chưa có hạn sau cùng. */
     @Transactional(readOnly = true)
     public List<AccountItem> openItemsOfOrder(UUID orderId, String kind) {
         return items.findAllByOrderIdAndKind(orderId, kind).stream()
-                .filter(i -> AccountItem.OPEN.equals(i.getStatus()) || AccountItem.PARTIAL.equals(i.getStatus()))
+                .filter(AccountItem::isActive)
+                .sorted(Comparator.comparing(AccountItem::getDueDate, Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(AccountItem::getInstallmentNo))
                 .toList();
     }
 

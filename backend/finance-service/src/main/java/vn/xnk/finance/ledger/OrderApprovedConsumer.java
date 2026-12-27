@@ -1,7 +1,6 @@
 package vn.xnk.finance.ledger;
 
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -13,6 +12,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import vn.xnk.common.messaging.IdempotentEventHandler;
 import vn.xnk.finance.ref.RefOrder;
+import vn.xnk.finance.ref.RefOrderLine;
+import vn.xnk.finance.ref.RefOrderLineRepository;
 import vn.xnk.finance.ref.RefOrderRepository;
 import vn.xnk.finance.tax.TaxService;
 
@@ -29,14 +30,16 @@ public class OrderApprovedConsumer {
     private final IdempotentEventHandler idempotent;
     private final ObjectMapper json;
     private final RefOrderRepository orders;
+    private final RefOrderLineRepository orderLines;
     private final LedgerService ledger;
     private final TaxService tax;
 
     public OrderApprovedConsumer(IdempotentEventHandler idempotent, ObjectMapper json, RefOrderRepository orders,
-            LedgerService ledger, TaxService tax) {
+            RefOrderLineRepository orderLines, LedgerService ledger, TaxService tax) {
         this.idempotent = idempotent;
         this.json = json;
         this.orders = orders;
+        this.orderLines = orderLines;
         this.ledger = ledger;
         this.tax = tax;
     }
@@ -70,20 +73,34 @@ public class OrderApprovedConsumer {
 
         if (orders.findById(orderId).isEmpty()) {
             orders.save(new RefOrder(orderId, p.path("no").asString(), partnerId, branchId, currency, direction,
-                    "APPROVED"));
+                    "APPROVED", orderDate));
         }
-        ledger.openForOrder(orderId, direction, partnerId, branchId, currency, total, orderDate);
+        ledger.openForOrder(orderId, direction, partnerId, branchId, currency, total, orderDate, paymentTerms(p));
 
+        boolean storeLines = !orderLines.existsByOrderId(orderId);
         List<TaxService.Line> lines = new ArrayList<>();
         JsonNode array = p.path("lines");
         for (int i = 0; i < array.size(); i++) {
             JsonNode line = array.get(i);
-            // order.approved không mang id dòng: id ổn định suy từ đơn và vị trí dòng (xem data-model.md).
-            UUID lineId = UUID.nameUUIDFromBytes((orderId + "/" + i).getBytes(StandardCharsets.UTF_8));
-            lines.add(new TaxService.Line(lineId, line.path("hsCode").asString(),
-                    new BigDecimal(line.path("lineTotal").asString())));
+            RefOrderLine refLine = new RefOrderLine(orderId, i + 1, UUID.fromString(line.path("productId").asString()),
+                    line.path("hsCode").asString(), new BigDecimal(line.path("quantity").asString()),
+                    new BigDecimal(line.path("lineTotal").asString()));
+            if (storeLines) {
+                orderLines.save(refLine);
+            }
+            lines.add(new TaxService.Line(refLine.getId(), refLine.getHsCode(), refLine.getLineTotal()));
         }
         tax.estimate(orderId, branchId, partnerId, currency, orderDate, lines);
+    }
+
+    /** Điều khoản thanh toán là trường tùy chọn: sự kiện cũ hoặc hợp đồng không có điều khoản thì trống. */
+    private static List<InstallmentPlan.Term> paymentTerms(JsonNode p) {
+        List<InstallmentPlan.Term> terms = new ArrayList<>();
+        for (JsonNode term : p.path("paymentTerms")) {
+            terms.add(new InstallmentPlan.Term(new BigDecimal(term.path("percent").asString()),
+                    DueTrigger.valueOf(term.path("trigger").asString()), term.path("days").asInt()));
+        }
+        return terms;
     }
 
     private void cancel(JsonNode p) {

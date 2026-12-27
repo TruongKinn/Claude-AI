@@ -3,6 +3,7 @@ package vn.xnk.logistics.support;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -146,6 +147,13 @@ public abstract class LogisticsIntegrationTest {
         return id;
     }
 
+    protected UUID insertContainer(UUID shipmentId, String containerNo, LocalDate gateOut, LocalDate emptyReturned) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("INSERT INTO container (id, shipment_id, container_no, gate_out_date, empty_returned_date) "
+                + "VALUES (?, ?, ?, ?, ?)", id, shipmentId, containerNo, gateOut, emptyReturned);
+        return id;
+    }
+
     protected UUID insertWarehouse(UUID branchId) {
         UUID id = UUID.randomUUID();
         jdbc.update("INSERT INTO warehouse (id, branch_id, code, name, status, created_by, updated_by) "
@@ -189,6 +197,13 @@ public abstract class LogisticsIntegrationTest {
     protected long countAccessAudit(UUID entityId) {
         Long count = jdbc.queryForObject("SELECT COUNT(*) FROM outbox_event WHERE event_type = 'audit.entry' "
                 + "AND payload->'payload'->>'kind' = 'ACCESS' AND payload->'payload'->>'entityId' = ?", Long.class, entityId.toString());
+        return count == null ? 0 : count;
+    }
+
+    protected long countChangeAudit(UUID entityId, String action) {
+        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM outbox_event WHERE event_type = 'audit.entry' "
+                + "AND payload->'payload'->>'action' = ? AND payload->'payload'->>'entityId' = ?", Long.class, action,
+                entityId.toString());
         return count == null ? 0 : count;
     }
 

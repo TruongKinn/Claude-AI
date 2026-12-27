@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
@@ -13,6 +14,10 @@ import org.hibernate.type.SqlTypes;
 @Entity
 @Table(name = "ref_order")
 public class RefOrder {
+
+    public static final String IMPORT = "IMPORT";
+    public static final String EXPORT = "EXPORT";
+    public static final String CANCELLED = "CANCELLED";
 
     @Id
     @Column(name = "id", nullable = false, updatable = false)
@@ -37,6 +42,10 @@ public class RefOrder {
     @Column(name = "status", nullable = false, length = 12)
     private String status;
 
+    /** Ngày đơn; trống với đơn cũ không suy ra được từ công nợ. */
+    @Column(name = "order_date")
+    private LocalDate orderDate;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
@@ -44,7 +53,7 @@ public class RefOrder {
     }
 
     public RefOrder(UUID id, String no, UUID partnerId, UUID branchId, String currency, String direction,
-            String status) {
+            String status, LocalDate orderDate) {
         this.id = id;
         this.no = no;
         this.partnerId = partnerId;
@@ -52,12 +61,21 @@ public class RefOrder {
         this.currency = currency;
         this.direction = direction;
         this.status = status;
+        this.orderDate = orderDate;
         this.updatedAt = Instant.now();
     }
 
     public void cancel() {
-        this.status = "CANCELLED";
+        this.status = CANCELLED;
         this.updatedAt = Instant.now();
+    }
+
+    public boolean isCancelled() {
+        return CANCELLED.equals(status);
+    }
+
+    public LocalDate getOrderDate() {
+        return orderDate;
     }
 
     public UUID getId() {

@@ -8,15 +8,16 @@ import type { StatusTone } from 'shared-ui';
 import { isOwnedByPartner } from '../access/partner-access';
 import { directionLabel, formatDate, formatMoney, orderStatusLabel, orderStatusTone } from '../partner-api/labels';
 import { PARTNER_API } from '../partner-api/partner.api';
-import type { PartnerOrder } from '../partner-api/partner.api';
+import { OrderResponder } from './order-confirmation.logic';
+import { PartnerOrderConfirmationComponent } from './partner-order-confirmation.component';
 
 /**
- * Chi tiết một đơn hàng (chỉ đọc), mở trong modal đè lên danh sách (route /orders/:id qua modalRoute).
+ * Chi tiết một đơn hàng, kèm phần xác nhận hoặc yêu cầu sửa của đối tác. Mở trong modal đè lên danh sách (route /orders/:id qua modalRoute).
  * Đơn không thuộc đối tác này hoặc không tồn tại đều hiện cùng một thông báo, để không lộ sự tồn tại của đơn khác (FR-025).
  */
 @Component({
   selector: 'xnk-partner-order-detail',
-  imports: [NgClass, NzTableModule],
+  imports: [NgClass, NzTableModule, PartnerOrderConfirmationComponent],
   styles: `
     :host { display: block; }
     .head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
@@ -39,6 +40,7 @@ import type { PartnerOrder } from '../partner-api/partner.api';
       @if (o.rejectReason) {
         <p class="reason">{{ i18n.t('Lý do từ chối:') }} {{ o.rejectReason }}</p>
       }
+      <xnk-partner-order-confirmation [responder]="responder" />
       <dl class="facts">
         <div><dt>{{ i18n.t('Hướng') }}</dt><dd>{{ direction(o.direction) }}</dd></div>
         <div><dt>{{ i18n.t('Ngày đặt') }}</dt><dd>{{ date(o.orderDate) }}</dd></div>
@@ -82,7 +84,8 @@ export class PartnerOrderDetailComponent implements OnInit {
   /** Nhận từ tham số :id của route modal. */
   readonly id = input.required<string>();
 
-  readonly order = signal<PartnerOrder | null>(null);
+  readonly responder = new OrderResponder(this.api);
+  readonly order = this.responder.order;
   readonly loading = signal(true);
 
   private readonly partnerId = computed(() => this.access.user()?.partnerId ?? null);

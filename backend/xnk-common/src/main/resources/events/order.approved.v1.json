@@ -155,6 +155,33 @@
               }
             }
           }
+        },
+        "paymentTerms": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "percent",
+              "trigger",
+              "days"
+            ],
+            "properties": {
+              "percent": {
+                "type": "string",
+                "pattern": "^-?\\d+(\\.\\d+)?$"
+              },
+              "trigger": {
+                "enum": [
+                  "ORDER_DATE",
+                  "BL_DATE",
+                  "ARRIVAL_DATE"
+                ]
+              },
+              "days": {
+                "type": "integer"
+              }
+            }
+          }
         }
       },
       "not": {

@@ -3,6 +3,7 @@ package vn.xnk.trade.order;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.LocalDate;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -86,6 +87,75 @@ class ShipmentStatusConsumerIT extends TradeIntegrationTest {
         assertThatThrownBy(() -> consumer.onLogisticsEvent(
                 event(UUID.randomUUID(), unknownOrder, "PLANNED", "BOOKED")))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void departureFillsTheShippedDateOfTheLcFromAtdAsABusinessDate() {
+        UUID order = approvedOrder();
+        UUID linked = lcOf(order, order, "ISSUED", null);
+        UUID unlinked = lcOf(order, null, "ISSUED", null);
+
+        // 18:30Z ngày 17 là 01:30 ngày 18 giờ Việt Nam.
+        consumer.onLogisticsEvent(departure(UUID.randomUUID(), order, "2026-12-17T18:30:00Z"));
+
+        assertThat(shippedDate(linked)).isEqualTo(LocalDate.of(2026, 12, 18));
+        assertThat(shippedDate(unlinked)).as("đơn đã có L/C riêng").isNull();
+        assertThat(statusOf(order)).isEqualTo("IN_FULFILLMENT");
+        assertThat(versionOf("letter_of_credit", linked)).as("ETag phải đổi").isEqualTo(1);
+    }
+
+    @Test
+    void withoutAtdTheEventTimeIsUsedAndTheOnlyUnlinkedIssuedLcIsFilled() {
+        UUID order = approvedOrder();
+        UUID unlinked = lcOf(order, null, "ISSUED", null);
+
+        consumer.onLogisticsEvent(event(UUID.randomUUID(), order, "BOOKED", "IN_TRANSIT"));
+
+        assertThat(shippedDate(unlinked)).isEqualTo(LocalDate.of(2026, 12, 18));
+    }
+
+    @Test
+    void aSecondShipmentOrAManualDateIsNeverOverwritten() {
+        UUID order = approvedOrder();
+        UUID manual = lcOf(order, order, "ISSUED", LocalDate.of(2026, 12, 1));
+        UUID empty = lcOf(order, order, "ISSUED", null);
+
+        consumer.onLogisticsEvent(departure(UUID.randomUUID(), order, "2026-12-10T03:00:00Z"));
+        consumer.onLogisticsEvent(departure(UUID.randomUUID(), order, "2026-12-15T03:00:00Z"));
+
+        assertThat(shippedDate(manual)).isEqualTo(LocalDate.of(2026, 12, 1));
+        assertThat(shippedDate(empty)).isEqualTo(LocalDate.of(2026, 12, 10));
+    }
+
+    @Test
+    void ambiguousUnlinkedLcsAndOtherStatusesAreLeftAlone() {
+        UUID order = approvedOrder();
+        UUID first = lcOf(order, null, "ISSUED", null);
+        UUID second = lcOf(order, null, "ISSUED", null);
+        UUID other = approvedOrder();
+        UUID waiting = lcOf(other, other, "ISSUED", null);
+
+        consumer.onLogisticsEvent(departure(UUID.randomUUID(), order, "2026-12-10T03:00:00Z"));
+        consumer.onLogisticsEvent(event(UUID.randomUUID(), other, "PLANNED", "BOOKED"));
+
+        assertThat(shippedDate(first)).isNull();
+        assertThat(shippedDate(second)).isNull();
+        assertThat(shippedDate(waiting)).isNull();
+    }
+
+    private UUID lcOf(UUID orderOfContract, UUID linkedOrder, String status, LocalDate shipped) {
+        UUID contract = jdbc.queryForObject("SELECT contract_id FROM trade_order WHERE id = ?", UUID.class,
+                orderOfContract);
+        return insertLc(contract, linkedOrder, status, LocalDate.of(2027, 1, 31), LocalDate.of(2027, 2, 28), shipped);
+    }
+
+    private LocalDate shippedDate(UUID lc) {
+        return jdbc.queryForObject("SELECT shipped_date FROM letter_of_credit WHERE id = ?", LocalDate.class, lc);
+    }
+
+    private static String departure(UUID eventId, UUID order, String atd) {
+        return event(eventId, order, "BOOKED", "IN_TRANSIT")
+                .replace("\"toStatus\":\"IN_TRANSIT\"", "\"toStatus\":\"IN_TRANSIT\",\"atd\":\"" + atd + "\"");
     }
 
     private UUID approvedOrder() {

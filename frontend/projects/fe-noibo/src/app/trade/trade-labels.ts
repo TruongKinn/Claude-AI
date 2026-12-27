@@ -1,4 +1,4 @@
-import type { ContractStatus, Direction, OrderStatus } from './models';
+import type { ContractStatus, Direction, LcDeadlineType, LcStatus, OrderStatus } from './models';
 import { serverValidationDetail, xnkT } from 'shared-ui';
 
 export type TradeTone = 'pending' | 'approved' | 'rejected' | 'cancelled';
@@ -69,6 +69,51 @@ export function orderStatusTone(status: OrderStatus): TradeTone {
   }
 }
 
+export function lcStatusLabel(status: LcStatus): string {
+  switch (status) {
+    case 'DRAFT':
+      return xnkT('Nháp');
+    case 'ISSUED':
+      return xnkT('Đã phát hành');
+    case 'PRESENTED':
+      return xnkT('Đã xuất trình');
+    case 'DISCREPANT':
+      return xnkT('Có sai biệt');
+    case 'ACCEPTED':
+      return xnkT('Được chấp nhận');
+    case 'PAID':
+      return xnkT('Đã thanh toán');
+    case 'CANCELLED':
+      return xnkT('Đã hủy');
+  }
+}
+
+export function lcStatusTone(status: LcStatus): TradeTone {
+  switch (status) {
+    case 'ISSUED':
+    case 'PRESENTED':
+      return 'pending';
+    case 'ACCEPTED':
+    case 'PAID':
+      return 'approved';
+    case 'DISCREPANT':
+      return 'rejected';
+    default:
+      return 'cancelled';
+  }
+}
+
+export function lcDeadlineLabel(type: LcDeadlineType): string {
+  switch (type) {
+    case 'LATEST_SHIPMENT':
+      return xnkT('Hạn giao hàng');
+    case 'PRESENTATION':
+      return xnkT('Hạn xuất trình');
+    case 'EXPIRY':
+      return xnkT('Ngày hết hạn L/C');
+  }
+}
+
 export function directionLabel(direction: Direction): string {
   return direction === 'IMPORT' ? xnkT('Nhập') : xnkT('Xuất');
 }
@@ -107,6 +152,7 @@ export function tradeErrorMessage(err: unknown): string {
       return xnkT('Không tìm thấy dữ liệu, có thể đã bị ẩn theo phạm vi của bạn.');
     case 409:
       return xnkT('Dữ liệu đã được người khác thay đổi. Tải lại trang rồi thử lại.');
+    case 400:
     case 422:
       return serverValidationDetail(err) ?? xnkT('Dữ liệu chưa hợp lệ. Kiểm tra lại các trường.');
     default:

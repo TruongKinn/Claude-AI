@@ -6,6 +6,10 @@ import type {
   ContractQuery,
   ContractWriteBody,
   CursorPage,
+  LcItem,
+  LcQuery,
+  LcStatus,
+  LcWriteBody,
   OrderImportErrorPage,
   OrderImportJob,
   OrderItem,
@@ -41,6 +45,13 @@ export interface TradeApi {
   approveOrder(id: string, etag: string): Observable<OrderItem>;
   rejectOrder(id: string, etag: string, reason: string): Observable<OrderItem>;
   cancelOrder(id: string, etag: string, reason?: string): Observable<OrderItem>;
+
+  listLettersOfCredit(query: LcQuery): Observable<CursorPage<LcItem>>;
+  getLetterOfCredit(id: string): Observable<WithEtag<LcItem>>;
+  createLetterOfCredit(body: LcWriteBody, idempotencyKey: string): Observable<LcItem>;
+  updateLetterOfCredit(id: string, etag: string, body: LcWriteBody): Observable<LcItem>;
+  /** Chuyển trạng thái; DISCREPANT và CANCELLED bắt buộc có note. */
+  changeLetterOfCreditStatus(id: string, etag: string, toStatus: LcStatus, note?: string): Observable<LcItem>;
 
   /** Nhập đơn hàng từ XLSX: tệp tối đa 20 MB, chạy nền. idempotencyKey do người gọi giữ để thử lại an toàn. */
   startOrderImport(file: File, idempotencyKey: string): Observable<OrderImportJob>;

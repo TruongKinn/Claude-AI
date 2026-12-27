@@ -82,7 +82,7 @@ xnk:
 
   # Idempotency-Key bắt buộc cho các thao tác ghi có hậu quả tài chính (api-conventions mục 5).
   idempotency:
-    required-paths: /api/finance/v1/exchange-rates,/api/finance/v1/exchange-rates/imports,/api/finance/v1/payments,/api/finance/v1/reconciliation-files,/api/finance/v1/revaluations
+    required-paths: /api/finance/v1/exchange-rates,/api/finance/v1/exchange-rates/imports,/api/finance/v1/payments,/api/finance/v1/reconciliation-files,/api/finance/v1/revaluations,/api/finance/v1/orders/*/costs
 
   # Job định kỳ (xnk-common): lịch đọc từ job_schedule; giám sát run treo; cảnh báo thất bại liên tiếp qua outbox.
   jobs:

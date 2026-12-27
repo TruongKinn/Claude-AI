@@ -20,6 +20,7 @@ import vn.xnk.common.authz.AuthorizationMatrixSupport.Expected;
 import vn.xnk.common.authz.AuthorizationMatrixSupport.MatrixCase;
 import vn.xnk.common.authz.AuthorizationMatrixSupport.Operation;
 import vn.xnk.common.security.AccessContext;
+import vn.xnk.trade.lc.LcDeadlineReminderJob;
 import vn.xnk.trade.support.TradeIntegrationTest;
 
 /**
@@ -73,7 +74,7 @@ class TradeAuthorizationMatrixIT extends TradeIntegrationTest {
             return r.getStatus() / 100 == 2 ? null : describe(r);
         }
         if (c.expected() == Expected.NOT_FOUND) {
-            String token = register(internalWith(op.requiredPermission(), Set.of(branchA), Set.of("USD")));
+            String token = tokenFor(op);
             String foreign = foreignId(op).toString();
             var r = send(op, token, foreign, bodyFor(op, UUID.randomUUID()), "\"0\"");
             return expectStatus(r, 404, "NOT_FOUND");
@@ -105,6 +106,32 @@ class TradeAuthorizationMatrixIT extends TradeIntegrationTest {
                 }
                 return r.getContentAsString().contains(foreign.toString()) ? "thấy đơn ngoài phạm vi" : null;
             }
+            case "getOrdersByStatus" -> {
+                var before = send(op, token, null, null, null);
+                UUID foreignContract = insertContract(partner, branchB, "USD", "APPROVED", null);
+                insertOrder(foreignContract, partner, branchB, "USD", "DRAFT", null);
+                var after = send(op, token, null, null, null);
+                if (before.getStatus() != 200 || after.getStatus() != 200) {
+                    return describe(after);
+                }
+                return JSON.readTree(before.getContentAsString()).path("total").asLong()
+                        == JSON.readTree(after.getContentAsString()).path("total").asLong()
+                        ? null : "đếm cả đơn ngoài phạm vi";
+            }
+            case "listLettersOfCredit" -> {
+                UUID foreign = insertLc(insertContract(partner, branchB, "USD", "APPROVED", null), null, "DRAFT",
+                        today().plusDays(30), today().plusDays(60), null);
+                var r = send(op, token, null, null, null);
+                if (r.getStatus() != 200) {
+                    return describe(r);
+                }
+                return r.getContentAsString().contains(foreign.toString()) ? "thấy L/C ngoài phạm vi" : null;
+            }
+            case "createLetterOfCredit" -> {
+                UUID eurContract = insertContract(partner, branchA, "EUR", "APPROVED", null);
+                var r = send(op, token, null, lcBody(eurContract), null);
+                return expectStatus(r, 404, "NOT_FOUND");
+            }
             case "createContract" -> {
                 var r = send(op, token, null, contractBody(partner, branchA, "EUR", "1000"), null);
                 return expectStatus(r, 422, "SCOPE_CURRENCY_DENIED");
@@ -121,10 +148,10 @@ class TradeAuthorizationMatrixIT extends TradeIntegrationTest {
     }
 
     private Arranged arrange(Operation op) {
-        String token = register(internalWith(op.requiredPermission(), Set.of(branchA), Set.of("USD")));
+        String token = tokenFor(op);
         UUID submitter = UUID.randomUUID();
         return switch (op.operationId()) {
-            case "listContracts", "listOrders" -> new Arranged(token, null, null, null);
+            case "listContracts", "listOrders", "listLettersOfCredit", "getOrdersByStatus" -> new Arranged(token, null, null, null);
             case "createContract" -> new Arranged(token, null, contractBody(partner, branchA, "USD", "1000"), null);
             case "getContract" -> new Arranged(token, draftContract().toString(), null, null);
             case "updateContract" -> {
@@ -162,8 +189,40 @@ class TradeAuthorizationMatrixIT extends TradeIntegrationTest {
                 String body = "rejectOrder".equals(op.operationId()) ? json("reason", "Sai giá") : null;
                 yield new Arranged(token, id.toString(), body, etag(versionOf("trade_order", id)));
             }
+            case "confirmOrderByPartner" -> {
+                UUID contract = insertContract(partner, branchA, "USD", "APPROVED", null);
+                UUID id = insertOrder(contract, partner, branchA, "USD", "APPROVED", submitter);
+                yield new Arranged(token, id.toString(), json("decision", "CONFIRMED"), null);
+            }
+            case "createLetterOfCredit" -> new Arranged(token, null,
+                    lcBody(insertContract(partner, branchA, "USD", "APPROVED", null)), null);
+            case "getLetterOfCredit" -> new Arranged(token, draftLc(approvedContract()).toString(), null, null);
+            case "updateLetterOfCredit", "changeLetterOfCreditStatus" -> {
+                UUID contract = approvedContract();
+                UUID id = draftLc(contract);
+                String body = "updateLetterOfCredit".equals(op.operationId()) ? lcBody(contract)
+                        : json("toStatus", "ISSUED");
+                yield new Arranged(token, id.toString(), body, etag(versionOf("letter_of_credit", id)));
+            }
+            case "listJobs", "summary", "listRuns", "runNow", "schedule", "updateSchedule", "scheduleHistory" ->
+                    new Arranged(token, null, bodyFor(op, null), null);
             default -> throw new IllegalStateException("Chưa có fixture cho " + op.operationId());
         };
+    }
+
+    private UUID approvedContract() {
+        return insertContract(partner, branchA, "USD", "APPROVED", null);
+    }
+
+    private UUID draftLc(UUID contract) {
+        return insertLc(contract, null, "DRAFT", today().plusDays(30), today().plusDays(60), null);
+    }
+
+    private static String lcBody(UUID contract) {
+        return json("lcNo", "LC-" + suffix(), "contractId", contract.toString(), "issuingBank", "Ngân hàng",
+                "amount", "5000", "issueDate", today().toString(),
+                "latestShipmentDate", today().plusDays(30).toString(),
+                "expiryDate", today().plusDays(60).toString());
     }
 
     private UUID draftContract() {
@@ -175,11 +234,19 @@ class TradeAuthorizationMatrixIT extends TradeIntegrationTest {
         return insertOrder(contract, partner, branchA, "USD", "DRAFT", null);
     }
 
-    /** Thực thể nằm ở chi nhánh khác: người dùng chỉ có phạm vi chi nhánh A. */
+    /** Thực thể ngoài phạm vi: chi nhánh khác, hoặc đối tác khác với thao tác của cổng đối tác. */
     private UUID foreignId(Operation op) {
+        if ("confirmOrderByPartner".equals(op.operationId())) {
+            UUID other = insertPartner();
+            return insertOrder(insertContract(other, branchA, "USD", "APPROVED", null), other, branchA, "USD",
+                    "APPROVED", null);
+        }
         UUID contract = insertContract(partner, branchB, "USD", "DRAFT", null);
         if (op.path().startsWith("/orders")) {
             return insertOrder(contract, partner, branchB, "USD", "DRAFT", null);
+        }
+        if (op.path().startsWith("/letters-of-credit")) {
+            return draftLc(contract);
         }
         return contract;
     }
@@ -190,8 +257,20 @@ class TradeAuthorizationMatrixIT extends TradeIntegrationTest {
             case "createOrder", "updateOrder" -> orderBody(contractId, product);
             case "rejectContract", "rejectOrder" -> json("reason", "Không đạt");
             case "cancelOrder" -> json("reason", "Khách hủy");
+            case "confirmOrderByPartner" -> json("decision", "CONFIRMED");
+            case "createLetterOfCredit", "updateLetterOfCredit" -> lcBody(contractId);
+            case "changeLetterOfCreditStatus" -> json("toStatus", "ISSUED");
+            case "updateSchedule" -> json("cron", "0 30 7 * * *", "timeZone", "Asia/Ho_Chi_Minh", "enabled", true);
             default -> null;
         };
+    }
+
+    /** Người dùng có quyền và phạm vi: cổng đối tác dùng đối tác của mình, còn lại là nhân viên chi nhánh A. */
+    private String tokenFor(Operation op) {
+        if (op.scopes().equals(List.of("PARTNER"))) {
+            return registerPartner(partner);
+        }
+        return register(internalWith(op.requiredPermission(), Set.of(branchA), Set.of("USD")));
     }
 
     private AccessContext internalWith(String permission, Set<UUID> branches, Set<String> currencies) {
@@ -213,7 +292,8 @@ class TradeAuthorizationMatrixIT extends TradeIntegrationTest {
 
     private MockHttpServletResponse send(Operation op, String token, String id, String body, String ifMatch)
             throws Exception {
-        String url = API + op.path().replace("{id}", id == null ? UUID.randomUUID().toString() : id);
+        String url = API + op.path().replace("{id}", id == null ? UUID.randomUUID().toString() : id)
+                .replace("{name}", LcDeadlineReminderJob.JOB);
         MockHttpServletRequestBuilder req = MockMvcRequestBuilders.request(HttpMethod.valueOf(op.method()), url)
                 .header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON);

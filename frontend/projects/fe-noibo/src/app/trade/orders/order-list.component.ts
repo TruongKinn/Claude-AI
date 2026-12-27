@@ -29,6 +29,7 @@ import {
   orderStatusTone,
   type TradeTone,
 } from '../trade-labels';
+import { listPartnerConfirmation, partnerConfirmationLabel, partnerConfirmationTone } from './partner-confirmation.logic';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
@@ -151,6 +152,11 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
                 <span class="xnk-status" [ngClass]="'xnk-status--' + statusTone(o.status)">{{
                   statusText(o.status)
                 }}</span>
+                @if (partnerResponse(o); as response) {
+                  <span class="xnk-status" [ngClass]="'xnk-status--' + partnerTone(response)">{{
+                    partnerText(response)
+                  }}</span>
+                }
               </td>
               <td class="actions">
                 <a
@@ -207,6 +213,9 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
 })
 export class OrderListComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
+  protected readonly partnerResponse = listPartnerConfirmation;
+  protected readonly partnerText = partnerConfirmationLabel;
+  protected readonly partnerTone = partnerConfirmationTone;
   private readonly api = inject(TRADE_API);
   private readonly master = inject(MASTER_DATA_API);
   private readonly destroyRef = inject(DestroyRef);

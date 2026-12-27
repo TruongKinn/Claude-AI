@@ -21,6 +21,13 @@ public final class DocumentDtos {
             @Size(max = 1000) String note) {
     }
 
+    /** Chứng từ do đối tác lập; CUSTOMS_DECLARATION bị từ chối ở service. */
+    public record PartnerWrite(
+            @NotNull DocumentType type,
+            @NotNull UUID orderId,
+            @Size(max = 1000) String note) {
+    }
+
     public record Reject(@NotBlank @Size(max = 1000) String reason) {
     }
 
@@ -38,6 +45,7 @@ public final class DocumentDtos {
             UUID submittedBy,
             UUID approvedBy,
             String rejectReason,
+            DocumentSource source,
             int currentVersion,
             List<FileView> files,
             long version) {

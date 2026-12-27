@@ -8,6 +8,7 @@
  * Do not edit the class manually.
  */
 import { Container } from './container.model';
+import { FreeTimeWrite } from './free-time-write.model';
 import { ShipmentStatus } from './shipment-status.model';
 
 
@@ -27,6 +28,7 @@ export interface Shipment {
     atd?: string | null;
     ata?: string | null;
     containers?: Array<Container>;
+    freeTime?: FreeTimeWrite;
     version?: number;
 }
 export enum ShipmentModeEnum {

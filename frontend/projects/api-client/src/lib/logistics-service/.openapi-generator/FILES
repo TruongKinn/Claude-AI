@@ -7,6 +7,7 @@ api/api.ts
 api/dashboards.service.ts
 api/documents.service.ts
 api/jobs.service.ts
+api/partner-documents.service.ts
 api/shipments.service.ts
 api/warehouses.service.ts
 configuration.ts
@@ -14,6 +15,7 @@ encoder.ts
 git_push.sh
 index.ts
 model/change-shipment-status-request.model.ts
+model/container-milestones-write.model.ts
 model/container.model.ts
 model/cursor-page-info.model.ts
 model/document-file.model.ts
@@ -25,6 +27,7 @@ model/documents-by-status-items-inner.model.ts
 model/documents-by-status.model.ts
 model/download-url.model.ts
 model/field-error.model.ts
+model/free-time-write.model.ts
 model/list-documents200-response.model.ts
 model/list-runs200-response.model.ts
 model/list-shipments200-response.model.ts
@@ -34,6 +37,7 @@ model/list-stock-movements200-response.model.ts
 model/list-warehouses200-response.model.ts
 model/models.ts
 model/offset-page-info.model.ts
+model/partner-document-write.model.ts
 model/problem.model.ts
 model/reject-request.model.ts
 model/shipment-document-check-issues-inner.model.ts
@@ -47,6 +51,7 @@ model/shipments-in-flight.model.ts
 model/status-history-entry.model.ts
 model/stock-movement-write.model.ts
 model/stock-movement.model.ts
+model/storage-charge.model.ts
 model/update-schedule-request.model.ts
 model/warehouse.model.ts
 param.ts

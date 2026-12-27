@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
@@ -54,10 +55,17 @@ public final class OrderDtos {
             String totalAmount,
             OrderStatus status,
             List<OrderLineView> lines,
+            PartnerConfirmation partnerConfirmation,
+            String partnerNote,
+            Instant partnerRespondedAt,
             long version) {
     }
 
     public record RejectRequest(@NotBlank @Size(max = 1000) String reason) {
+    }
+
+    /** Phản hồi của đối tác; {@code note} bắt buộc với CHANGE_REQUESTED (kiểm ở service). */
+    public record PartnerConfirmationWrite(@NotNull PartnerDecision decision, @Size(max = 1000) String note) {
     }
 
     public record CancelRequest(@Size(max = 1000) String reason) {

@@ -27,6 +27,30 @@ export interface AssistantProviders {
   defaultProvider: string | null;
 }
 
+export type DocumentCheckResult = 'MATCHED' | 'MISMATCHED' | 'INCONCLUSIVE';
+export type DocumentCheckFindingCode =
+  | 'CURRENCY'
+  | 'TOTAL'
+  | 'LINE_MISSING'
+  | 'LINE_EXTRA'
+  | 'QUANTITY'
+  | 'UNIT_PRICE'
+  | 'LINE_TOTAL'
+  | 'CROSS_DOCUMENT_QUANTITY'
+  | 'UNREADABLE';
+
+/** Một điểm lệch hoặc cảnh báo. Mọi chuỗi có thể bắt nguồn từ tệp của đối tác: chỉ hiện dạng văn bản thuần. */
+export interface DocumentCheckFinding extends Omit<PlatformService.DocumentCheckFinding, 'severity' | 'code'> {
+  severity: 'MISMATCH' | 'WARNING';
+  code: DocumentCheckFindingCode;
+}
+
+/** Một lần AI đọc chứng từ và so với đơn hàng: chỉ để tham khảo. */
+export interface DocumentCheckItem extends Omit<PlatformService.DocumentCheck, 'result' | 'findings'> {
+  result: DocumentCheckResult;
+  findings: DocumentCheckFinding[];
+}
+
 /** Kết quả tìm kiếm: loại dùng chuỗi cố định của fe-noibo (enum sinh ra không gán trực tiếp được từ chuỗi). */
 export interface SearchHit extends Omit<PlatformService.SearchHit, 'type'> {
   type: SearchType;
@@ -79,6 +103,13 @@ export interface PlatformApi {
   assistantChat(messages: ChatMessage[], provider?: string): Observable<AssistantAnswer>;
   /** Các nhà cung cấp model (kèm trạng thái đã có khóa API) và mã mặc định. */
   assistantProviders(): Observable<AssistantProviders>;
+
+  /** Tính năng AI đối chiếu chứng từ có đang bật không (document:read). */
+  getDocumentCheckStatus(): Observable<{ enabled: boolean }>;
+  /** Các lần đối chiếu của một chứng từ, mới nhất trước (document:read). */
+  listDocumentChecks(documentId: string): Observable<DocumentCheckItem[]>;
+  /** Gửi tệp chứng từ cho AI đọc rồi so với đơn (document:download). Có thể mất tới một phút. */
+  runDocumentCheck(documentId: string): Observable<DocumentCheckItem>;
 }
 
 export const PLATFORM_API = new InjectionToken<PlatformApi>('PLATFORM_API');

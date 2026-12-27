@@ -6,6 +6,8 @@ import { EN_MESSAGES } from './messages.en';
 import { EN_SCREEN_MESSAGES } from './messages.screens.en';
 import { EN_UI_MESSAGES } from './messages.ui.en';
 import { EN_DOCS_MESSAGES } from './messages.docs.en';
+import { EN_FEATURE_MESSAGES } from './messages.features.en';
+import { EN_PARTNER_MESSAGES } from './messages.partner.en';
 import { xnkT } from './xnk-i18n';
 
 const VI_CHARS = /[À-ỹĐđ]/;
@@ -22,7 +24,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-const DICT: Record<string, string> = { ...EN_DASHBOARD_MESSAGES, ...EN_MESSAGES, ...EN_SCREEN_MESSAGES, ...EN_UI_MESSAGES, ...EN_DOCS_MESSAGES };
+const DICT: Record<string, string> = { ...EN_DASHBOARD_MESSAGES, ...EN_MESSAGES, ...EN_SCREEN_MESSAGES, ...EN_UI_MESSAGES, ...EN_DOCS_MESSAGES, ...EN_FEATURE_MESSAGES, ...EN_PARTNER_MESSAGES };
 const unescapeTs = (s: string) => s.replace(/\\(.)/g, (_m, c: string) => (c === 'n' ? '\n' : c));
 
 describe('XnkI18n: bảng dịch', () => {

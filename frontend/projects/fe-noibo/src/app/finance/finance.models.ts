@@ -42,6 +42,8 @@ export interface JobRefItem {
   status: JobStatus;
 }
 
+export type DueTrigger = 'ORDER_DATE' | 'BL_DATE' | 'ARRIVAL_DATE';
+
 export type AccountKind = 'AR' | 'AP';
 export type AccountItemStatus = 'OPEN' | 'PARTIAL' | 'SETTLED' | 'CANCELLED';
 
@@ -63,7 +65,13 @@ export interface AccountItem {
   outstandingAmount: string;
   baseAmount?: string;
   txnDate?: string;
-  dueDate?: string;
+  dueDate?: string | null;
+  /** Đợt thứ mấy trên tổng số đợt của đơn. */
+  installmentNo?: number | null;
+  installmentCount?: number | null;
+  /** Mốc tính hạn; dueDate trống nghĩa là đang chờ mốc này. */
+  dueTrigger?: DueTrigger | null;
+  dueDays?: number | null;
   rateId?: string;
   status: AccountItemStatus;
   allocations?: AccountAllocation[];
@@ -77,6 +85,106 @@ export interface AccountItemQuery {
   partnerId?: string;
   currency?: string;
   overdue?: boolean;
+  cursor?: string;
+  limit?: number;
+}
+
+export interface DueDateBody {
+  dueDate: string;
+  reason: string;
+}
+
+/** Tuổi nợ của một đối tác theo một đồng tiền; mọi số là số còn lại theo đồng tiền gốc. */
+export interface AgingRowItem {
+  partnerId: string;
+  currency: string;
+  kind: AccountKind;
+  notDue: string;
+  days1To30: string;
+  days31To60: string;
+  days61To90: string;
+  daysOver90: string;
+  noDueDate: string;
+  total: string;
+}
+
+export interface AccountAgingResult {
+  asOf: string;
+  rows: AgingRowItem[];
+}
+
+export interface AccountAgingQuery {
+  kind?: AccountKind;
+  branchId?: string;
+}
+
+export type CostType = 'FREIGHT' | 'INSURANCE' | 'PORT' | 'CUSTOMS_FEE' | 'TRUCKING' | 'STORAGE' | 'OTHER';
+
+export interface OrderCostBody {
+  costType: CostType;
+  currency: string;
+  amount: string;
+  costDate: string;
+  note?: string;
+}
+
+export interface OrderCostItem extends Omit<OrderCostBody, 'note'> {
+  id: string;
+  orderId: string;
+  /** Quy đổi VND theo tỷ giá ngày chi phí. */
+  baseAmount: string;
+  note?: string | null;
+  voided: boolean;
+  voidReason?: string | null;
+  createdBy?: string;
+  createdAt: string;
+}
+
+export interface LandedCostLineItem {
+  lineNo: number;
+  productId: string;
+  quantity: string;
+  goodsValue: string;
+  allocatedCost: string;
+  importDuty: string;
+  landedTotal: string;
+  landedUnitCost: string;
+}
+
+/** Giá vốn đơn nhập (VND). complete=false khi thiếu dòng hàng hoặc thiếu thuế. */
+export interface LandedCostItem {
+  orderId: string;
+  baseCurrency: string;
+  complete: boolean;
+  taxStage: 'NONE' | TaxStage;
+  goodsValue: string;
+  costs: string;
+  importDuty: string;
+  landedTotal: string;
+  lines: LandedCostLineItem[];
+}
+
+/** Lãi/lỗ quản trị của đơn xuất (VND). complete=false thì không có giá vốn, lãi/lỗ và biên. */
+export interface OrderProfitItem {
+  orderId: string;
+  orderNo: string;
+  partnerId: string;
+  branchId: string;
+  orderDate: string | null;
+  baseCurrency: string;
+  complete: boolean;
+  revenue: string;
+  costOfGoods?: string | null;
+  costs: string;
+  profit?: string | null;
+  marginPercent?: string | null;
+  missingCostProductIds: string[];
+}
+
+export interface OrderProfitQuery {
+  from?: string;
+  to?: string;
+  branchId?: string;
   cursor?: string;
   limit?: number;
 }

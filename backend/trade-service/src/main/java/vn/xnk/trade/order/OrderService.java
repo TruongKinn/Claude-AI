@@ -2,6 +2,7 @@ package vn.xnk.trade.order;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Year;
 import java.util.ArrayList;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.xnk.common.audit.Audited;
 import vn.xnk.common.security.AccessContext;
+import vn.xnk.common.security.Realm;
 import vn.xnk.common.security.ScopeSpecifications;
 import vn.xnk.common.util.Ids;
 import vn.xnk.common.util.Money;
@@ -27,6 +29,7 @@ import vn.xnk.trade.contract.ApprovalPolicy;
 import vn.xnk.trade.contract.Contract;
 import vn.xnk.trade.contract.ContractRepository;
 import vn.xnk.trade.contract.ContractStatus;
+import vn.xnk.trade.contract.PaymentTerms;
 import vn.xnk.trade.order.OrderDtos.OrderLineView;
 import vn.xnk.trade.order.OrderDtos.OrderLineWrite;
 import vn.xnk.trade.order.OrderDtos.OrderView;
@@ -174,7 +177,7 @@ public class OrderService {
         order.changeStatus(next);
         order.markApprovedBy(ctx.userId());
         orders.saveAndFlush(order);
-        events.publish("order.approved", "Order", order.getId(), approvedPayload(order));
+        events.publish("order.approved", "Order", order.getId(), approvedPayload(order, contract));
         return view(order);
     }
 
@@ -190,10 +193,12 @@ public class OrderService {
         if (aiApproverId.equals(order.getSubmittedBy())) {
             throw new ApiException(ErrorCode.SELF_APPROVAL_FORBIDDEN, "AI không được duyệt đơn do chính AI nộp");
         }
+        Contract contract = contracts.findById(order.getContractId())
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy hợp đồng"));
         order.changeStatus(next);
         order.markApprovedByAi(aiApproverId);
         orders.saveAndFlush(order);
-        events.publish("order.approved", "Order", order.getId(), approvedPayload(order));
+        events.publish("order.approved", "Order", order.getId(), approvedPayload(order, contract));
         events.publish("order.auto_approved", "Order", order.getId(), Map.of(
                 "orderId", order.getId().toString(),
                 "no", order.getNo(),
@@ -229,9 +234,44 @@ public class OrderService {
         return view(order);
     }
 
+    /**
+     * Đối tác xác nhận đơn hoặc yêu cầu sửa. Chỉ realm đối tác; đơn của đối tác khác là 404. Dòng đơn được khóa sau
+     * khi kiểm phạm vi, nên hai phản hồi đồng thời được xét lần lượt và phản hồi sau CONFIRMED luôn bị 409.
+     */
+    @Transactional
+    @Audited(action = "order.partner_confirm", entityType = "Order")
+    public OrderView confirmByPartner(AccessContext ctx, UUID id, PartnerDecision decision, String rawNote) {
+        if (ctx.realm() != Realm.PARTNER) {
+            throw new ApiException(ErrorCode.ACCESS_DENIED, "Chỉ đối tác được xác nhận đơn");
+        }
+        Specification<TradeOrder> scoped = ScopeSpecifications.<TradeOrder>of(ctx)
+                .and((root, q, cb) -> cb.equal(root.get("id"), id));
+        // exists không nạp entity: lần nạp đầu tiên là lần có khóa, nên luôn thấy trạng thái mới nhất.
+        if (!orders.exists(scoped)) {
+            throw orderNotFound();
+        }
+        TradeOrder order = orders.lockById(id).orElseThrow(OrderService::orderNotFound);
+        String note = rawNote == null || rawNote.isBlank() ? null : rawNote.trim();
+        PartnerConfirmation next = PartnerConfirmationRules.respond(order.getStatus(),
+                order.getPartnerConfirmation(), decision, note);
+        order.recordPartnerResponse(next, note, Instant.now(clock));
+        orders.saveAndFlush(order);
+        events.publish("order.partner_responded", "Order", order.getId(), Map.of(
+                "orderId", order.getId().toString(),
+                "no", order.getNo(),
+                "partnerId", order.getPartnerId().toString(),
+                "branchId", order.getBranchId().toString(),
+                "decision", decision.name(),
+                "note", note == null ? "" : note));
+        return view(order);
+    }
+
     private TradeOrder findScoped(AccessContext ctx, UUID id) {
-        return orders.findScopedById(id, ctx)
-                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy đơn hàng"));
+        return orders.findScopedById(id, ctx).orElseThrow(OrderService::orderNotFound);
+    }
+
+    private static ApiException orderNotFound() {
+        return new ApiException(ErrorCode.NOT_FOUND, "Không tìm thấy đơn hàng");
     }
 
     /** Hợp đồng phải nằm trong phạm vi của người dùng; ngoài phạm vi thì coi như không tồn tại (404). */
@@ -275,7 +315,8 @@ public class OrderService {
         order.replaceLines(built, OrderLineCalculator.total(totals, currency));
     }
 
-    private Map<String, Object> approvedPayload(TradeOrder order) {
+    /** Payload của order.approved; điều khoản thanh toán chụp từ hợp đồng tại thời điểm duyệt. */
+    private Map<String, Object> approvedPayload(TradeOrder order, Contract contract) {
         List<Map<String, Object>> lines = new ArrayList<>();
         for (OrderLine line : order.getLines()) {
             lines.add(Map.of(
@@ -293,7 +334,8 @@ public class OrderService {
                 "direction", order.getDirection().name(),
                 "totalAmount", money(order.getTotalAmount(), order.getCurrency()),
                 "orderDate", order.getOrderDate().toString(),
-                "lines", lines);
+                "lines", lines,
+                "paymentTerms", PaymentTerms.payload(contract.getPaymentTerms()));
     }
 
     private OrderView view(TradeOrder o) {
@@ -304,7 +346,7 @@ public class OrderService {
                 .toList();
         return new OrderView(o.getId(), o.getNo(), o.getContractId(), o.getPartnerId(), o.getBranchId(),
                 o.getDirection(), o.getCurrency(), o.getOrderDate(), money(o.getTotalAmount(), o.getCurrency()), o.getStatus(),
-                lines, o.getVersion());
+                lines, o.getPartnerConfirmation(), o.getPartnerNote(), o.getPartnerRespondedAt(), o.getVersion());
     }
 
     private String nextNo() {

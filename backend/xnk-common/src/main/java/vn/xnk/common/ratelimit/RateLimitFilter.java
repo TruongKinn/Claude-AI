@@ -15,8 +15,11 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.util.AntPathMatcher;
+import org.springframework.http.server.PathContainer;
+import org.springframework.http.server.RequestPath;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.pattern.PathPattern;
+import org.springframework.web.util.pattern.PathPatternParser;
 import tools.jackson.databind.ObjectMapper;
 import vn.xnk.common.web.ErrorCode;
 import vn.xnk.common.web.ProblemJsonWriter;
@@ -27,6 +30,9 @@ import vn.xnk.common.web.ProblemJsonWriter;
  *
  * <p>Nhóm thường: chỉ nhóm đầu tiên khớp đường dẫn được áp (như trước). Nhóm {@link RateLimitProperties.KeyType#PARTNER}
  * (FR-034, hạn mức ngày theo đối tác) được áp thêm bên cạnh, và chỉ với tài khoản cổng.
+ *
+ * <p>Đường dẫn được so bằng {@link PathPattern} trên từng đoạn đã giải mã, giống cách Spring MVC chọn controller; so
+ * chuỗi URI thô thì viết {@code %64ocument} thay cho {@code document} sẽ thoát giới hạn.
  */
 public class RateLimitFilter extends OncePerRequestFilter {
 
@@ -36,7 +42,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
     private final ProxyManager<String> proxyManager;
     private final ObjectMapper json;
     private final PartnerQuotaResolver partnerQuota;
-    private final AntPathMatcher matcher = new AntPathMatcher();
+    private final List<CompiledRule> compiledRules;
 
     public RateLimitFilter(RateLimitProperties properties, ProxyManager<String> proxyManager, ObjectMapper json,
             PartnerQuotaResolver partnerQuota) {
@@ -44,6 +50,9 @@ public class RateLimitFilter extends OncePerRequestFilter {
         this.proxyManager = proxyManager;
         this.json = json;
         this.partnerQuota = partnerQuota;
+        this.compiledRules = properties.rules().stream()
+                .map(r -> new CompiledRule(r, PathPatternParser.defaultInstance.parse(r.pathPattern())))
+                .toList();
     }
 
     @Override
@@ -53,7 +62,8 @@ public class RateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        String path = request.getRequestURI();
+        PathContainer path = RequestPath.parse(request.getRequestURI(), request.getContextPath())
+                .pathWithinApplication();
         List<Check> checks = new ArrayList<>();
         RateLimitProperties.Rule rule = matchRule(path);
         if (rule != null) {
@@ -104,18 +114,20 @@ public class RateLimitFilter extends OncePerRequestFilter {
                 .build();
     }
 
-    private RateLimitProperties.Rule matchRule(String path) {
-        return properties.rules().stream()
-                .filter(r -> r.key() != RateLimitProperties.KeyType.PARTNER)
-                .filter(r -> matcher.match(r.pathPattern(), path))
+    private RateLimitProperties.Rule matchRule(PathContainer path) {
+        return compiledRules.stream()
+                .filter(c -> c.rule().key() != RateLimitProperties.KeyType.PARTNER)
+                .filter(c -> c.pattern().matches(path))
+                .map(CompiledRule::rule)
                 .findFirst()
                 .orElse(null);
     }
 
-    private List<RateLimitProperties.Rule> matchPartnerRules(String path) {
-        return properties.rules().stream()
-                .filter(r -> r.key() == RateLimitProperties.KeyType.PARTNER)
-                .filter(r -> matcher.match(r.pathPattern(), path))
+    private List<RateLimitProperties.Rule> matchPartnerRules(PathContainer path) {
+        return compiledRules.stream()
+                .filter(c -> c.rule().key() == RateLimitProperties.KeyType.PARTNER)
+                .filter(c -> c.pattern().matches(path))
+                .map(CompiledRule::rule)
                 .toList();
     }
 
@@ -129,6 +141,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
             return "u:" + auth.getName();
         }
         return "ip:" + request.getRemoteAddr();
+    }
+
+    /** Luật kèm mẫu đường dẫn đã biên dịch. */
+    private record CompiledRule(RateLimitProperties.Rule rule, PathPattern pattern) {
     }
 
     /** Một lần đếm: nhóm và định danh đã xác định. */

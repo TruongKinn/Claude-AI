@@ -26,10 +26,10 @@ export interface DocumentActor {
 }
 
 export interface DocumentActions {
-  /** Sửa và tải tệp khi DRAFT hoặc REJECTED. */
+  /** Sửa và tải tệp khi DRAFT hoặc REJECTED, và không phải chứng từ của đối tác. */
   canEdit: boolean;
   canUpload: boolean;
-  /** Nộp: DRAFT hoặc REJECTED, có tệp và mọi tệp của phiên bản hiện tại đã CLEAN. */
+  /** Nộp: DRAFT hoặc REJECTED, có tệp cho lần nộp này (filesToSubmit) và mọi tệp đó đã CLEAN. */
   canSubmit: boolean;
   /** Duyệt và từ chối: chờ duyệt, có document:approve, và người xem không phải người lập hoặc người nộp. */
   canApprove: boolean;
@@ -51,6 +51,26 @@ export function filesOfCurrentVersion(
   return all.filter((f) => f.version === undefined || f.version === currentVersion);
 }
 
+type VersionedDocument = Pick<DocumentItem, 'status' | 'files' | 'currentVersion'>;
+
+/**
+ * Tệp mà lần nộp kế tiếp sẽ dùng. Chứng từ bị từ chối thì backend lưu tệp tải lên vào phiên bản kế tiếp
+ * và tăng phiên bản trước khi kiểm tệp, nên tệp của bản đã bị từ chối không tính.
+ */
+export function filesToSubmit(doc: VersionedDocument): DocumentFileItem[] {
+  if (doc.status !== 'REJECTED') {
+    return filesOfCurrentVersion(doc.files, doc.currentVersion);
+  }
+  const next = (doc.currentVersion ?? 1) + 1;
+  return (doc.files ?? []).filter((f) => f.version === next);
+}
+
+/** Tệp để hiển thị: phiên bản hiện tại, thêm tệp sửa đang chờ nộp lại khi chứng từ bị từ chối. */
+export function filesToShow(doc: VersionedDocument): DocumentFileItem[] {
+  const current = filesOfCurrentVersion(doc.files, doc.currentVersion);
+  return doc.status === 'REJECTED' ? [...current, ...filesToSubmit(doc).filter((f) => !current.includes(f))] : current;
+}
+
 export type ScanSummary = 'empty' | 'pending' | 'infected' | 'clean';
 
 /** Tóm tắt quét của các tệp: nhiễm thắng đang quét, đang quét thắng đã sạch. */
@@ -68,15 +88,16 @@ export function scanSummary(files: readonly DocumentFileItem[]): ScanSummary {
 }
 
 export function documentActions(
-  doc: Pick<DocumentItem, 'status' | 'createdBy' | 'submittedBy' | 'files' | 'currentVersion'>,
+  doc: Pick<DocumentItem, 'status' | 'createdBy' | 'submittedBy' | 'files' | 'currentVersion' | 'source'>,
   actor: DocumentActor,
 ): DocumentActions {
   const has = (p: string) => actor.permissions.includes(p);
-  const editable = doc.status === 'DRAFT' || doc.status === 'REJECTED';
+  // Chứng từ của đối tác chỉ do đối tác sửa và nộp trên cổng; nhân viên chỉ duyệt hoặc từ chối.
+  const editable = isEditableStatus(doc.status) && !isPartnerDocument(doc);
   const isMaker =
     (doc.createdBy !== undefined && doc.createdBy === actor.id) ||
     (doc.submittedBy !== undefined && doc.submittedBy !== null && doc.submittedBy === actor.id);
-  const submittable = filesOfCurrentVersion(doc.files, doc.currentVersion);
+  const submittable = filesToSubmit(doc);
   const pendingApproval = doc.status === 'SUBMITTED';
   const canApproveHere = pendingApproval && has('document:approve') && !isMaker;
   return {
@@ -105,6 +126,11 @@ export function checkUploadFile(file: { name: string; size: number }): UploadChe
   }
   const ext = file.name.includes('.') ? (file.name.split('.').pop() ?? '').toLowerCase() : '';
   return (ALLOWED_UPLOAD_EXTENSIONS as readonly string[]).includes(ext) ? null : 'TYPE_NOT_ALLOWED';
+}
+
+/** Chứng từ do đối tác lập trên cổng. Backend cũ không trả source: coi là nội bộ. */
+export function isPartnerDocument(doc: Pick<DocumentItem, 'source'>): boolean {
+  return doc.source === 'PARTNER';
 }
 
 /** Có được sửa và nộp lại không: chỉ DRAFT và REJECTED (sơ đồ trạng thái trong data-model.md). */

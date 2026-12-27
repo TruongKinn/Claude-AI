@@ -12,7 +12,6 @@ import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
-import { formatDate } from '../../trade/trade-labels';
 import { LOGISTICS_API } from '../logistics.api';
 import type {
   ContainerItem,
@@ -24,6 +23,8 @@ import type {
 import { documentTypeLabel } from '../logistics-labels';
 import { documentCheckStateLabel } from './document-check.labels';
 import { canCancelShipment, duplicateContainerNos, nextShipmentStatus } from './shipment.logic';
+import { ShipmentStorageComponent } from './shipment-storage.component';
+import { containersLosingMilestones, instantDateText } from './storage-charge.logic';
 import {
   logisticsErrorMessage,
   shipmentModeLabel,
@@ -53,6 +54,7 @@ interface ContainerRow {
     FormsModule,
     TopbarComponent,
     StatusTimelineComponent,
+    ShipmentStorageComponent,
   ],
   styles: [
     LIST_PAGE_STYLES,
@@ -551,6 +553,10 @@ interface ContainerRow {
           </section>
         </div>
       </div>
+
+      @if (s.mode === 'SEA') {
+        <xnk-shipment-storage [shipment]="s" [etag]="etag()" (changed)="reload()" />
+      }
     } @else if (!loadError()) {
       <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
     }
@@ -570,7 +576,7 @@ export class ShipmentDetailComponent implements OnInit {
   private readonly modal = inject(NzModalService);
 
   readonly shipment = signal<ShipmentItem | null>(null);
-  private etag: string | null = null;
+  readonly etag = signal<string | null>(null);
   readonly history = signal<StatusHistoryItem[]>([]);
   readonly docCheck = signal<ShipmentDocumentCheckResult | null>(null);
   readonly loadError = signal(false);
@@ -619,7 +625,7 @@ export class ShipmentDetailComponent implements OnInit {
     this.api.getShipment(this.id()).subscribe({
       next: ({ value, etag }) => {
         this.shipment.set(value);
-        this.etag = etag ?? String(value.version ?? 1);
+        this.etag.set(etag ?? String(value.version ?? 1));
         this.loadError.set(false);
       },
       error: () => this.loadError.set(true),
@@ -686,6 +692,22 @@ export class ShipmentDetailComponent implements OnInit {
       this.containerError.set(`${xnkT('Số container bị trùng:')} ${dups.join(', ')}`);
       return;
     }
+    const losing = containersLosingMilestones(this.shipment()?.containers ?? [], containers);
+    if (losing.length > 0) {
+      this.modal.confirm({
+        nzTitle: xnkT('Xóa container đã có mốc?'),
+        nzContent: xnkT('Ngày lấy khỏi cảng và ngày trả vỏ được giữ theo số container. Xóa hoặc đổi số thì các ngày đã ghi sẽ mất.'),
+        nzOkText: xnkT('Lưu container'),
+        nzOkDanger: true,
+        nzCancelText: xnkT('Hủy'),
+        nzOnOk: () => this.sendContainers(containers),
+      });
+      return;
+    }
+    this.sendContainers(containers);
+  }
+
+  private sendContainers(containers: ContainerItem[]): void {
     this.busy.set(true);
     this.containerError.set(null);
     this.api.setShipmentContainers(this.id(), containers).subscribe({
@@ -707,11 +729,11 @@ export class ShipmentDetailComponent implements OnInit {
   }
 
   dateText(value: string | null | undefined): string {
-    return formatDate(value?.slice(0, 10));
+    return instantDateText(value);
   }
 
   private runStatus(to: ShipmentStatus, note: string | undefined): void {
-    const etag = this.etag;
+    const etag = this.etag();
     if (!etag) {
       return;
     }

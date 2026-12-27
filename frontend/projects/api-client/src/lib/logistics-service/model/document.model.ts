@@ -26,10 +26,15 @@ export interface Document {
     submittedBy?: string | null;
     approvedBy?: string | null;
     rejectReason?: string | null;
+    source?: DocumentSourceEnum;
     currentVersion?: number;
     files?: Array<DocumentFile>;
     version?: number;
 }
+export enum DocumentSourceEnum {
+    Internal = 'INTERNAL',
+    Partner = 'PARTNER'
+};
 
 
 

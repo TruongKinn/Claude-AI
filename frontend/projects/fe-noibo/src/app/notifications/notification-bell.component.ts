@@ -3,7 +3,7 @@ import { Component, ElementRef, HostListener, ViewChild, computed, inject, signa
 import { OverlayModule, type ConnectedPosition } from '@angular/cdk/overlay';
 import { Router } from '@angular/router';
 import { XnkIconComponent, xnkT, XnkI18n } from 'shared-ui';
-import { notificationRoute } from './notification.logic';
+import { notificationKind, notificationRoute } from './notification.logic';
 import { NotificationService } from './notification.service';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 
@@ -140,6 +140,21 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
     .dot--unread {
       background: var(--xnk-harbor);
     }
+    .item__kind {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 2px;
+      font-size: var(--xnk-text-xs);
+      font-weight: 500;
+      color: var(--xnk-text-muted);
+    }
+    .item__kind--warn {
+      color: var(--xnk-status-pending-fg);
+    }
+    .item__kind--danger {
+      color: var(--xnk-status-rejected-fg);
+    }
     .item__title {
       font-weight: 600;
       font-size: var(--xnk-text-base);
@@ -193,9 +208,12 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
         <ul>
           @for (n of service.items(); track n.id) {
             <li>
-              <button type="button" class="item" (click)="select(n.id, n.link)">
+              <button type="button" class="item" (click)="select(n.id, n.link, n.type)">
                 <span class="dot" [class.dot--unread]="!n.readAt" aria-hidden="true"></span>
                 <span>
+                  @if (kind(n.type); as k) {
+                    <span [class]="'item__kind item__kind--' + k.tone"><xnk-icon [name]="k.icon" />{{ k.label() }}</span>
+                  }
                   <span class="item__title">{{ n.title }}</span>
                   @if (n.body) {
                     <span class="item__body">{{ n.body }}</span>
@@ -214,6 +232,7 @@ import { NzButtonModule } from 'ng-zorro-antd/button';
 })
 export class NotificationBellComponent {
   protected readonly i18n = inject(XnkI18n);
+  protected readonly kind = notificationKind;
   readonly service = inject(NotificationService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
@@ -242,9 +261,9 @@ export class NotificationBellComponent {
   }
 
   /** Mở thông báo: đánh dấu đã đọc, rồi đến đường dẫn liên quan nếu nhận ra. */
-  select(id: string, link: string | null | undefined): void {
+  select(id: string, link: string | null | undefined, type?: string): void {
     this.service.markRead(id);
-    const route = notificationRoute(link);
+    const route = notificationRoute(link, type);
     if (route) {
       this.open.set(false);
       void this.router.navigateByUrl(route);

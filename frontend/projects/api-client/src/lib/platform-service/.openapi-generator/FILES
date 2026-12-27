@@ -6,6 +6,7 @@ api.module.ts
 api/api.ts
 api/assistant.service.ts
 api/audit.service.ts
+api/document-checks.service.ts
 api/notifications.service.ts
 api/reports.service.ts
 api/search.service.ts
@@ -27,7 +28,12 @@ model/dashboard-summary-counters-inner.model.ts
 model/dashboard-summary-series-inner-points-inner.model.ts
 model/dashboard-summary-series-inner.model.ts
 model/dashboard-summary.model.ts
+model/document-check-finding.model.ts
+model/document-check-request.model.ts
+model/document-check-status.model.ts
+model/document-check.model.ts
 model/download-url.model.ts
+model/extracted-line.model.ts
 model/field-error.model.ts
 model/job-ref.model.ts
 model/list-audit-logs200-response.model.ts

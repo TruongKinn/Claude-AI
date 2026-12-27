@@ -81,11 +81,17 @@ class FinanceAuthorizationMatrixIT extends FinanceIntegrationTest {
         final String hs = "HS" + suffix();
         final UUID item;
         final UUID order;
+        final UUID importOrder;
+        final UUID cost = UUID.randomUUID();
 
         Fixture() {
             insertExchangeRate("USD", today, "25000", false);
             item = insertAccountItem("AR", partner, branchIn, null, "USD", "100.00", "100.00", today, null, "OPEN");
             order = insertRefOrder("DH-" + suffix(), partner, branchIn, "USD", "EXPORT");
+            importOrder = insertRefOrder("DH-" + suffix(), partner, branchIn, "USD", "IMPORT");
+            jdbc.update("INSERT INTO order_cost (id, order_id, cost_type, currency, amount, base_amount, cost_date) "
+                    + "VALUES (?, ?, 'PORT', 'VND', ?, ?, ?)", cost, order, encrypted("1000", 4), encrypted("1000", 4),
+                    today);
             insertRefTaxRate(hs, "IMPORT_DUTY", "0.10", LocalDate.of(2000, 1, 1), null);
             insertRefTaxRate(hs, "VAT", "0.10", LocalDate.of(2000, 1, 1), null);
         }
@@ -140,6 +146,19 @@ class FinanceAuthorizationMatrixIT extends FinanceIntegrationTest {
             case "getAccountItem" -> get(API + "/account-items/" + fx.item).header("Authorization", bearer);
             case "getAccountSummary" -> get(API + "/account-items/summary").param("kind", "AR")
                     .header("Authorization", bearer);
+            case "getAccountAging" -> get(API + "/account-items/aging").header("Authorization", bearer);
+            case "setAccountItemDueDate" -> json(put(API + "/account-items/" + fx.item + "/due-date"), bearer, key,
+                    Map.of("dueDate", today, "reason", "Theo phụ lục hợp đồng"));
+            case "getReceivablesDue" -> get(API + "/dashboards/receivables-due").header("Authorization", bearer);
+            case "listOrderCosts" -> get(API + "/orders/" + fx.order + "/costs").header("Authorization", bearer);
+            case "createOrderCost" -> json(post(API + "/orders/" + fx.order + "/costs"), bearer, key, Map.of(
+                    "costType", "FREIGHT", "currency", "USD", "amount", "10.00", "costDate", today));
+            case "voidOrderCost" -> json(post(API + "/orders/" + fx.order + "/costs/" + fx.cost + "/void"), bearer, key,
+                    Map.of("reason", "Nhập nhầm"));
+            case "getOrderLandedCost" -> get(API + "/orders/" + fx.importOrder + "/landed-cost")
+                    .header("Authorization", bearer);
+            case "getOrderProfit" -> get(API + "/orders/" + fx.order + "/profit").header("Authorization", bearer);
+            case "listOrderProfits" -> get(API + "/order-profits").header("Authorization", bearer);
             case "listPayments" -> get(API + "/payments").header("Authorization", bearer);
             case "recordPayment" -> json(post(API + "/payments"), bearer, key, Map.of(
                     "direction", "IN", "partnerId", fx.partner.toString(), "branchId", fx.branchIn.toString(),

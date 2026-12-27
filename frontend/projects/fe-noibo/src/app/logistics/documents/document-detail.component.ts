@@ -6,7 +6,8 @@ import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { LOGISTICS_API } from '../logistics.api';
 import type { DocumentFileItem, DocumentItem, DocumentStatus, StatusHistoryItem } from '../logistics.models';
-import { documentActions, filesOfCurrentVersion, formatFileSize, scanSummary } from './document.logic';
+import { documentActions, filesToShow, filesToSubmit, formatFileSize, isPartnerDocument, scanSummary } from './document.logic';
+import { DocumentAiCheckComponent } from './document-ai-check.component';
 import { DocumentApprovalComponent } from './document-approval.component';
 import {
   documentStatusLabel,
@@ -26,7 +27,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
  */
 @Component({
   selector: 'xnk-document-detail-page',
-  imports: [NzTableModule, NzButtonModule, RouterLink, TopbarComponent, StatusTimelineComponent, DocumentApprovalComponent],
+  imports: [NzTableModule, NzButtonModule, RouterLink, TopbarComponent, StatusTimelineComponent, DocumentAiCheckComponent, DocumentApprovalComponent],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -68,6 +69,10 @@ import { NzTableModule } from 'ng-zorro-antd/table';
         border-radius: var(--xnk-radius-sm);
         padding: var(--xnk-space-3) var(--xnk-space-4);
         margin-bottom: var(--xnk-space-4);
+      }
+      .notice--info {
+        border-color: var(--xnk-rule);
+        background: var(--xnk-selected);
       }
       .bar {
         display: flex;
@@ -146,10 +151,16 @@ import { NzTableModule } from 'ng-zorro-antd/table';
       @if (d.rejectReason) {
         <div class="notice" role="status"><strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ d.rejectReason }}</div>
       }
-      @if (!actions().canSubmit && (d.status === 'DRAFT' || d.status === 'REJECTED') && files().length > 0 && scanState() !== 'clean') {
+      @if (isPartner(d)) {
+        <div class="notice notice--info" role="status" i18n>{{ i18n.t('Chứng từ này do đối tác lập trên cổng. Chỉ đối tác sửa, tải tệp và nộp được; nhân viên duyệt hoặc từ chối.') }}</div>
+      }
+      @if (!isPartner(d) && !actions().canSubmit && (d.status === 'DRAFT' || d.status === 'REJECTED') && scanState() !== 'empty' && scanState() !== 'clean') {
         <div class="notice" role="status" style="border-color: var(--xnk-status-pending-fg); background: var(--xnk-status-pending-bg)" i18n>
           {{ i18n.t('Chưa nộp được: còn tệp đang quét hoặc nhiễm mã độc. Chỉ nộp khi mọi tệp đã sạch.') }}
         </div>
+      }
+      @if (actions().canEdit && d.status === 'REJECTED' && scanState() === 'empty') {
+        <div class="notice notice--info" role="status" i18n>{{ i18n.t('Tải tệp đã sửa lên trước khi nộp lại. Tệp của phiên bản bị từ chối không được dùng lại.') }}</div>
       }
       @if (actionError(); as message) {
         <div class="notice" role="alert">{{ message }}</div>
@@ -162,6 +173,8 @@ import { NzTableModule } from 'ng-zorro-antd/table';
             <dl>
               <dt i18n>{{ i18n.t('Loại') }}</dt>
               <dd>{{ typeText(d.type) }}</dd>
+              <dt i18n>{{ i18n.t('Nguồn') }}</dt>
+              <dd>{{ isPartner(d) ? i18n.t('Đối tác') : i18n.t('Nội bộ') }}</dd>
               <dt i18n>{{ i18n.t('Đối tác') }}</dt>
               <dd>{{ partners.name(d.partnerId) }}</dd>
               <dt i18n>{{ i18n.t('Đơn hàng') }}</dt>
@@ -191,7 +204,7 @@ import { NzTableModule } from 'ng-zorro-antd/table';
                 <tbody>
                   @for (f of files(); track f.id) {
                     <tr>
-                      <td>{{ f.fileName ?? '—' }} <span class="muted xnk-num nowrap">{{ size(f) }}</span></td>
+                      <td>{{ f.fileName ?? '—' }} <span class="muted xnk-num nowrap">{{ size(f) }}@if (d.status === 'REJECTED') { · {{ i18n.t('Phiên bản') }} {{ f.version ?? 1 }}}</span></td>
                       <td class="nowrap"><span class="xnk-status" [class]="'xnk-status xnk-status--' + scanTone(f.scanStatus)">{{ scanText(f.scanStatus) }}</span></td>
                       <td class="nowrap">
                         @if (f.scanStatus === 'CLEAN') {
@@ -206,6 +219,8 @@ import { NzTableModule } from 'ng-zorro-antd/table';
               </nz-table>
             </div>
           </section>
+
+          <xnk-document-ai-check [document]="d" />
 
           <xnk-document-approval [document]="d" [etag]="etag()" (changed)="reload()" />
         </div>
@@ -233,6 +248,7 @@ export class DocumentDetailComponent implements OnInit {
   /** Có từ route /documents/:id (withComponentInputBinding). */
   readonly id = input.required<string>();
 
+  protected readonly isPartner = isPartnerDocument;
   private readonly api = inject(LOGISTICS_API);
   readonly partners = inject(PartnerDirectory);
   private readonly access = inject(AccessContextStore);
@@ -256,10 +272,13 @@ export class DocumentDetailComponent implements OnInit {
 
   readonly files = computed<DocumentFileItem[]>(() => {
     const d = this.doc();
-    return d ? filesOfCurrentVersion(d.files, d.currentVersion) : [];
+    return d ? filesToShow(d) : [];
   });
 
-  readonly scanState = computed(() => scanSummary(this.files()));
+  readonly scanState = computed(() => {
+    const d = this.doc();
+    return scanSummary(d ? filesToSubmit(d) : []);
+  });
 
   readonly statusInfo = computed(() => {
     const d = this.doc();

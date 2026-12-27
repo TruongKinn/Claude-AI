@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import vn.xnk.trade.common.Direction;
 
@@ -24,7 +25,13 @@ public final class ContractDtos {
             @NotNull @Pattern(regexp = "^-?\\d{1,15}(\\.\\d{1,4})?$") String totalValue,
             @NotNull LocalDate signedDate,
             LocalDate validFrom,
-            LocalDate validTo) {
+            LocalDate validTo,
+            /** Vắng thì coi như rỗng. Quy tắc nằm ở {@link PaymentTerms}, lỗi luôn gắn vào trường paymentTerms. */
+            List<PaymentTermDto> paymentTerms) {
+    }
+
+    /** Một dòng điều khoản thanh toán; {@code percent} là chuỗi thập phân tối đa 2 số lẻ. */
+    public record PaymentTermDto(String percent, PaymentTrigger trigger, Integer days) {
     }
 
     public record ContractView(
@@ -40,6 +47,7 @@ public final class ContractDtos {
             LocalDate signedDate,
             LocalDate validFrom,
             LocalDate validTo,
+            List<PaymentTermDto> paymentTerms,
             ContractStatus status,
             boolean requiresDirectorApproval,
             UUID submittedBy,

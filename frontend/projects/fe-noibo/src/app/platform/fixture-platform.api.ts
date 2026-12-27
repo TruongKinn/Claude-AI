@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable, defer, of, throwError } from 'rxjs';
+import { Observable, defer, delay, of, throwError } from 'rxjs';
 import { AccessContextStore, ApiProblemError } from 'shared-ui';
 import type { CursorPage } from '../master-data/master-data.api';
 import type { ChatMessage } from '../assistant/assistant.logic';
@@ -7,6 +7,7 @@ import type {
   AssistantAnswer,
   AssistantProviders,
   DashboardSummary,
+  DocumentCheckItem,
   NotificationItem,
   NotificationPage,
   PlatformApi,
@@ -72,6 +73,7 @@ function clone<T>(value: T): T {
 export class FixturePlatformApi implements PlatformApi {
   private readonly access = inject(AccessContextStore);
   private readonly notifications = SEED_NOTIFICATIONS.map((n) => ({ ...n }));
+  private readonly documentChecks: DocumentCheckItem[] = [];
   private readonly reports: ReportJob[] = [
     { id: '70000000-0000-4000-8000-000000000001', type: 'ORDERS', status: 'DONE', createdAt: '2026-12-15T02:00:00Z', finishedAt: '2026-12-15T02:03:00Z' },
     { id: '70000000-0000-4000-8000-000000000002', type: 'SHIPMENTS', status: 'RUNNING', createdAt: '2026-12-17T09:00:00Z' },
@@ -173,6 +175,37 @@ export class FixturePlatformApi implements PlatformApi {
         toolCalls: [{ tool: 'search_orders', ok: true }],
         provider: provider ?? 'claude',
       });
+    });
+  }
+
+  getDocumentCheckStatus(): Observable<{ enabled: boolean }> {
+    return of({ enabled: true });
+  }
+
+  listDocumentChecks(documentId: string): Observable<DocumentCheckItem[]> {
+    return defer(() => of(clone(this.documentChecks.filter((c) => c.documentId === documentId))));
+  }
+
+  runDocumentCheck(documentId: string): Observable<DocumentCheckItem> {
+    return defer(() => {
+      const check: DocumentCheckItem = {
+        id: crypto.randomUUID(),
+        documentId,
+        documentVersion: 1,
+        result: 'MISMATCHED',
+        provider: 'claude',
+        model: 'claude-mau',
+        extractedNumber: 'INV-MAU-01',
+        extractedCurrency: 'USD',
+        extractedTotal: '1250.00',
+        lines: [{ description: 'Hàng mẫu', sku: 'SP-001', quantity: '100', unitPrice: '12.50', lineTotal: '1250.00' }],
+        findings: [
+          { severity: 'MISMATCH', code: 'QUANTITY', field: 'SP-001', expected: '120', actual: '100', message: 'Số lượng khác với đơn hàng (dữ liệu mẫu)' },
+        ],
+        createdAt: new Date().toISOString(),
+      };
+      this.documentChecks.unshift(check);
+      return of(clone(check)).pipe(delay(800));
     });
   }
 }

@@ -82,6 +82,18 @@ permissions:
     group: "Đơn hàng"
     implicit: false
     description: ""
+  - code: order:confirm
+    group: "Đơn hàng"
+    implicit: false
+    description: "Đối tác xác nhận đơn của mình"
+  - code: lc:read
+    group: "L/C"
+    implicit: false
+    description: "Xem thư tín dụng của hợp đồng"
+  - code: lc:manage
+    group: "L/C"
+    implicit: false
+    description: "Tạo, sửa, chuyển trạng thái thư tín dụng"
   - code: document:read
     group: "Chứng từ"
     implicit: false
@@ -106,6 +118,10 @@ permissions:
     group: "Chứng từ"
     implicit: false
     description: ""
+  - code: document:partner_submit
+    group: "Chứng từ"
+    implicit: false
+    description: "Đối tác tạo và nộp chứng từ do phía mình lập"
   - code: shipment:read
     group: "Lô hàng"
     implicit: false
@@ -192,6 +208,7 @@ roles:
       - report:export
       - ai_approval:read
       - ai_approval:manage
+      - lc:read
   - code: NV_KINH_DOANH
     realm: INTERNAL
     proposed: false
@@ -213,6 +230,7 @@ roles:
       - document:download
       - shipment:read
       - report:view
+      - lc:read
   - code: NV_CHUNG_TU
     realm: INTERNAL
     proposed: false
@@ -229,6 +247,8 @@ roles:
       - document:download
       - shipment:read
       - report:view
+      - lc:read
+      - lc:manage
   - code: LOGISTICS
     realm: INTERNAL
     proposed: false
@@ -277,6 +297,8 @@ roles:
       - finance:revalue
       - report:view
       - report:export
+      - lc:read
+      - lc:manage
   - code: HAI_QUAN_XEM
     realm: INTERNAL
     proposed: false
@@ -305,8 +327,10 @@ roles:
   - code: DOI_TAC
     realm: PARTNER
     proposed: false
-    description: "Đối tác bên ngoài: chỉ xem đơn và chứng từ của mình"
+    description: "Đối tác bên ngoài: xem đơn và chứng từ của mình, xác nhận đơn, nộp chứng từ do mình lập"
     permissions:
       - order:read
       - document:read
       - document:download
+      - order:confirm
+      - document:partner_submit

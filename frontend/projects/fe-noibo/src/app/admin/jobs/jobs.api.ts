@@ -11,7 +11,7 @@ import type {
   RunFilter,
 } from './jobs.logic';
 
-/** Cổng dữ liệu màn hình job định kỳ. Hai cài đặt: HttpJobsApi (gọi finance và logistics) và FixtureJobsApi. */
+/** Cổng dữ liệu màn hình job định kỳ. Hai cài đặt: HttpJobsApi (gọi finance, logistics và trade) và FixtureJobsApi. */
 export interface JobsApi {
   /** Mọi job của mọi service, chưa sắp xếp (dùng mergeJobLists). */
   listJobs(): Observable<JobListResult>;

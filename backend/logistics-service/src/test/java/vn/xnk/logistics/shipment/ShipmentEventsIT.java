@@ -1,6 +1,7 @@
 package vn.xnk.logistics.shipment;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.within;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -10,6 +11,8 @@ import com.networknt.schema.Schema;
 import com.networknt.schema.SchemaRegistry;
 import com.networknt.schema.SpecificationVersion;
 import java.io.InputStream;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -68,6 +71,37 @@ class ShipmentEventsIT extends LogisticsIntegrationTest {
         assertThat(p.path("branchId").asString()).isEqualTo(branch.toString());
         assertThat(p.path("fromStatus").asString()).isEqualTo("PLANNED");
         assertThat(p.path("toStatus").asString()).isEqualTo("BOOKED");
+        assertThat(p.path("atd").isNull()).isTrue();
+        assertThat(p.path("ata").isNull()).isTrue();
+    }
+
+    /** Finance và trade tính hạn từ atd và ata trong sự kiện, nên giá trị phải khớp với lô hàng. */
+    @Test
+    void departureAndArrivalTimesAreCarriedByTheEvent() throws Exception {
+        UUID branch = insertBranch();
+        UUID partner = UUID.randomUUID();
+        UUID shipment = insertShipment(insertRefOrder(partner, branch, "USD"), partner, branch, "BOOKED");
+        String token = register(internal(sub(), PLANNER, branch));
+
+        mvc.perform(changeStatus(token, shipment.toString(), "\"0\"", "IN_TRANSIT")).andExpect(status().isOk());
+        JsonNode departed = eventTo(shipment, "IN_TRANSIT");
+        assertThat(validate(departed)).isEmpty();
+        Instant atd = Instant.parse(departed.path("payload").path("atd").asString());
+        assertThat(atd).isCloseTo(Instant.now(), within(1, ChronoUnit.MINUTES));
+        assertThat(departed.path("payload").path("ata").isNull()).isTrue();
+
+        mvc.perform(changeStatus(token, shipment.toString(), "\"1\"", "ARRIVED")).andExpect(status().isOk());
+        JsonNode arrived = eventTo(shipment, "ARRIVED");
+        assertThat(validate(arrived)).isEmpty();
+        assertThat(Instant.parse(arrived.path("payload").path("atd").asString()))
+                .isCloseTo(atd, within(1, ChronoUnit.MILLIS));
+        assertThat(Instant.parse(arrived.path("payload").path("ata").asString())).isAfter(atd);
+    }
+
+    private JsonNode eventTo(UUID shipment, String toStatus) {
+        return JSON.readTree(jdbc.queryForObject("SELECT payload::text FROM outbox_event WHERE event_type = ? "
+                + "AND key = ? AND payload->'payload'->>'toStatus' = ?", String.class, EVENT, shipment.toString(),
+                toStatus));
     }
 
     @Test

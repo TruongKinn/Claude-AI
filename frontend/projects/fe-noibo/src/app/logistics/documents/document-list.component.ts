@@ -9,6 +9,7 @@ import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { LOGISTICS_API } from '../logistics.api';
 import type { DocumentItem, DocumentQuery, DocumentStatus, DocumentType } from '../logistics.models';
+import { isPartnerDocument } from './document.logic';
 import { documentStatusLabel, documentStatusTone, documentTypeLabel, type LogisticsTone } from '../logistics-labels';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
@@ -70,7 +71,7 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
         <tbody>
           @for (d of rows(); track d.id) {
             <tr>
-              <td>{{ d.no }}</td>
+              <td>{{ d.no }}@if (isPartner(d)) { <span class="xnk-status xnk-status--pending" i18n>{{ i18n.t('Đối tác nộp') }}</span>}</td>
               <td>{{ typeText(d.type) }}</td>
               <td>{{ partners.name(d.partnerId) }}</td>
               <td>
@@ -78,7 +79,7 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
               </td>
               <td class="xnk-num">{{ d.files?.length ?? 0 }}</td>
               <td class="xnk-num">{{ d.currentVersion ?? 1 }}</td>
-              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem chứng từ')" [routerLink]="['/documents', d.id]"></a>@if (d.status === 'DRAFT') {<ng-container *xnkHasPermission="'document:update'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa chứng từ')" [routerLink]="['/documents', d.id, 'edit']"></a></ng-container>}</td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem chứng từ')" [routerLink]="['/documents', d.id]"></a>@if (d.status === 'DRAFT' && !isPartner(d)) {<ng-container *xnkHasPermission="'document:update'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa chứng từ')" [routerLink]="['/documents', d.id, 'edit']"></a></ng-container>}</td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -98,6 +99,7 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
 })
 export class DocumentListComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
+  protected readonly isPartner = isPartnerDocument;
   private readonly api = inject(LOGISTICS_API);
   readonly partners = inject(PartnerDirectory);
 

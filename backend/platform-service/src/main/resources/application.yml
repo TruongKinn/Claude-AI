@@ -142,6 +142,12 @@ xnk:
     logistics-base-url: ${LOGISTICS_SERVICE_URL:http://localhost:8083}
     master-base-url: ${MASTER_SERVICE_URL:http://localhost:8081}
 
+  # AI đối chiếu chứng từ với đơn hàng. TẮT mặc định: bật lên là gửi nội dung chứng từ (hóa đơn, phiếu đóng gói) ra nhà
+  # cung cấp AI bên ngoài. Khóa API, model và địa chỉ dùng chung khối assistant ở trên. Giới hạn 10 lần/phút/người dùng.
+  document-check:
+    enabled: ${DOCUMENT_CHECK_ENABLED:false}
+    timeout: 120s
+
 management:
   endpoints:
     web:

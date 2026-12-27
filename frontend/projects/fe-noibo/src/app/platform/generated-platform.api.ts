@@ -4,7 +4,7 @@ import type { Observable } from 'rxjs';
 import { PlatformService } from 'api-client';
 import type { CursorPage } from '../master-data/master-data.api';
 import type { ChatMessage } from '../assistant/assistant.logic';
-import type { AssistantAnswer, AssistantProviders, DashboardSummary, NotificationPage, PlatformApi, ReportJob, ReportJobRequest, SearchHit, SearchQuery } from './platform.api';
+import type { AssistantAnswer, AssistantProviders, DashboardSummary, DocumentCheckItem, NotificationPage, PlatformApi, ReportJob, ReportJobRequest, SearchHit, SearchQuery } from './platform.api';
 
 /**
  * Cài đặt thật: gọi client sinh từ contracts/openapi/platform-service.yaml.
@@ -16,6 +16,7 @@ export class GeneratedPlatformApi implements PlatformApi {
   private readonly searchApi = inject(PlatformService.SearchApi);
   private readonly reports = inject(PlatformService.ReportsApi);
   private readonly assistant = inject(PlatformService.AssistantApi);
+  private readonly documentChecks = inject(PlatformService.DocumentChecksApi);
 
   listNotifications(query: { unread?: boolean; limit?: number; cursor?: string } = {}): Observable<NotificationPage> {
     return this.notifications.listNotifications(query).pipe(
@@ -80,5 +81,17 @@ export class GeneratedPlatformApi implements PlatformApi {
 
   assistantProviders(): Observable<AssistantProviders> {
     return this.assistant.assistantProviders().pipe(map((res) => ({ providers: res.providers, defaultProvider: res.defaultProvider })));
+  }
+
+  getDocumentCheckStatus(): Observable<{ enabled: boolean }> {
+    return this.documentChecks.getDocumentCheckStatus();
+  }
+
+  listDocumentChecks(documentId: string): Observable<DocumentCheckItem[]> {
+    return this.documentChecks.listDocumentChecks({ documentId }) as unknown as Observable<DocumentCheckItem[]>;
+  }
+
+  runDocumentCheck(documentId: string): Observable<DocumentCheckItem> {
+    return this.documentChecks.runDocumentCheck({ documentCheckRequest: { documentId } }) as unknown as Observable<DocumentCheckItem>;
   }
 }

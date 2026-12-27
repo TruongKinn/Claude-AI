@@ -1,15 +1,22 @@
 package vn.xnk.trade.contract;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import vn.xnk.common.crypto.MoneyAmountConverter;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+import org.hibernate.annotations.BatchSize;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import vn.xnk.trade.common.BaseEntity;
@@ -73,6 +80,13 @@ public class Contract extends BaseEntity {
     @Column(name = "reject_reason", length = 1000)
     private String rejectReason;
 
+    /** Điều khoản thanh toán theo thứ tự; rỗng là chưa thỏa thuận. Nạp theo lô để danh sách không bị N+1. */
+    @ElementCollection
+    @CollectionTable(name = "contract_payment_term", joinColumns = @JoinColumn(name = "contract_id"))
+    @OrderColumn(name = "seq", nullable = false)
+    @BatchSize(size = 50)
+    private List<PaymentTerm> paymentTerms = new ArrayList<>();
+
     protected Contract() {
     }
 
@@ -107,6 +121,14 @@ public class Contract extends BaseEntity {
         this.signedDate = signedDate;
         this.validFrom = validFrom;
         this.validTo = validTo;
+    }
+
+    /** Thay toàn bộ điều khoản; không đổi gì thì giữ nguyên để không tăng phiên bản vô ích. */
+    public void replacePaymentTerms(List<PaymentTerm> terms) {
+        if (!List.copyOf(paymentTerms).equals(terms)) {
+            paymentTerms.clear();
+            paymentTerms.addAll(terms);
+        }
     }
 
     public void changeStatus(ContractStatus next) {
@@ -167,6 +189,10 @@ public class Contract extends BaseEntity {
 
     public LocalDate getValidTo() {
         return validTo;
+    }
+
+    public List<PaymentTerm> getPaymentTerms() {
+        return List.copyOf(paymentTerms);
     }
 
     public ContractStatus getStatus() {

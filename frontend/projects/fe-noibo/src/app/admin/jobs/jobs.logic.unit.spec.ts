@@ -36,9 +36,10 @@ const job = (overrides: Partial<JobSummary>): JobSummary => ({
 });
 
 describe('jobs.logic: đường dẫn theo service', () => {
-  it('ánh xạ đúng API của finance và logistics, service lạ trả null', () => {
+  it('ánh xạ đúng API của finance, logistics và trade, service lạ trả null', () => {
     expect(jobsBasePath('finance-service')).toBe('/api/finance/v1/jobs');
     expect(jobsBasePath('logistics-service')).toBe('/api/logistics/v1/jobs');
+    expect(jobsBasePath('trade-service')).toBe('/api/trade/v1/jobs');
     expect(jobsBasePath('platform-service')).toBeNull();
   });
 });

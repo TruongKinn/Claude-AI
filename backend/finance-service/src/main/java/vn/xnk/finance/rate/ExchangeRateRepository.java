@@ -1,6 +1,7 @@
 package vn.xnk.finance.rate;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -16,6 +17,9 @@ public interface ExchangeRateRepository extends JpaRepository<ExchangeRate, UUID
             LocalDate rateDate);
 
     Optional<ExchangeRate> findFirstByCurrencyAndRateDateAndSource(String currency, LocalDate rateDate, String source);
+
+    List<ExchangeRate> findAllByCurrencyAndRateDateBetweenOrderByRateDateAscFetchedAtAsc(String currency,
+            LocalDate from, LocalDate to);
 
     Optional<ExchangeRate> findFirstByCurrencyOrderByRateDateDesc(String currency);
 }

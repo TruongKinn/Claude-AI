@@ -2,12 +2,14 @@ import { InjectionToken } from '@angular/core';
 import type { Observable } from 'rxjs';
 import type {
   ContainerItem,
+  ContainerMilestonesBody,
   CursorPage,
   DocumentFileItem,
   DocumentItem,
   DocumentQuery,
   DocumentWriteBody,
   DownloadUrlItem,
+  FreeTimeBody,
   ShipmentDocumentCheckResult,
   ShipmentItem,
   ShipmentQuery,
@@ -19,6 +21,8 @@ import type {
   StockMovementItem,
   StockMovementQuery,
   StockMovementWriteBody,
+  StorageChargeItem,
+  StorageRiskQuery,
   WarehouseItem,
   WithEtag,
 } from './logistics.models';
@@ -47,6 +51,14 @@ export interface LogisticsApi {
   getShipment(id: string): Observable<WithEtag<ShipmentItem>>;
   changeShipmentStatus(id: string, etag: string, toStatus: ShipmentStatus, note?: string): Observable<ShipmentItem>;
   setShipmentContainers(id: string, containers: ContainerItem[]): Observable<ContainerItem[]>;
+  /** Đặt ngày miễn phí và đơn giá lưu container; chỉ lô SEA (shipment:manage). */
+  setShipmentFreeTime(id: string, etag: string, body: FreeTimeBody): Observable<ShipmentItem>;
+  /** Ghi ngày lấy container và ngày trả vỏ (shipment:manage). */
+  setContainerMilestones(id: string, containerId: string, body: ContainerMilestonesBody): Observable<ContainerItem>;
+  /** Phí lưu ước tính theo container tới hôm nay (shipment:read). */
+  getShipmentStorageCharges(id: string): Observable<StorageChargeItem[]>;
+  /** Container đang chạy ngày miễn phí hoặc đã quá, hạn gần nhất trước (shipment:read). */
+  listStorageRisks(query: StorageRiskQuery): Observable<StorageChargeItem[]>;
   getShipmentHistory(id: string): Observable<StatusHistoryItem[]>;
   /** Kiểm tra bộ chứng từ của lô hàng (shipment:read, ngoài phạm vi thì 404). */
   checkShipmentDocuments(id: string): Observable<ShipmentDocumentCheckResult>;

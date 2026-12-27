@@ -4,14 +4,22 @@ import type { Observable } from 'rxjs';
 import { FinanceService, MasterService } from 'api-client';
 import type { FinanceApi } from './finance.api';
 import type {
+  AccountAgingQuery,
+  AccountAgingResult,
   AccountItem,
   AccountItemQuery,
   CursorPage,
+  DueDateBody,
   ExchangeRateItem,
   ExchangeRateQuery,
   ExchangeRateWriteBody,
   JobRefItem,
+  LandedCostItem,
   OffsetPage,
+  OrderCostBody,
+  OrderCostItem,
+  OrderProfitItem,
+  OrderProfitQuery,
   PaymentItem,
   PaymentWriteBody,
   ReconciliationFileItem,
@@ -28,6 +36,7 @@ import type {
 export class GeneratedFinanceApi implements FinanceApi {
   private readonly rates = inject(FinanceService.ExchangeRatesApi);
   private readonly accountItems = inject(FinanceService.AccountItemsApi);
+  private readonly orderCosts = inject(FinanceService.OrderCostsApi);
   private readonly payments = inject(FinanceService.PaymentsApi);
   private readonly tax = inject(FinanceService.TaxApi);
   private readonly masterTax = inject(MasterService.TaxApi);
@@ -58,6 +67,44 @@ export class GeneratedFinanceApi implements FinanceApi {
 
   getAccountItem(id: string): Observable<AccountItem> {
     return this.accountItems.getAccountItem({ id }) as unknown as Observable<AccountItem>;
+  }
+
+  getAccountAging(query: AccountAgingQuery): Observable<AccountAgingResult> {
+    return this.accountItems.getAccountAging({ ...query } as FinanceService.GetAccountAgingRequestParams) as Observable<AccountAgingResult>;
+  }
+
+  setAccountItemDueDate(id: string, body: DueDateBody): Observable<AccountItem> {
+    return this.accountItems.setAccountItemDueDate({ id, dueDateWrite: body }) as unknown as Observable<AccountItem>;
+  }
+
+  listOrderCosts(orderId: string): Observable<OrderCostItem[]> {
+    return this.orderCosts.listOrderCosts({ id: orderId }) as Observable<OrderCostItem[]>;
+  }
+
+  createOrderCost(orderId: string, body: OrderCostBody, idempotencyKey: string): Observable<OrderCostItem> {
+    return this.orderCosts.createOrderCost({
+      id: orderId,
+      idempotencyKey,
+      orderCostWrite: body as FinanceService.OrderCostWrite,
+    }) as Observable<OrderCostItem>;
+  }
+
+  voidOrderCost(orderId: string, costId: string, reason: string): Observable<OrderCostItem> {
+    return this.orderCosts.voidOrderCost({ id: orderId, costId, rejectRequest: { reason } }) as Observable<OrderCostItem>;
+  }
+
+  getOrderLandedCost(orderId: string): Observable<LandedCostItem> {
+    return this.orderCosts.getOrderLandedCost({ id: orderId }) as Observable<LandedCostItem>;
+  }
+
+  getOrderProfit(orderId: string): Observable<OrderProfitItem> {
+    return this.orderCosts.getOrderProfit({ id: orderId });
+  }
+
+  listOrderProfits(query: OrderProfitQuery): Observable<CursorPage<OrderProfitItem>> {
+    return this.orderCosts
+      .listOrderProfits({ ...query })
+      .pipe(map((page) => ({ items: page.items as OrderProfitItem[], nextCursor: page.nextCursor ?? null })));
   }
 
   recordPayment(body: PaymentWriteBody, idempotencyKey: string): Observable<PaymentItem> {

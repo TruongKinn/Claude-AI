@@ -24,6 +24,12 @@ export type ShipmentStatus =
   | 'CANCELLED';
 export type ShipmentMode = 'SEA' | 'AIR';
 
+/** Nơi lập chứng từ: nhân viên nội bộ hay đối tác trên cổng. Thiếu giá trị thì coi là nội bộ. */
+export type DocumentSource = 'INTERNAL' | 'PARTNER';
+
+export type StorageChargeKind = 'DEMURRAGE' | 'DETENTION';
+export type StorageChargeState = 'NOT_STARTED' | 'RUNNING' | 'EXPIRING' | 'EXCEEDED' | 'STOPPED';
+
 export type MovementType = 'IN' | 'OUT' | 'ADJUST';
 
 /** Ghi chứng từ (POST/PATCH). */
@@ -55,6 +61,7 @@ export interface DocumentItem extends DocumentWriteBody {
   submittedBy?: string | null;
   approvedBy?: string | null;
   rejectReason?: string | null;
+  source?: DocumentSource;
   currentVersion?: number;
   files?: DocumentFileItem[];
   version?: number;
@@ -99,6 +106,50 @@ export interface ContainerItem {
   containerNo: string;
   type?: string;
   sealNo?: string;
+  /** Các trường chỉ đọc: không gửi lại khi lưu danh sách container. Ngày dạng yyyy-MM-dd. */
+  id?: string;
+  gateOutDate?: string | null;
+  emptyReturnedDate?: string | null;
+}
+
+/** Ngày miễn phí và đơn giá mỗi container mỗi ngày (PUT /shipments/{id}/free-time). */
+export interface FreeTimeBody {
+  demurrageFreeDays?: number | null;
+  detentionFreeDays?: number | null;
+  /** Chuỗi thập phân tối đa 4 chữ số lẻ. */
+  demurrageDailyRate?: string | null;
+  detentionDailyRate?: string | null;
+  /** Bắt buộc khi có đơn giá. */
+  currency?: string | null;
+}
+
+/** Ngày lấy container khỏi cảng và ngày trả vỏ, dạng yyyy-MM-dd; null là chưa có. */
+export interface ContainerMilestonesBody {
+  gateOutDate: string | null;
+  emptyReturnedDate: string | null;
+}
+
+/** Phí lưu ước tính của một container theo một loại phí, tính tới hôm nay. */
+export interface StorageChargeItem {
+  shipmentId: string;
+  shipmentNo: string;
+  containerId: string;
+  containerNo: string;
+  kind: StorageChargeKind;
+  state: StorageChargeState;
+  lastFreeDate?: string | null;
+  /** Âm khi đã quá. */
+  daysLeft?: number | null;
+  chargeableDays: number;
+  /** null khi chưa có đơn giá. */
+  estimatedAmount?: string | null;
+  currency?: string | null;
+}
+
+export interface StorageRiskQuery {
+  /** Chi nhánh đang làm việc; bỏ trống là mọi chi nhánh trong phạm vi. */
+  branchId?: string;
+  limit?: number;
 }
 
 export interface ShipmentItem extends ShipmentWriteBody {
@@ -110,6 +161,7 @@ export interface ShipmentItem extends ShipmentWriteBody {
   atd?: string | null;
   ata?: string | null;
   containers?: ContainerItem[];
+  freeTime?: FreeTimeBody | null;
   version?: number;
 }
 

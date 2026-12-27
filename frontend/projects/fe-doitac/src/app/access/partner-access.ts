@@ -5,6 +5,8 @@ export const PARTNER_PERMISSIONS = {
   orderRead: 'order:read',
   documentRead: 'document:read',
   documentDownload: 'document:download',
+  orderConfirm: 'order:confirm',
+  documentSubmit: 'document:partner_submit',
 } as const;
 
 /**

@@ -26,11 +26,11 @@ class PermissionMatrixTest {
     }
 
     @Test
-    void partnerRoleIsOnlyInPartnerRealmAndHasNoWritePermission() {
+    void partnerRoleIsOnlyInPartnerRealmAndHasOnlyItsOwnWritePermissions() {
         PermissionMatrix.Role partner = matrix.role("DOI_TAC");
         assertThat(partner.realm()).isEqualTo("PARTNER");
         assertThat(partner.permissions()).containsExactlyInAnyOrder(
-                "order:read", "document:read", "document:download");
+                "order:read", "document:read", "document:download", "order:confirm", "document:partner_submit");
         assertThat(matrix.roles()).filteredOn(r -> !r.code().equals("DOI_TAC"))
                 .allSatisfy(r -> assertThat(r.realm()).isEqualTo("INTERNAL"));
     }

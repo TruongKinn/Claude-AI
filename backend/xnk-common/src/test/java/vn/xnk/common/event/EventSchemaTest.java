@@ -20,13 +20,16 @@ class EventSchemaTest {
             "user.scope_changed", "partner.changed", "branch.changed", "product.changed", "tax_rate.changed",
             "contract.approved", "order.created", "order.approved", "order.cancelled",
             "document.submitted", "document.approved", "document.rejected", "shipment.status_changed",
-            "payment.received", "exchange_rate.updated", "audit.entry");
+            "payment.received", "exchange_rate.updated", "audit.entry", "order.partner_responded",
+            "lc.deadline_approaching", "account_item.due_soon", "account_item.due_today", "account_item.overdue",
+            "shipment.document_missing", "shipment.overdue_documents", "shipment.free_time_expiring",
+            "shipment.free_time_exceeded");
 
     private static final ObjectMapper JSON = new ObjectMapper();
 
     @Test
     void everyEventTypeHasASchemaFile() {
-        assertThat(EVENT_TYPES).hasSize(16);
+        assertThat(EVENT_TYPES).hasSize(25);
         for (String type : EVENT_TYPES) {
             assertThat(EventSchemaTest.class.getResource("/events/" + type + ".v1.json"))
                     .as("schema của %s", type).isNotNull();

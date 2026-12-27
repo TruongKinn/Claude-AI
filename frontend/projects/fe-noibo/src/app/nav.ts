@@ -23,6 +23,13 @@ export const NAV_ITEMS: readonly (NavItem & { permissions?: readonly PermissionC
     permissions: ['contract:read'],
   },
   {
+    label: 'Thư tín dụng (L/C)',
+    route: '/letters-of-credit',
+    group: 'Nghiệp vụ',
+    icon: 'wallet',
+    permissions: ['lc:read'],
+  },
+  {
     label: 'Đơn hàng',
     route: '/orders',
     group: 'Nghiệp vụ',
@@ -44,6 +51,13 @@ export const NAV_ITEMS: readonly (NavItem & { permissions?: readonly PermissionC
     permissions: ['shipment:read'],
   },
   {
+    label: 'Phí lưu container',
+    route: '/storage-risks',
+    group: 'Nghiệp vụ',
+    icon: 'clock',
+    permissions: ['shipment:read'],
+  },
+  {
     label: 'Tồn kho',
     route: '/inventory',
     group: 'Nghiệp vụ',
@@ -56,6 +70,13 @@ export const NAV_ITEMS: readonly (NavItem & { permissions?: readonly PermissionC
     group: 'Quản lý',
     icon: 'wallet',
     groupIcon: 'chart',
+    permissions: ['finance:view'],
+  },
+  {
+    label: 'Lãi/lỗ đơn xuất',
+    route: '/order-profits',
+    group: 'Quản lý',
+    icon: 'chart',
     permissions: ['finance:view'],
   },
   {

@@ -17,6 +17,7 @@ export * from './lib/access/has-permission.directive';
 export * from './lib/http/problem-details';
 export * from './lib/http/problem-details.interceptor';
 export * from './lib/http/idempotency-key.interceptor';
+export * from './lib/http/idempotent-action';
 export * from './lib/http/rate-limit-retry.interceptor';
 export * from './lib/i18n/xnk-i18n';
 export * from './lib/layout/app-shell.component';

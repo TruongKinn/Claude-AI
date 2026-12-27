@@ -58,6 +58,36 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: [PARTNER_PERMISSIONS.documentRead] },
       },
+      modalRoute({
+        path: 'documents/new',
+        title: 'Nộp chứng từ',
+        perms: [PARTNER_PERMISSIONS.documentRead, PARTNER_PERMISSIONS.documentSubmit],
+        listPath: '/documents',
+        list: () =>
+          import('./documents/partner-document-list.component').then(
+            (m) => m.PartnerDocumentListComponent,
+          ),
+        form: () =>
+          import('./documents/partner-document-upload.component').then(
+            (m) => m.PartnerDocumentUploadComponent,
+          ),
+        width: 640,
+      }),
+      modalRoute({
+        path: 'documents/:id/upload',
+        title: 'Tiếp tục nộp chứng từ',
+        perms: [PARTNER_PERMISSIONS.documentRead, PARTNER_PERMISSIONS.documentSubmit],
+        listPath: '/documents',
+        list: () =>
+          import('./documents/partner-document-list.component').then(
+            (m) => m.PartnerDocumentListComponent,
+          ),
+        form: () =>
+          import('./documents/partner-document-upload.component').then(
+            (m) => m.PartnerDocumentUploadComponent,
+          ),
+        width: 640,
+      }),
       { path: '**', redirectTo: '' },
     ],
   },

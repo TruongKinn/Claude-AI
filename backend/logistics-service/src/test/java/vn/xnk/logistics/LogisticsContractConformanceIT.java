@@ -43,6 +43,11 @@ class LogisticsContractConformanceIT extends LogisticsIntegrationTest {
         assertConforms("/warehouses", "/stock-movements", "/stock-balances");
     }
 
+    @Test
+    void storageRiskAndPartnerDocumentEndpointsConformToTheContract() throws Exception {
+        assertConforms("/storage-risks", "/partner-documents");
+    }
+
     /** So khớp hai chiều giữa các đường dẫn bắt đầu bằng một trong các tiền tố với logistics-service.yaml. */
     private void assertConforms(String... prefixes) throws Exception {
         Set<Operation> contract = ContractConformanceSupport.readOperations(CONTRACT).stream()

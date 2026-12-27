@@ -57,31 +57,36 @@ Số phân vùng khởi điểm: 6 cho mỗi topic nghiệp vụ, 12 cho `xnk.au
 | `contract.submitted` | trade | Hợp đồng được nộp duyệt | `contractId`, `no`, `partnerId`, `branchId`, `currency`, `totalValue`, `requiredRole` |
 | `order.submitted` | trade | Đơn được nộp duyệt | `orderId`, `no`, `partnerId`, `branchId`, `currency`, `totalAmount` |
 | `order.created` | trade | Tạo đơn | `orderId`, `no`, `contractId`, `partnerId`, `branchId`, `currency`, `direction`, `totalAmount` |
-| `order.approved` | trade | Đơn được duyệt | `orderId`, `no`, `partnerId`, `branchId`, `currency`, `direction`, `totalAmount`, `orderDate`, `lines[]` (`productId`, `hsCode`, `quantity`, `lineTotal`) |
+| `order.approved` | trade | Đơn được duyệt | `orderId`, `no`, `partnerId`, `branchId`, `currency`, `direction`, `totalAmount`, `orderDate`, `lines[]` (`productId`, `hsCode`, `quantity`, `lineTotal`), tùy chọn `paymentTerms[]` (`percent`, `trigger`, `days`) |
 | `order.cancelled` | trade | Hủy đơn | `orderId`, `reason` |
 | `order.auto_approved` | trade | AI tự duyệt đơn (phát kèm `order.approved`) | `orderId`, `no`, `partnerId`, `branchId`, `currency`, `totalAmount` |
 | `document.submitted` | logistics | Nộp chứng từ | `documentId`, `no`, `type`, `orderId`, `partnerId`, `branchId`, `submittedBy` |
 | `document.approved` | logistics | Duyệt chứng từ | `documentId`, `type`, `orderId`, `partnerId`, `approvedBy` |
 | `document.rejected` | logistics | Từ chối chứng từ | `documentId`, `type`, `orderId`, `rejectedBy`, `reason` |
-| `shipment.status_changed` | logistics | Lô hàng đổi trạng thái | `shipmentId`, `no`, `orderId`, `partnerId`, `branchId`, `fromStatus`, `toStatus` |
+| `shipment.status_changed` | logistics | Lô hàng đổi trạng thái | `shipmentId`, `no`, `orderId`, `partnerId`, `branchId`, `fromStatus`, `toStatus`, tùy chọn `atd`, `ata` |
 | `payment.received` | finance | Ghi nhận thanh toán | `paymentId`, `partnerId`, `branchId`, `direction`, `currency`, `amount`, `paidAt` |
 | `exchange_rate.updated` | finance | Có tỷ giá mới hoặc đổi tay | `currency`, `rateDate`, `rateToBase`, `source`, `isCarriedOver` |
 | `job.failed` | finance, logistics | Job định kỳ thất bại liên tiếp đạt ngưỡng `xnk.jobs.failure-alert-threshold` (mỗi lần thất bại tiếp theo khi vẫn trên ngưỡng). Chỉ phát qua outbox, không phát cho từng lần chạy. `aggregateType = JobRun`, `aggregateId` là id lần chạy thất bại gần nhất | `jobName`, `service`, `consecutiveFailures`, `threshold`, `lastRunId`, `failedAt`, `errorMessage`; `actor` là `system = <tên job>` |
+| `order.partner_responded` | trade | Đối tác xác nhận đơn hoặc yêu cầu sửa | `orderId`, `no`, `partnerId`, `branchId`, `decision`, `note` |
+| `lc.deadline_approaching` | trade | Hạn L/C còn 7, 3, 1, 0 ngày, hoặc vừa quá hạn tối đa 7 ngày (nhắc bù một lần, `daysLeft` âm) | `lcId`, `lcNo`, `contractId`, `partnerId`, `branchId`, `deadlineType`, `deadline`, `daysLeft` |
+| `account_item.due_soon`, `account_item.due_today`, `account_item.overdue` | finance | Job nhắc nợ mỗi sáng. `days`: số ngày còn lại, 0, hoặc số ngày đã quá | `accountItemId`, `orderId`, `orderNo`, `partnerId`, `branchId`, `kind`, `currency`, `outstandingAmount`, `dueDate`, `days` |
+| `shipment.document_missing`, `shipment.overdue_documents` | logistics | Job nhắc chứng từ thiếu | `shipmentId`, `no`, `orderId`, `partnerId`, `branchId`, `recipientUserId`, `documentType`, `etaDate` |
+| `shipment.free_time_expiring`, `shipment.free_time_exceeded` | logistics | Job nhắc phí lưu container. `days`: số ngày còn lại hoặc đã quá | `shipmentId`, `no`, `partnerId`, `branchId`, `containerNo`, `kind`, `lastFreeDate`, `days` |
 | `audit.entry` | audit | Mọi thay đổi nghiệp vụ và lượt truy cập chứng từ | `kind` (`CHANGE`/`ACCESS`), `action`, `entityType`, `entityId`, `branchId`, `partnerId`, `before`, `after` (đã che dữ liệu nhạy cảm) |
 
 ## 4. Người tiêu thụ
 
 | Consumer (group) | Tiêu thụ | Hành động |
 |------------------|----------|-----------|
-| `platform.notification` | `contract.submitted`, `order.submitted`, `document.submitted`, `contract.approved`, `order.approved`, `order.auto_approved`, `order.cancelled`, `document.*`, `shipment.status_changed`, `payment.received`, `exchange_rate.updated` | Tạo `notification`, đẩy WebSocket, gửi email theo `notification_preference` (FR-027) |
+| `platform.notification` | `contract.submitted`, `order.submitted`, `document.submitted`, `contract.approved`, `order.approved`, `order.auto_approved`, `order.cancelled`, `document.*`, `shipment.status_changed`, `payment.received`, `exchange_rate.updated`, `order.partner_responded`, `lc.deadline_approaching`, `account_item.*`, `shipment.document_missing`, `shipment.overdue_documents`, `shipment.free_time_*` | Tạo `notification`, đẩy WebSocket, gửi email theo `notification_preference` (FR-027) |
 | `platform.search` | `order.*`, `document.*`, `partner.changed` | Cập nhật chỉ mục OpenSearch (FR-026) |
 | `platform.audit` | `xnk.audit.v1` | Ghi `audit_log` (FR-030, FR-031) |
 | `finance.orders` | `order.approved`, `order.cancelled` | Tạo hoặc hủy `account_item`, tính thuế ước tính |
-| `finance.shipments` | `shipment.status_changed` | Chốt thuế khi sang `CUSTOMS_CLEARANCE` |
+| `finance.shipments` | `shipment.status_changed` | Chốt thuế khi sang `CUSTOMS_CLEARANCE`; điền hạn công nợ khi sang `IN_TRANSIT` hoặc `ARRIVED` |
 | `finance.refs` | `partner.changed`, `tax_rate.changed` | Cập nhật bản sao tham chiếu |
 | `logistics.orders` | `order.approved`, `order.cancelled`, `partner.changed`, `branch.changed`, `product.changed` | Cập nhật `ref_*` |
 | `trade.refs` | `partner.changed`, `branch.changed`, `product.changed` | Cập nhật `ref_*` |
-| `trade.shipments` | `shipment.status_changed` | Chuyển đơn sang `IN_FULFILLMENT` và `COMPLETED` |
+| `trade.shipments` | `shipment.status_changed` | Chuyển đơn sang `IN_FULFILLMENT` và `COMPLETED`; điền ngày giao hàng của L/C khi sang `IN_TRANSIT` |
 | mọi service | `user.scope_changed` | Xóa cache `AccessContext` của người dùng đó |
 
 ## 5. Xử lý lỗi và thứ tự

@@ -11,6 +11,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import vn.xnk.common.crypto.MoneyAmountConverter;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -79,6 +80,17 @@ public class TradeOrder extends BaseEntity {
     @Column(name = "cancel_reason", length = 1000)
     private String cancelReason;
 
+    /** Phản hồi của đối tác trên cổng; không ảnh hưởng luồng nội bộ. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "partner_confirmation", nullable = false, length = 20)
+    private PartnerConfirmation partnerConfirmation = PartnerConfirmation.PENDING;
+
+    @Column(name = "partner_note", length = 1000)
+    private String partnerNote;
+
+    @Column(name = "partner_responded_at")
+    private Instant partnerRespondedAt;
+
     @OneToMany(mappedBy = "tradeOrder", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("lineNo ASC")
     private List<OrderLine> lines = new ArrayList<>();
@@ -139,6 +151,24 @@ public class TradeOrder extends BaseEntity {
 
     public void cancelWith(String reason) {
         this.cancelReason = reason;
+    }
+
+    public void recordPartnerResponse(PartnerConfirmation response, String note, Instant at) {
+        this.partnerConfirmation = response;
+        this.partnerNote = note;
+        this.partnerRespondedAt = at;
+    }
+
+    public PartnerConfirmation getPartnerConfirmation() {
+        return partnerConfirmation;
+    }
+
+    public String getPartnerNote() {
+        return partnerNote;
+    }
+
+    public Instant getPartnerRespondedAt() {
+        return partnerRespondedAt;
     }
 
     public String getNo() {

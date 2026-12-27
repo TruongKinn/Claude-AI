@@ -5,10 +5,13 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -52,6 +55,34 @@ public class ExchangeRateService {
     public Optional<ExchangeRate> find(String currency, LocalDate date) {
         return rates.findFirstByCurrencyAndRateDateOrderByFetchedAtDesc(currency, date)
                 .or(() -> rates.findFirstByCurrencyAndRateDateLessThanOrderByRateDateDescFetchedAtDesc(currency, date));
+    }
+
+    public record RateKey(String currency, LocalDate date) {
+    }
+
+    /**
+     * Như {@link #find} cho nhiều cặp (đồng tiền, ngày) với số truy vấn cố định mỗi đồng tiền. Cặp không có tỷ giá nào thì
+     * không có trong kết quả.
+     */
+    @Transactional(readOnly = true)
+    public Map<RateKey, ExchangeRate> findAll(Collection<RateKey> keys) {
+        Map<String, TreeSet<LocalDate>> datesByCurrency = new HashMap<>();
+        keys.forEach(k -> datesByCurrency.computeIfAbsent(k.currency(), c -> new TreeSet<>()).add(k.date()));
+        Map<RateKey, ExchangeRate> result = new HashMap<>();
+        datesByCurrency.forEach((currency, dates) -> {
+            LocalDate from = find(currency, dates.first()).map(ExchangeRate::getRateDate).orElse(dates.first());
+            TreeMap<LocalDate, ExchangeRate> byDate = new TreeMap<>();
+            // Cùng ngày nhiều nguồn: bản tải về sau cùng ghi đè, đúng quy tắc của find.
+            rates.findAllByCurrencyAndRateDateBetweenOrderByRateDateAscFetchedAtAsc(currency, from, dates.last())
+                    .forEach(r -> byDate.put(r.getRateDate(), r));
+            for (LocalDate date : dates) {
+                Map.Entry<LocalDate, ExchangeRate> entry = byDate.floorEntry(date);
+                if (entry != null) {
+                    result.put(new RateKey(currency, date), entry.getValue());
+                }
+            }
+        });
+        return result;
     }
 
     /** Như {@link #find} nhưng ném lỗi khi không có tỷ giá nào: giao dịch không được ghi sổ với tỷ giá thiếu. */

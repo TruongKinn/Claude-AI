@@ -21,6 +21,8 @@ import vn.xnk.common.util.Ids;
 import vn.xnk.common.web.CursorPage;
 import vn.xnk.common.web.ETagSupport;
 import vn.xnk.logistics.shipment.ShipmentDtos.Container;
+import vn.xnk.logistics.shipment.ShipmentDtos.ContainerMilestones;
+import vn.xnk.logistics.shipment.ShipmentDtos.FreeTime;
 import vn.xnk.logistics.shipment.ShipmentDtos.HistoryView;
 import vn.xnk.logistics.shipment.ShipmentDtos.StatusChange;
 import vn.xnk.logistics.shipment.ShipmentDtos.View;
@@ -91,6 +93,22 @@ public class ShipmentController {
     public List<Container> setShipmentContainers(@PathVariable UUID id,
             @Valid @RequestBody List<Container> body) {
         return shipments.setContainers(resolver.current(), id, body);
+    }
+
+    @PutMapping("/{id}/containers/{containerId}/milestones")
+    @RequiresPermission("shipment:manage")
+    public Container setContainerMilestones(@PathVariable UUID id, @PathVariable UUID containerId,
+            @Valid @RequestBody ContainerMilestones body) {
+        return shipments.setContainerMilestones(resolver.current(), id, containerId, body);
+    }
+
+    @PutMapping("/{id}/free-time")
+    @RequiresPermission("shipment:manage")
+    public ResponseEntity<View> setShipmentFreeTime(@PathVariable UUID id,
+            @RequestHeader(value = "If-Match", required = false) String ifMatch,
+            @Valid @RequestBody FreeTime body) {
+        View updated = shipments.setFreeTime(resolver.current(), id, ETagSupport.requireVersion(ifMatch), body);
+        return ResponseEntity.ok().eTag(ETagSupport.etag(updated.version())).body(updated);
     }
 
     @GetMapping("/{id}/history")

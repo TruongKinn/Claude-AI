@@ -29,6 +29,8 @@ import { OrderStatus } from '../model/order-status.model';
 // @ts-ignore
 import { OrderWrite } from '../model/order-write.model';
 // @ts-ignore
+import { PartnerConfirmationWrite } from '../model/partner-confirmation-write.model';
+// @ts-ignore
 import { Problem } from '../model/problem.model';
 // @ts-ignore
 import { RejectRequest } from '../model/reject-request.model';
@@ -52,6 +54,13 @@ export interface CancelOrderRequestParams {
     /** Giá trị ETag (version) của tài nguyên đang sửa. */
     ifMatch: string;
     cancelOrderRequest?: CancelOrderRequest;
+}
+
+export interface ConfirmOrderByPartnerRequestParams {
+    id: string;
+    /** UUID do client sinh, giữ nguyên khi thử lại. Hiệu lực 24 giờ. */
+    idempotencyKey: string;
+    partnerConfirmationWrite: PartnerConfirmationWrite;
 }
 
 export interface CreateOrderRequestParams {
@@ -255,6 +264,88 @@ export class OrdersApi extends BaseService {
             {
                 context: localVarHttpContext,
                 body: cancelOrderRequest,
+                responseType: <any>responseType_,
+                ...(withCredentials ? { withCredentials } : {}),
+                headers: localVarHeaders,
+                observe: observe,
+                ...(localVarTransferCache !== undefined ? { transferCache: localVarTransferCache } : {}),
+                reportProgress: reportProgress
+            }
+        );
+    }
+
+    /**
+     * Đối tác xác nhận đơn hoặc yêu cầu sửa; đơn phải APPROVED hoặc IN_FULFILLMENT, CONFIRMED là cuối
+     * @endpoint post /orders/{id}/partner-confirmation
+     * @param requestParameters
+     * @param observe set whether or not to return the data Observable as the body, response or events. defaults to returning the body.
+     * @param reportProgress flag to report request and response progress.
+     * @param options additional options
+     */
+    public confirmOrderByPartner(requestParameters: ConfirmOrderByPartnerRequestParams, observe?: 'body', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<Order>;
+    public confirmOrderByPartner(requestParameters: ConfirmOrderByPartnerRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<Order>>;
+    public confirmOrderByPartner(requestParameters: ConfirmOrderByPartnerRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<Order>>;
+    public confirmOrderByPartner(requestParameters: ConfirmOrderByPartnerRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
+        const id = requestParameters?.id;
+        if (id === null || id === undefined) {
+            throw new Error('Required parameter id was null or undefined when calling confirmOrderByPartner.');
+        }
+        const idempotencyKey = requestParameters?.idempotencyKey;
+        if (idempotencyKey === null || idempotencyKey === undefined) {
+            throw new Error('Required parameter idempotencyKey was null or undefined when calling confirmOrderByPartner.');
+        }
+        const partnerConfirmationWrite = requestParameters?.partnerConfirmationWrite;
+        if (partnerConfirmationWrite === null || partnerConfirmationWrite === undefined) {
+            throw new Error('Required parameter partnerConfirmationWrite was null or undefined when calling confirmOrderByPartner.');
+        }
+
+        let localVarHeaders = this.defaultHeaders;
+        if (idempotencyKey !== undefined && idempotencyKey !== null) {
+            localVarHeaders = localVarHeaders.set('Idempotency-Key', String(idempotencyKey));
+        }
+
+        // authentication (bearerAuth) required
+        localVarHeaders = this.configuration.addCredentialToHeaders('bearerAuth', 'Authorization', localVarHeaders, 'Bearer ');
+
+        const localVarHttpHeaderAcceptSelected: string | undefined = options?.httpHeaderAccept ?? this.configuration.selectHeaderAccept([
+            'application/json',
+            'application/problem+json'
+        ]);
+        if (localVarHttpHeaderAcceptSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Accept', localVarHttpHeaderAcceptSelected);
+        }
+
+        const localVarHttpContext: HttpContext = options?.context ?? new HttpContext();
+
+        const localVarTransferCache: boolean = options?.transferCache ?? true;
+
+
+        // to determine the Content-Type header
+        const consumes: string[] = [
+            'application/json'
+        ];
+        const httpContentTypeSelected: string | undefined = this.configuration.selectHeaderContentType(consumes);
+        if (httpContentTypeSelected !== undefined) {
+            localVarHeaders = localVarHeaders.set('Content-Type', httpContentTypeSelected);
+        }
+
+        let responseType_: 'text' | 'json' | 'blob' = 'json';
+        if (localVarHttpHeaderAcceptSelected) {
+            if (localVarHttpHeaderAcceptSelected.startsWith('text')) {
+                responseType_ = 'text';
+            } else if (this.configuration.isJsonMime(localVarHttpHeaderAcceptSelected)) {
+                responseType_ = 'json';
+            } else {
+                responseType_ = 'blob';
+            }
+        }
+
+        let localVarPath = `/orders/${this.configuration.encodeParam({name: "id", value: id, in: "path", style: "simple", explode: false, dataType: "string", dataFormat: "uuid"})}/partner-confirmation`;
+        const { basePath, withCredentials } = this.configuration;
+        return this.httpClient.request<Order>('post', `${basePath}${localVarPath}`,
+            {
+                context: localVarHttpContext,
+                body: partnerConfirmationWrite,
                 responseType: <any>responseType_,
                 ...(withCredentials ? { withCredentials } : {}),
                 headers: localVarHeaders,

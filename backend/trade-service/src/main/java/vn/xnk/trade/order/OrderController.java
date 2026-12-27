@@ -24,6 +24,7 @@ import vn.xnk.trade.common.Direction;
 import vn.xnk.trade.order.OrderDtos.CancelRequest;
 import vn.xnk.trade.order.OrderDtos.OrderView;
 import vn.xnk.trade.order.OrderDtos.OrderWrite;
+import vn.xnk.trade.order.OrderDtos.PartnerConfirmationWrite;
 import vn.xnk.trade.order.OrderDtos.RejectRequest;
 import vn.xnk.trade.order.OrderService.OrderFilter;
 
@@ -111,6 +112,16 @@ public class OrderController {
             @RequestHeader(value = "If-Match", required = false) String ifMatch,
             @Valid @RequestBody RejectRequest body) {
         OrderView view = orders.reject(resolver.current(), id, ETagSupport.requireVersion(ifMatch), body.reason());
+        return ResponseEntity.ok().eTag(ETagSupport.etag(view.version())).body(view);
+    }
+
+    /** Chỉ đối tác gọi; không dùng If-Match vì trạng thái phản hồi tự chặn trả lời hai lần (khóa dòng ở service). */
+    @PostMapping("/{id}/partner-confirmation")
+    @RequiresPermission("order:confirm")
+    @Operation(operationId = "confirmOrderByPartner")
+    public ResponseEntity<OrderView> confirmByPartner(@PathVariable UUID id,
+            @Valid @RequestBody PartnerConfirmationWrite body) {
+        OrderView view = orders.confirmByPartner(resolver.current(), id, body.decision(), body.note());
         return ResponseEntity.ok().eTag(ETagSupport.etag(view.version())).body(view);
     }
 

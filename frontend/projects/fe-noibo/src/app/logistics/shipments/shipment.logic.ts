@@ -63,7 +63,7 @@ export interface ShipmentFormValue {
 
 /**
  * Form → thân yêu cầu tạo lô hàng. Chỉ gửi số vận đơn đúng chế độ. API nhận thời điểm, còn các màn hình hiển thị
- * phần ngày của chuỗi UTC, nên gửi 00:00 UTC (07:00 giờ Việt Nam) để ngày hiện ra đúng ngày đã chọn.
+ * ngày theo giờ Việt Nam (instantDateText), nên gửi 00:00 UTC (07:00 giờ Việt Nam) để ngày hiện ra đúng ngày đã chọn.
  */
 export function toShipmentWriteBody(v: ShipmentFormValue): ShipmentWriteBody {
   const text = (s: string) => s.trim() || undefined;

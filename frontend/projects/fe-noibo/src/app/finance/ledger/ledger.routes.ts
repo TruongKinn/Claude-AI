@@ -3,6 +3,7 @@ import { permissionGuard } from 'shared-ui';
 import { modalRoute } from '../../shared/form-modal.component';
 import { resolveMasterDataSource } from '../../master-data/provide-master-data';
 import { provideFinance } from '../provide-finance';
+import { AccountAgingComponent } from './account-aging.component';
 import { AccountItemDetailComponent } from './account-item-detail.component';
 import { AccountItemListComponent } from './account-item-list.component';
 import { PaymentFormComponent } from './payment-form.component';
@@ -21,6 +22,14 @@ export const LEDGER_ROUTES: Routes = [
         path: '',
         component: AccountItemListComponent,
         title: 'Công nợ',
+        canActivate: [permissionGuard],
+        data: { permissions: ['finance:view'] },
+      },
+      // Đặt trước ':id' để "aging" không bị coi là mã công nợ.
+      {
+        path: 'aging',
+        component: AccountAgingComponent,
+        title: 'Tuổi nợ',
         canActivate: [permissionGuard],
         data: { permissions: ['finance:view'] },
       },

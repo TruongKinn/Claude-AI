@@ -6,6 +6,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Year;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.jpa.domain.Specification;
@@ -97,12 +98,14 @@ public class ContractService {
     public ContractView create(AccessContext ctx, UUID id, ContractWrite cmd) {
         BigDecimal value = parseValue(cmd.totalValue());
         validateDates(cmd.validFrom(), cmd.validTo());
+        List<PaymentTerm> terms = PaymentTerms.parse(cmd.paymentTerms());
         checkScope(ctx, cmd.branchId(), cmd.partnerId(), cmd.currency());
         requireActivePartner(cmd.partnerId());
         policy.enforceUserLimit(ctx, cmd.currency(), value);
         Contract contract = new Contract(id, nextNo(), cmd.partnerId(), cmd.branchId(), cmd.direction(),
                 cmd.incoterm(), blankToNull(cmd.incotermPlace()), cmd.currency(), value, cmd.signedDate(),
                 cmd.validFrom(), cmd.validTo());
+        contract.replacePaymentTerms(terms);
         contracts.saveAndFlush(contract);
         return view(contract);
     }
@@ -115,6 +118,7 @@ public class ContractService {
         checkVersion(contract, expectedVersion);
         BigDecimal value = parseValue(cmd.totalValue());
         validateDates(cmd.validFrom(), cmd.validTo());
+        List<PaymentTerm> terms = PaymentTerms.parse(cmd.paymentTerms());
         boolean relevant = !contract.getPartnerId().equals(cmd.partnerId())
                 || !contract.getCurrency().equals(cmd.currency())
                 || contract.getDirection() != cmd.direction()
@@ -126,6 +130,7 @@ public class ContractService {
         contract.update(cmd.partnerId(), cmd.branchId(), cmd.direction(), cmd.incoterm(),
                 blankToNull(cmd.incotermPlace()), cmd.currency(), value, cmd.signedDate(), cmd.validFrom(),
                 cmd.validTo());
+        contract.replacePaymentTerms(terms);
         contract.changeStatus(next);
         if (next == ContractStatus.PENDING_APPROVAL) {
             recordSubmission(contract, ctx);
@@ -224,7 +229,8 @@ public class ContractService {
                 "branchId", contract.getBranchId().toString(),
                 "currency", contract.getCurrency(),
                 "totalValue", contract.getTotalValue().toPlainString(),
-                "requiredRole", decision.requiredRole()));
+                // Rỗng khi không cần Giám đốc: Map.of không nhận null.
+                "requiredRole", decision.requiredRole() == null ? "" : decision.requiredRole()));
     }
 
     private ContractApproval pendingApproval(Contract contract) {
@@ -291,8 +297,8 @@ public class ContractService {
                 .orElse(false);
         return new ContractView(c.getId(), c.getNo(), c.getPartnerId(), c.getBranchId(), c.getDirection(),
                 c.getIncoterm(), c.getIncotermPlace(), c.getCurrency(), c.getTotalValue().toPlainString(),
-                c.getSignedDate(), c.getValidFrom(), c.getValidTo(), c.getStatus(), director, c.getSubmittedBy(),
-                c.getApprovedBy(), c.getRejectReason(), c.getVersion());
+                c.getSignedDate(), c.getValidFrom(), c.getValidTo(), PaymentTerms.view(c.getPaymentTerms()),
+                c.getStatus(), director, c.getSubmittedBy(), c.getApprovedBy(), c.getRejectReason(), c.getVersion());
     }
 
     private static String blankToNull(String value) {

@@ -11,6 +11,7 @@ import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
 import { OrderTaxPanelComponent } from '../../finance/tax/order-tax-panel.component';
+import { OrderFinancePanelComponent } from '../../finance/costs/order-finance-panel.component';
 import { provideFinance } from '../../finance/provide-finance';
 import { resolveMasterDataSource } from '../../master-data/provide-master-data';
 import type { OrderItem } from '../models';
@@ -25,12 +26,13 @@ import {
   tradeErrorMessage,
   type TradeTone,
 } from '../trade-labels';
+import { partnerConfirmationLabel, partnerConfirmationTone, visiblePartnerConfirmation } from './partner-confirmation.logic';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
 /** Chi tiết đơn hàng (/orders/:id): thông tin, dòng hàng và các nút theo trạng thái và quyền (orderActions). */
 @Component({
   selector: 'xnk-order-detail-page',
-  imports: [NzTableModule, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, OrderTaxPanelComponent],
+  imports: [NzTableModule, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, OrderTaxPanelComponent, OrderFinancePanelComponent],
   providers: provideFinance(resolveMasterDataSource(document)),
   styles: [
     LIST_PAGE_STYLES,
@@ -92,6 +94,10 @@ import { NzTableModule } from 'ng-zorro-antd/table';
         font: inherit;
         cursor: pointer;
       }
+      .partner-note {
+        white-space: pre-line;
+        overflow-wrap: anywhere;
+      }
       .total-row td {
         font-weight: 600;
         border-top: 2px solid var(--xnk-rule);
@@ -144,6 +150,14 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 
       <xnk-order-tax-panel [orderId]="o.id" />
 
+      @if (canViewFinance()) {
+        @defer {
+          <xnk-order-finance-panel [orderId]="o.id" [direction]="o.direction" [currency]="o.currency" />
+        } @error {
+          <p class="error-text" role="alert" i18n>{{ i18n.t('Không tải được phần chi phí và lãi lỗ. Tải lại trang rồi thử lại.') }}</p>
+        }
+      }
+
       <div class="layout">
         <section class="card" aria-labelledby="order-info">
           <h2 class="card__title" id="order-info" i18n>{{ i18n.t('Thông tin đơn') }}</h2>
@@ -160,6 +174,22 @@ import { NzTableModule } from 'ng-zorro-antd/table';
             <dd><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(o.status)">{{ statusText(o.status) }}</span></dd>
           </dl>
         </section>
+
+        @if (partnerResponse(); as response) {
+          <section class="card" aria-labelledby="partner-response" data-testid="partner-response">
+            <h2 class="card__title" id="partner-response" i18n>{{ i18n.t('Phản hồi của đối tác') }}</h2>
+            <dl>
+              <dt i18n>{{ i18n.t('Trạng thái') }}</dt>
+              <dd><span [class]="'xnk-status xnk-status--' + partnerTone(response)">{{ partnerText(response) }}</span></dd>
+              @if (response !== 'PENDING') {
+                <dt i18n>{{ i18n.t('Thời điểm') }}</dt>
+                <dd class="xnk-num">{{ timeText(o.partnerRespondedAt) }}</dd>
+                <dt i18n>{{ i18n.t('Ghi chú') }}</dt>
+                <dd class="partner-note">{{ o.partnerNote || '—' }}</dd>
+              }
+            </dl>
+          </section>
+        }
 
         <section class="table-wrap" aria-labelledby="lines-title">
           <h2 class="card__title" id="lines-title" style="padding: 16px 16px 0; margin: 0" i18n>{{ i18n.t('Dòng hàng') }}</h2>
@@ -241,6 +271,14 @@ export class OrderDetailComponent implements OnInit {
     return o ? { label: orderStatusLabel(o.status), tone: orderStatusTone(o.status) } : null;
   });
 
+  readonly canViewFinance = computed(() => this.access.user()?.permissions.includes('finance:view') ?? false);
+  readonly partnerResponse = computed(() => {
+    const o = this.order();
+    return o ? visiblePartnerConfirmation(o) : null;
+  });
+  protected readonly partnerText = partnerConfirmationLabel;
+  protected readonly partnerTone = partnerConfirmationTone;
+
   readonly contractLabel = computed(() => this.contractNo() ?? this.order()?.contractId ?? '');
   readonly partnerName = computed(() => this.partnerLabel() ?? this.order()?.partnerId ?? '');
 
@@ -302,6 +340,10 @@ export class OrderDetailComponent implements OnInit {
 
   dateText(value: string | undefined): string {
     return formatDate(value);
+  }
+
+  timeText(iso: string | null | undefined): string {
+    return iso ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso)) : '—';
   }
 
   productName(productId: string): string {

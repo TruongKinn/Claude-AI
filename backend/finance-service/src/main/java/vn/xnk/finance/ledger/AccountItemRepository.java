@@ -1,10 +1,13 @@
 package vn.xnk.finance.ledger;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import vn.xnk.common.security.ScopedRepository;
 
 public interface AccountItemRepository extends JpaRepository<AccountItem, UUID>, ScopedRepository<AccountItem, UUID> {
@@ -12,6 +15,12 @@ public interface AccountItemRepository extends JpaRepository<AccountItem, UUID>,
     List<AccountItem> findAllByOrderId(UUID orderId);
 
     List<AccountItem> findAllByOrderIdAndKind(UUID orderId, String kind);
+
+    List<AccountItem> findAllByOrderIdIn(Collection<UUID> orderIds);
+
+    /** Khoản đang mở có hạn không muộn hơn {@code latest}; số dư đã mã hóa nên khoản hết số dư lọc ở nơi gọi. */
+    @Query("select a.id from AccountItem a where a.status in ('OPEN', 'PARTIAL') and a.dueDate <= :latest order by a.id")
+    List<UUID> findActiveIdsDueOnOrBefore(@Param("latest") LocalDate latest);
 
     /**
      * Khoản mở không phải VND, theo id, kèm số dư còn lại. Số dư được mã hóa nên không lọc {@code > 0} trong SQL;

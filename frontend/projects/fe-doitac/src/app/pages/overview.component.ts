@@ -7,6 +7,8 @@ import { TradeService } from 'api-client';
 import { AccessContextStore, TopbarComponent, XnkIconButtonComponent, XnkI18n } from 'shared-ui';
 import type { StatusTone } from 'shared-ui';
 import { PARTNER_PERMISSIONS, isOwnedByPartner } from '../access/partner-access';
+import { canContinueDocument, isReturnedToPartner } from '../documents/partner-document.logic';
+import { isAwaitingConfirmation } from '../orders/order-confirmation.logic';
 import {
   directionLabel,
   documentStatusLabel,
@@ -38,6 +40,10 @@ const RECENT = 5;
     .stat__value { margin-top: 6px; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
     .stat__value--money { font-size: 20px; line-height: 40px; }
     .stat__hint { margin-top: 2px; color: var(--xnk-text-muted); font-size: var(--xnk-text-sm); }
+    .attention { margin-bottom: var(--xnk-space-6); padding: 14px 16px; border: 1px solid var(--xnk-status-pending-fg); border-radius: 8px; background: var(--xnk-paper); }
+    .attention h2 { margin: 0 0 6px; font-size: var(--xnk-text-base); font-weight: 600; }
+    .attention ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+    .attention li { display: flex; flex-wrap: wrap; gap: 4px 12px; }
     .panels { margin-top: 8px; display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: var(--xnk-space-4); }
     .panel { background: var(--xnk-paper); border: 1px solid var(--xnk-rule); border-radius: 8px; overflow: hidden; }
     .panel__head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid var(--xnk-rule); }
@@ -57,6 +63,30 @@ const RECENT = 5;
 
     @if (error()) {
       <p class="error" role="alert">{{ i18n.t('Không tải được một phần số liệu. Vui lòng tải lại trang.') }}</p>
+    }
+
+    @if (ordersToConfirm().length > 0 || documentsToFix().length > 0) {
+      <section class="attention" aria-labelledby="attention-title">
+        <h2 id="attention-title">{{ i18n.t('Cần bạn xử lý') }}</h2>
+        <ul>
+          @if (ordersToConfirm().length > 0) {
+            <li>
+              <span>{{ i18n.t('Đơn hàng chờ bạn xác nhận: {count}', { count: ordersToConfirm().length }) }}</span>
+              @for (o of ordersToConfirm().slice(0, recent); track o.id) {
+                <a [routerLink]="['/orders', o.id]">{{ o.no }}</a>
+              }
+            </li>
+          }
+          @if (documentsToFix().length > 0) {
+            <li>
+              <span>{{ i18n.t('Chứng từ bị từ chối cần nộp lại: {count}', { count: documentsToFix().length }) }}</span>
+              @for (d of documentsToFix().slice(0, recent); track d.id) {
+                <a [routerLink]="['/documents', d.id, 'upload']">{{ d.no }}</a>
+              }
+            </li>
+          }
+        </ul>
+      </section>
     }
 
     <div class="stats">
@@ -150,6 +180,16 @@ export class OverviewComponent implements OnInit {
   });
   readonly canReadOrders = computed(() => this.store.hasPermission(PARTNER_PERMISSIONS.orderRead));
   readonly canReadDocuments = computed(() => this.store.hasPermission(PARTNER_PERMISSIONS.documentRead));
+
+  readonly recent = RECENT;
+  /** Việc cần đối tác làm, tính từ dữ liệu đã tải và chỉ khi có quyền làm. */
+  readonly ordersToConfirm = computed(() =>
+    this.store.hasPermission(PARTNER_PERMISSIONS.orderConfirm) ? this.orders().filter(isAwaitingConfirmation) : [],
+  );
+  readonly documentsToFix = computed(() => {
+    const permissions = this.store.user()?.permissions ?? [];
+    return this.documents().filter((d) => isReturnedToPartner(d) && canContinueDocument(d, permissions));
+  });
 
   readonly recentOrders = computed(() => [...this.orders()].sort((a, b) => (b.orderDate ?? '').localeCompare(a.orderDate ?? '')).slice(0, RECENT));
   readonly recentDocuments = computed(() => this.documents().slice(0, RECENT));

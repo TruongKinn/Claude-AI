@@ -1,8 +1,11 @@
 package vn.xnk.platform;
 
+import static org.assertj.core.api.Assertions.assertThat;
+
 import java.nio.file.Path;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.method.HandlerMethod;
@@ -35,6 +38,19 @@ class PlatformContractConformanceIT extends AbstractPlatformIT {
         Set<Operation> application = applicationOperations();
 
         ContractConformanceSupport.assertConforms(contract, application);
+    }
+
+    /** Kiểm riêng nhóm document-checks để lệch hợp đồng ở nhóm khác không che kết quả của nhóm này. */
+    @Test
+    void documentCheckEndpointsMatchTheContract() throws Exception {
+        Set<Operation> contract = documentChecks(ContractConformanceSupport.readOperations(CONTRACT));
+
+        assertThat(contract).hasSize(3);
+        ContractConformanceSupport.assertConforms(contract, documentChecks(applicationOperations()));
+    }
+
+    private static Set<Operation> documentChecks(Set<Operation> operations) {
+        return operations.stream().filter(o -> o.path().startsWith("/document-checks")).collect(Collectors.toSet());
     }
 
     private Set<Operation> applicationOperations() {

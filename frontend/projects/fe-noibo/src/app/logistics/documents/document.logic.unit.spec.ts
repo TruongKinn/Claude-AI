@@ -1,11 +1,20 @@
 import { describe, expect, it } from 'vitest';
-import { checkUploadFile, documentActions, scanSummary, type DocumentActor } from './document.logic';
+import { checkUploadFile, documentActions, filesToShow, filesToSubmit, scanSummary, type DocumentActor } from './document.logic';
 
 const MAKER: DocumentActor = { id: 'u-maker', permissions: ['document:read', 'document:update', 'document:submit', 'document:approve'] };
 const APPROVER: DocumentActor = { id: 'u-approver', permissions: ['document:read', 'document:approve'] };
 const CLEAN_FILE = { id: 'f1', version: 1, scanStatus: 'CLEAN' as const };
 
 describe('documentActions', () => {
+  it('chứng từ của đối tác: nhân viên không sửa, không nộp, nhưng vẫn duyệt và từ chối', () => {
+    const base = { createdBy: 'u-partner', submittedBy: 'u-partner', files: [CLEAN_FILE], currentVersion: 1 };
+    const draft = documentActions({ ...base, status: 'DRAFT', source: 'PARTNER' }, MAKER);
+    expect([draft.canEdit, draft.canUpload, draft.canSubmit]).toEqual([false, false, false]);
+    const submitted = documentActions({ ...base, status: 'SUBMITTED', source: 'PARTNER' }, APPROVER);
+    expect([submitted.canApprove, submitted.canReject]).toEqual([true, true]);
+    expect(documentActions({ ...base, status: 'DRAFT', source: 'INTERNAL' }, MAKER).canSubmit).toBe(true);
+  });
+
   it('lets a maker submit a draft once its files are clean', () => {
     const actions = documentActions(
       { status: 'DRAFT', createdBy: 'u-maker', submittedBy: null, files: [CLEAN_FILE], currentVersion: 1 },
@@ -14,6 +23,19 @@ describe('documentActions', () => {
     expect(actions.canSubmit).toBe(true);
     expect(actions.canEdit).toBe(true);
     expect(actions.canApprove).toBe(false);
+  });
+
+  it('bị từ chối: chỉ nộp lại khi tệp của phiên bản kế tiếp đã sạch, không dùng lại tệp cũ', () => {
+    const rejected = { status: 'REJECTED' as const, createdBy: 'u-maker', currentVersion: 1 };
+    const next = { id: 'f2', version: 2, scanStatus: 'CLEAN' as const };
+    expect(documentActions({ ...rejected, files: [CLEAN_FILE] }, MAKER).canSubmit).toBe(false);
+    expect(documentActions({ ...rejected, files: [CLEAN_FILE, { ...next, scanStatus: 'PENDING' }] }, MAKER).canSubmit).toBe(false);
+    expect(documentActions({ ...rejected, files: [CLEAN_FILE, next] }, MAKER).canSubmit).toBe(true);
+    // Tệp cũ nhiễm mã độc không cản bản sửa.
+    const files = [{ ...CLEAN_FILE, scanStatus: 'INFECTED' as const }, next];
+    expect(documentActions({ ...rejected, files }, MAKER).canSubmit).toBe(true);
+    expect(filesToSubmit({ ...rejected, files }).map((f) => f.id)).toEqual(['f2']);
+    expect(filesToShow({ ...rejected, files }).map((f) => f.id)).toEqual(['f1', 'f2']);
   });
 
   it('blocks submit while a file is still scanning or infected', () => {

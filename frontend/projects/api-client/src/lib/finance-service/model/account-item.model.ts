@@ -38,6 +38,13 @@ export interface AccountItem {
      * Ngày nghiệp vụ theo múi giờ Asia/Ho_Chi_Minh.
      */
     dueDate?: string;
+    installmentNo?: number;
+    installmentCount?: number;
+    /**
+     * Mốc tính hạn; dueDate trống nghĩa là đang chờ mốc này
+     */
+    dueTrigger?: AccountItemDueTriggerEnum | null;
+    dueDays?: number | null;
     rateId?: string;
     status: AccountItemStatus;
     allocations?: Array<AccountItemAllocationsInner>;
@@ -45,6 +52,11 @@ export interface AccountItem {
 export enum AccountItemKindEnum {
     Ar = 'AR',
     Ap = 'AP'
+};
+export enum AccountItemDueTriggerEnum {
+    OrderDate = 'ORDER_DATE',
+    BlDate = 'BL_DATE',
+    ArrivalDate = 'ARRIVAL_DATE'
 };
 
 

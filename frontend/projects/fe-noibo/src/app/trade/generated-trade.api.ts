@@ -9,6 +9,10 @@ import type {
   ContractQuery,
   ContractWriteBody,
   CursorPage,
+  LcItem,
+  LcQuery,
+  LcStatus,
+  LcWriteBody,
   OrderItem,
   OrderQuery,
   OrderImportErrorPage,
@@ -28,6 +32,7 @@ type OrderWrite = TradeService.OrderWrite;
 export class GeneratedTradeApi implements TradeApi {
   private readonly contracts = inject(TradeService.ContractsApi);
   private readonly orders = inject(TradeService.OrdersApi);
+  private readonly lettersOfCredit = inject(TradeService.LettersOfCreditApi);
   private readonly tax = inject(MasterService.TaxApi);
   private readonly imports = inject(TradeService.OrderImportsApi);
 
@@ -105,6 +110,35 @@ export class GeneratedTradeApi implements TradeApi {
       ifMatch: etag,
       cancelOrderRequest: reason ? { reason } : undefined,
     }) as Observable<OrderItem>;
+  }
+
+  listLettersOfCredit(query: LcQuery): Observable<CursorPage<LcItem>> {
+    return this.lettersOfCredit
+      .listLettersOfCredit({ ...query } as TradeService.ListLettersOfCreditRequestParams)
+      .pipe(map((page) => ({ items: page.items as LcItem[], nextCursor: page.nextCursor ?? null })));
+  }
+
+  getLetterOfCredit(id: string): Observable<WithEtag<LcItem>> {
+    return this.lettersOfCredit
+      .getLetterOfCredit({ id }, 'response')
+      .pipe(map((res) => ({ value: res.body as LcItem, etag: res.headers.get('ETag') })));
+  }
+
+  createLetterOfCredit(body: LcWriteBody, idempotencyKey: string): Observable<LcItem> {
+    return this.lettersOfCredit.createLetterOfCredit({ idempotencyKey, letterOfCreditWrite: body }) as Observable<LcItem>;
+  }
+
+  updateLetterOfCredit(id: string, etag: string, body: LcWriteBody): Observable<LcItem> {
+    return this.lettersOfCredit.updateLetterOfCredit({ id, ifMatch: etag, letterOfCreditWrite: body }) as Observable<LcItem>;
+  }
+
+  changeLetterOfCreditStatus(id: string, etag: string, toStatus: LcStatus, note?: string): Observable<LcItem> {
+    return this.lettersOfCredit.changeLetterOfCreditStatus({
+      id,
+      ifMatch: etag,
+      idempotencyKey: crypto.randomUUID(),
+      lcStatusChange: { toStatus: toStatus as TradeService.LcStatus, note },
+    }) as Observable<LcItem>;
   }
 
   listApprovalThresholds(): Observable<ApprovalThreshold[]> {

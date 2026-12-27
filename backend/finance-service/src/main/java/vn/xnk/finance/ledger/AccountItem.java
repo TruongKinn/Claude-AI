@@ -3,6 +3,8 @@ package vn.xnk.finance.ledger;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import vn.xnk.common.crypto.MoneyAmountConverter;
@@ -13,7 +15,9 @@ import org.hibernate.type.SqlTypes;
 import vn.xnk.finance.common.AuditableEntity;
 
 /**
- * Công nợ phải thu (AR) hoặc phải trả (AP) của một đơn (data-model.md account_item). Trạng thái: OPEN, PARTIAL, SETTLED,
+ * Công nợ phải thu (AR) hoặc phải trả (AP) của một đơn (data-model.md account_item). Đơn có điều khoản thanh toán thì mỗi
+ * đợt là một khoản ({@code installmentNo}/{@code installmentCount}); {@code dueDate} trống nghĩa là chờ {@code dueTrigger}.
+ * Trạng thái: OPEN, PARTIAL, SETTLED,
  * CANCELLED. {@code originalAmount} không đổi; chênh lệch tỷ giá ghi riêng ở revaluation_entry.
  */
 @Entity
@@ -65,23 +69,61 @@ public class AccountItem extends AuditableEntity {
     @Column(name = "status", nullable = false, length = 10)
     private String status;
 
+    @Column(name = "installment_no", nullable = false)
+    private int installmentNo;
+
+    @Column(name = "installment_count", nullable = false)
+    private int installmentCount;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "due_trigger", length = 12)
+    private DueTrigger dueTrigger;
+
+    @Column(name = "due_days")
+    private Integer dueDays;
+
     protected AccountItem() {
     }
 
     public AccountItem(UUID id, UUID actorId, String kind, UUID partnerId, UUID branchId, UUID orderId,
-            String currency, BigDecimal amount, BigDecimal baseAmount, LocalDate txnDate, UUID rateId) {
+            String currency, InstallmentPlan.Installment installment, BigDecimal baseAmount, LocalDate txnDate,
+            UUID rateId) {
         super(id, actorId);
         this.kind = kind;
         this.partnerId = partnerId;
         this.branchId = branchId;
         this.orderId = orderId;
         this.currency = currency;
-        this.originalAmount = amount;
-        this.outstandingAmount = amount;
+        this.originalAmount = installment.amount();
+        this.outstandingAmount = installment.amount();
         this.baseAmount = baseAmount;
         this.txnDate = txnDate;
         this.rateId = rateId;
         this.status = OPEN;
+        this.installmentNo = installment.no();
+        this.installmentCount = installment.count();
+        this.dueTrigger = installment.trigger();
+        this.dueDays = installment.days();
+        this.dueDate = installment.dueDate();
+    }
+
+    /** Còn phải thu hoặc phải trả: OPEN hoặc PARTIAL. */
+    public boolean isActive() {
+        return OPEN.equals(status) || PARTIAL.equals(status);
+    }
+
+    /** Điền hạn khi mốc {@code trigger} xảy ra ngày {@code eventDate}. Hạn đã có thì giữ nguyên. */
+    public void fillDueDate(DueTrigger trigger, LocalDate eventDate, UUID actorId) {
+        if (isActive() && dueDate == null && dueTrigger == trigger) {
+            this.dueDate = eventDate.plusDays(dueDays);
+            touch(actorId);
+        }
+    }
+
+    /** Kế toán đặt hoặc sửa hạn thanh toán. */
+    public void changeDueDate(LocalDate newDueDate, UUID actorId) {
+        this.dueDate = newDueDate;
+        touch(actorId);
     }
 
     /** Ghi nhận một phần hoặc toàn bộ số đã phân bổ: OPEN sang PARTIAL sang SETTLED. */
@@ -149,6 +191,22 @@ public class AccountItem extends AuditableEntity {
 
     public LocalDate getDueDate() {
         return dueDate;
+    }
+
+    public int getInstallmentNo() {
+        return installmentNo;
+    }
+
+    public int getInstallmentCount() {
+        return installmentCount;
+    }
+
+    public DueTrigger getDueTrigger() {
+        return dueTrigger;
+    }
+
+    public Integer getDueDays() {
+        return dueDays;
     }
 
     public UUID getRateId() {

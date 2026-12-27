@@ -25,6 +25,7 @@ import {
   orderStatusTone,
   tradeErrorMessage,
 } from '../trade-labels';
+import { paymentTermsSummary } from './payment-terms.logic';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
 /**
@@ -187,6 +188,14 @@ import { NzTableModule } from 'ng-zorro-antd/table';
             <dd class="xnk-num">{{ dateText(c.signedDate) }}</dd>
             <dt i18n>{{ i18n.t('Hiệu lực') }}</dt>
             <dd class="xnk-num">{{ dateText(c.validFrom) }} – {{ dateText(c.validTo) }}</dd>
+            <dt i18n>{{ i18n.t('Thanh toán') }}</dt>
+            <dd>
+              @if (termsText(); as text) {
+                {{ text }}
+              } @else {
+                <span class="muted" i18n>{{ i18n.t('Chưa thỏa thuận; công nợ không có hạn.') }}</span>
+              }
+            </dd>
           </dl>
         </section>
 
@@ -281,6 +290,8 @@ export class ContractDetailComponent implements OnInit {
     const c = this.contract();
     return c ? { label: contractStatusLabel(c.status), tone: contractStatusTone(c.status) } : null;
   });
+
+  readonly termsText = computed(() => paymentTermsSummary(this.contract()?.paymentTerms));
 
   readonly partnerName = computed(() => this.partnerLabel() ?? this.contract()?.partnerId ?? '');
   readonly branchName = computed(() => {

@@ -38,7 +38,7 @@ class ShipmentReminderNotificationIT extends AbstractPlatformIT {
                         preparer, event) == 1);
         assertThat(jdbc.queryForObject("""
                 SELECT body FROM platform.notification WHERE user_id = ? AND event_id = ?
-                """, String.class, preparer, event)).contains("LH-0875").contains("CUSTOMS_DECLARATION");
+                """, String.class, preparer, event)).contains("LH-0875").contains("tờ khai hải quan");
     }
 
     @Test

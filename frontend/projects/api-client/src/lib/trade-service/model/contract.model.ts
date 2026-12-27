@@ -9,6 +9,7 @@
  */
 import { Incoterm } from './incoterm.model';
 import { ContractStatus } from './contract-status.model';
+import { PaymentTerm } from './payment-term.model';
 import { Direction } from './direction.model';
 
 
@@ -35,6 +36,10 @@ export interface Contract {
      * Ngày nghiệp vụ theo múi giờ Asia/Ho_Chi_Minh.
      */
     validTo?: string;
+    /**
+     * Điều khoản thanh toán theo thứ tự; rỗng là chưa thỏa thuận (công nợ không có hạn)
+     */
+    paymentTerms?: Array<PaymentTerm>;
     id: string;
     'false'?: string;
     status: ContractStatus;

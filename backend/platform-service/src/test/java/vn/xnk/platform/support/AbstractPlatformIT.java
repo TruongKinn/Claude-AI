@@ -56,7 +56,12 @@ import vn.xnk.platform.PlatformServiceApplication;
  */
 @SpringBootTest(classes = PlatformServiceApplication.class, properties = {
         "xnk.outbox.relay.enabled=false",
-        "xnk.access-context.listener.enabled=false"})
+        "xnk.access-context.listener.enabled=false",
+        // Không test nào được gọi nhầm service thật đang chạy trên máy; test cần service giả thì tự ghi đè.
+        "xnk.assistant.master-base-url=http://127.0.0.1:1",
+        "xnk.assistant.trade-base-url=http://127.0.0.1:1",
+        "xnk.assistant.logistics-base-url=http://127.0.0.1:1",
+        "xnk.assistant.finance-base-url=http://127.0.0.1:1"})
 @AutoConfigureMockMvc
 public abstract class AbstractPlatformIT {
 

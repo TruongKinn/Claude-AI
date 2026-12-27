@@ -9,6 +9,8 @@ import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { formatDate, formatMoney } from '../../trade/trade-labels';
 import { FINANCE_API } from '../finance.api';
+import { DueDateModalComponent } from './due-date-modal.component';
+import { dueWaitingText, installmentText, isOpenItem } from './due-date.logic';
 import type { AccountItem, AccountItemQuery, AccountItemStatus, AccountKind } from '../finance.models';
 import { accountKindLabel, accountStatusLabel, accountStatusTone, type FinanceTone } from '../finance-labels';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -30,11 +32,21 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
 /** Công nợ phải thu (AR) và phải trả (AP) theo từng đồng tiền (finance:view). */
 @Component({
   selector: 'xnk-account-item-list-page',
-  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent],
-  styles: [LIST_PAGE_STYLES],
+  imports: [NzTableModule, NzButtonModule, XnkIconButtonComponent, XnkPageSizeComponent, RouterLink, FilterBarComponent, HasPermissionDirective, TopbarComponent, DueDateModalComponent],
+  styles: [
+    LIST_PAGE_STYLES,
+    `
+      .detail {
+        display: block;
+        color: var(--xnk-text-muted);
+        font-size: var(--xnk-text-xs);
+      }
+    `,
+  ],
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Quản lý'), i18n.t('Công nợ')]">
       <div xnkActions style="display: flex; gap: 8px">
+        <a nz-button nzType="default" routerLink="/ledger/aging" i18n>{{ i18n.t('Tuổi nợ') }}</a>
         <a nz-button nzType="default" *xnkHasPermission="'payment:record'" routerLink="/ledger/reconciliation" i18n>{{ i18n.t('Đối soát') }}</a>
         <a nz-button nzType="primary" *xnkHasPermission="'payment:record'" routerLink="/ledger/payments" i18n>{{ i18n.t('Ghi thanh toán') }}</a>
       </div>
@@ -69,15 +81,26 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
         <tbody>
           @for (i of rows(); track i.id) {
             <tr>
-              <td>{{ kindText(i.kind) }}</td>
+              <td>
+                {{ kindText(i.kind) }}
+                @if (installment(i); as text) {
+                  <span class="detail">{{ text }}</span>
+                }
+              </td>
               <td>{{ partners.name(i.partnerId) }}</td>
               <td>{{ i.currency }}</td>
               <td class="num xnk-num">{{ money(i.originalAmount) }}</td>
               <td class="num xnk-num">{{ money(i.outstandingAmount) }}</td>
               <td class="num xnk-num">{{ money(i.baseAmount) }}</td>
-              <td class="xnk-num">{{ dateText(i.dueDate) }}</td>
+              <td>
+                @if (waiting(i); as text) {
+                  <span class="muted">{{ text }}</span>
+                } @else {
+                  <span class="xnk-num">{{ dateText(i.dueDate) }}</span>
+                }
+              </td>
               <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + tone(i.status)">{{ statusText(i.status) }}</span></td>
-              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem công nợ')" [routerLink]="['/ledger', i.id]"></a></td>
+              <td class="actions"><a xnkIconBtn="eye" [label]="i18n.t('Xem công nợ')" [routerLink]="['/ledger', i.id]"></a>@if (isOpen(i)) {<ng-container *xnkHasPermission="'payment:record'"><button type="button" xnkIconBtn="clock" [label]="i18n.t('Đặt hạn thanh toán')" (click)="dueDateItem.set(i)"></button></ng-container>}</td>
             </tr>
           } @empty {
             @if (!loading()) {
@@ -87,6 +110,10 @@ export function toAccountItemQuery(values: FilterValues): AccountItemQuery {
         </tbody>
       </nz-table>
     </div>
+
+    @if (dueDateItem(); as item) {
+      <xnk-due-date-modal [item]="item" (saved)="onDueDateSaved()" (closed)="dueDateItem.set(null)" />
+    }
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
@@ -109,6 +136,8 @@ export class AccountItemListComponent implements OnInit {
   readonly nextCursor = signal<string | null>(null);
   readonly loading = signal(false);
   readonly error = signal(false);
+  /** Khoản đang đặt hạn; null là không mở hộp thoại. */
+  readonly dueDateItem = signal<AccountItem | null>(null);
   /** Bộ lọc đến từ đường dẫn (bảng điều khiển): giá trị lạ bị bỏ khi đổi sang tham số API. */
   readonly initialFilters: FilterValues = initialFiltersFrom(inject(ActivatedRoute).snapshot.queryParamMap, ['kind', 'status']);
   private query: AccountItemQuery = toAccountItemQuery(this.initialFilters);
@@ -191,7 +220,24 @@ export class AccountItemListComponent implements OnInit {
     return value === undefined ? '—' : formatMoney(value);
   }
 
-  dateText(value: string | undefined): string {
+  installment(item: AccountItem): string {
+    return installmentText(item);
+  }
+
+  waiting(item: AccountItem): string {
+    return dueWaitingText(item);
+  }
+
+  isOpen(item: AccountItem): boolean {
+    return isOpenItem(item);
+  }
+
+  onDueDateSaved(): void {
+    this.dueDateItem.set(null);
+    this.load();
+  }
+
+  dateText(value: string | null | undefined): string {
     return value ? formatDate(value) : '—';
   }
 

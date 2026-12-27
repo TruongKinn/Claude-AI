@@ -84,6 +84,30 @@ const DEFINITIONS: FixtureJob[] = [
     defaultTimeZone: 'Asia/Ho_Chi_Minh',
     manualRunnable: false,
   },
+  {
+    name: 'debt-due-reminder',
+    displayName: 'Nhắc hạn công nợ',
+    service: 'finance-service',
+    defaultCron: '0 0 8 * * *',
+    defaultTimeZone: 'Asia/Ho_Chi_Minh',
+    manualRunnable: true,
+  },
+  {
+    name: 'container-free-time-reminder',
+    displayName: 'Nhắc phí lưu container',
+    service: 'logistics-service',
+    defaultCron: '0 0 8 * * *',
+    defaultTimeZone: 'Asia/Ho_Chi_Minh',
+    manualRunnable: true,
+  },
+  {
+    name: 'lc-deadline-reminder',
+    displayName: 'Nhắc hạn L/C',
+    service: 'trade-service',
+    defaultCron: '0 0 8 * * *',
+    defaultTimeZone: 'Asia/Ho_Chi_Minh',
+    manualRunnable: true,
+  },
 ];
 
 /** Trạng thái lịch trong bộ nhớ của bản mẫu (không lưu ra đâu). */

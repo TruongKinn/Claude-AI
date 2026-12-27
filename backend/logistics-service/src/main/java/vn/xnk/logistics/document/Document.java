@@ -54,12 +54,17 @@ public class Document extends AuditableEntity {
     @Column(name = "current_version", nullable = false)
     private int currentVersion;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "source", nullable = false, updatable = false, length = 10)
+    private DocumentSource source;
+
     protected Document() {
     }
 
-    public Document(UUID id, String no, UUID createdBy) {
+    public Document(UUID id, String no, DocumentSource source, UUID createdBy) {
         super(id, createdBy);
         this.no = no;
+        this.source = source;
         this.status = DocumentStatus.DRAFT;
         this.currentVersion = 1;
     }
@@ -71,6 +76,11 @@ public class Document extends AuditableEntity {
         this.note = note;
         this.partnerId = partnerId;
         this.branchId = branchId;
+    }
+
+    /** Gắn chứng từ của đối tác vào lô hàng của đơn. */
+    public void linkShipment(UUID shipmentId) {
+        this.shipmentId = shipmentId;
     }
 
     public void submit(UUID actorId) {
@@ -136,6 +146,10 @@ public class Document extends AuditableEntity {
 
     public String getRejectReason() {
         return rejectReason;
+    }
+
+    public DocumentSource getSource() {
+        return source;
     }
 
     public int getCurrentVersion() {

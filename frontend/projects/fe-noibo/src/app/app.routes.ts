@@ -41,6 +41,17 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { permissions: ['shipment:read'] },
       },
+      // Rủi ro phí lưu container và lưu bãi (logistics-service)
+      {
+        path: 'storage-risks',
+        loadComponent: () =>
+          import('./logistics/shipments/storage-risk-list.component').then(
+            (m) => m.StorageRiskListComponent,
+          ),
+        title: 'Phí lưu container',
+        canActivate: [permissionGuard],
+        data: { permissions: ['shipment:read'] },
+      },
       {
         path: 'inventory',
         loadChildren: () =>
@@ -91,6 +102,43 @@ export const routes: Routes = [
           import('./trade/contracts/contract-detail.component').then(
             (m) => m.ContractDetailComponent,
           ),
+        width: 1100,
+        detail: true,
+      }),
+
+      // Thư tín dụng (trade-service)
+      {
+        path: 'letters-of-credit',
+        loadComponent: () => import('./trade/lc/lc-list.component').then((m) => m.LcListComponent),
+        title: 'Thư tín dụng (L/C)',
+        canActivate: [permissionGuard],
+        data: { permissions: ['lc:read'] },
+      },
+      modalRoute({
+        path: 'letters-of-credit/new',
+        title: 'Tạo L/C',
+        perms: ['lc:manage'],
+        listPath: '/letters-of-credit',
+        list: () => import('./trade/lc/lc-list.component').then((m) => m.LcListComponent),
+        form: () => import('./trade/lc/lc-form.component').then((m) => m.LcFormComponent),
+        width: 920,
+      }),
+      modalRoute({
+        path: 'letters-of-credit/:id/edit',
+        title: 'Sửa L/C',
+        perms: ['lc:manage'],
+        listPath: '/letters-of-credit',
+        list: () => import('./trade/lc/lc-list.component').then((m) => m.LcListComponent),
+        form: () => import('./trade/lc/lc-form.component').then((m) => m.LcFormComponent),
+        width: 920,
+      }),
+      modalRoute({
+        path: 'letters-of-credit/:id',
+        title: 'Chi tiết L/C',
+        perms: ['lc:read'],
+        listPath: '/letters-of-credit',
+        list: () => import('./trade/lc/lc-list.component').then((m) => m.LcListComponent),
+        form: () => import('./trade/lc/lc-detail.component').then((m) => m.LcDetailComponent),
         width: 1100,
         detail: true,
       }),
@@ -146,6 +194,12 @@ export const routes: Routes = [
       {
         path: 'ledger',
         loadChildren: () => import('./finance/ledger/ledger.routes').then((m) => m.LEDGER_ROUTES),
+        canActivate: [permissionGuard],
+        data: { permissions: ['finance:view'] },
+      },
+      {
+        path: 'order-profits',
+        loadChildren: () => import('./finance/costs/profit.routes').then((m) => m.PROFIT_ROUTES),
         canActivate: [permissionGuard],
         data: { permissions: ['finance:view'] },
       },

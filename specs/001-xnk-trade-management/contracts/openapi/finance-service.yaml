@@ -16,6 +16,7 @@ tags:
   - name: tax
   - name: revaluations
   - name: dashboards
+  - name: order-costs
 
 paths:
   /exchange-rates:
@@ -493,6 +494,178 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/ReceivablesDue' }
 
+  /account-items/aging:
+    get:
+      tags: [account-items]
+      operationId: getAccountAging
+      summary: Tuổi nợ theo đối tác và đồng tiền; chỉ khoản OPEN, PARTIAL
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { name: kind, in: query, schema: { type: string, enum: [AR, AP] } }
+        - { name: partnerId, in: query, schema: { type: string, format: uuid } }
+        - { name: currency, in: query, schema: { $ref: 'common.yaml#/components/schemas/CurrencyCode' } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountAging' }
+
+  /account-items/{id}/due-date:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    put:
+      tags: [account-items]
+      operationId: setAccountItemDueDate
+      summary: Kế toán đặt hoặc sửa ngày đến hạn của khoản đang mở; có kiểm toán
+      x-required-permission: payment:record
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DueDateWrite' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AccountItem' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /orders/{id}/costs:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [order-costs]
+      operationId: listOrderCosts
+      summary: Chi phí của đơn, gồm cả khoản đã hủy; tối đa 200
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/OrderCost' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+    post:
+      tags: [order-costs]
+      operationId: createOrderCost
+      summary: Ghi chi phí cho đơn; quy đổi VND theo tỷ giá ngày chi phí
+      x-required-permission: payment:record
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/IdempotencyKey' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/OrderCostWrite' }
+      responses:
+        '201':
+          description: Đã ghi
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderCost' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '422': { $ref: 'common.yaml#/components/responses/Unprocessable' }
+
+  /orders/{id}/costs/{costId}/void:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+      - { name: costId, in: path, required: true, schema: { type: string, format: uuid } }
+    post:
+      tags: [order-costs]
+      operationId: voidOrderCost
+      summary: Hủy một khoản chi phí, bắt buộc lý do
+      x-required-permission: payment:record
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: 'common.yaml#/components/schemas/RejectRequest' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderCost' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /orders/{id}/landed-cost:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [order-costs]
+      operationId: getOrderLandedCost
+      summary: Giá vốn từng dòng của đơn nhập (VND); đơn xuất trả 409
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LandedCost' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /orders/{id}/profit:
+    parameters:
+      - { $ref: 'common.yaml#/components/parameters/Id' }
+    get:
+      tags: [order-costs]
+      operationId: getOrderProfit
+      summary: Lãi/lỗ quản trị của đơn xuất (VND); đơn nhập trả 409
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OrderProfit' }
+        '404': { $ref: 'common.yaml#/components/responses/NotFound' }
+        '409': { $ref: 'common.yaml#/components/responses/Conflict' }
+
+  /order-profits:
+    get:
+      tags: [order-costs]
+      operationId: listOrderProfits
+      summary: Lãi/lỗ các đơn xuất, mới nhất trước
+      x-required-permission: finance:view
+      x-scope: [BRANCH, PARTNER, CURRENCY]
+      parameters:
+        - { $ref: 'common.yaml#/components/parameters/Limit' }
+        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { name: from, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { name: to, in: query, schema: { $ref: 'common.yaml#/components/schemas/Date' } }
+        - { name: partnerId, in: query, schema: { type: string, format: uuid } }
+        - { name: branchId, in: query, schema: { type: string, format: uuid } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - type: object
+                    required: [items]
+                    properties:
+                      items:
+                        type: array
+                        items: { $ref: '#/components/schemas/OrderProfit' }
+
 components:
   securitySchemes:
     bearerAuth:
@@ -557,6 +730,10 @@ components:
         baseAmount: { $ref: 'common.yaml#/components/schemas/Money' }
         txnDate: { $ref: 'common.yaml#/components/schemas/Date' }
         dueDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        installmentNo: { type: integer }
+        installmentCount: { type: integer }
+        dueTrigger: { type: string, enum: [ORDER_DATE, BL_DATE, ARRIVAL_DATE], nullable: true, description: 'Mốc tính hạn; dueDate trống nghĩa là đang chờ mốc này' }
+        dueDays: { type: integer, nullable: true }
         rateId: { type: string, format: uuid }
         status: { $ref: '#/components/schemas/AccountItemStatus' }
         allocations:
@@ -631,3 +808,105 @@ components:
         oldRateId: { type: string, format: uuid }
         newRateId: { type: string, format: uuid }
         diffBaseAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+    AgingRow:
+      type: object
+      required: [partnerId, currency, kind, notDue, days1To30, days31To60, days61To90, daysOver90, noDueDate, total]
+      properties:
+        partnerId: { type: string, format: uuid }
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        kind: { type: string, enum: [AR, AP] }
+        notDue: { $ref: 'common.yaml#/components/schemas/Money' }
+        days1To30: { $ref: 'common.yaml#/components/schemas/Money' }
+        days31To60: { $ref: 'common.yaml#/components/schemas/Money' }
+        days61To90: { $ref: 'common.yaml#/components/schemas/Money' }
+        daysOver90: { $ref: 'common.yaml#/components/schemas/Money' }
+        noDueDate: { $ref: 'common.yaml#/components/schemas/Money' }
+        total: { $ref: 'common.yaml#/components/schemas/Money' }
+    AccountAging:
+      type: object
+      required: [asOf, rows]
+      properties:
+        asOf: { $ref: 'common.yaml#/components/schemas/Date' }
+        rows:
+          type: array
+          items: { $ref: '#/components/schemas/AgingRow' }
+    DueDateWrite:
+      type: object
+      required: [dueDate, reason]
+      properties:
+        dueDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        reason: { type: string, minLength: 1, maxLength: 500 }
+    CostType:
+      type: string
+      enum: [FREIGHT, INSURANCE, PORT, CUSTOMS_FEE, TRUCKING, STORAGE, OTHER]
+    OrderCostWrite:
+      type: object
+      required: [costType, currency, amount, costDate]
+      properties:
+        costType: { $ref: '#/components/schemas/CostType' }
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        amount: { $ref: 'common.yaml#/components/schemas/Money' }
+        costDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        note: { type: string, maxLength: 500 }
+    OrderCost:
+      type: object
+      required: [id, orderId, costType, currency, amount, baseAmount, costDate, voided, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        orderId: { type: string, format: uuid }
+        costType: { $ref: '#/components/schemas/CostType' }
+        currency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        amount: { $ref: 'common.yaml#/components/schemas/Money' }
+        baseAmount: { $ref: 'common.yaml#/components/schemas/Money' }
+        costDate: { $ref: 'common.yaml#/components/schemas/Date' }
+        note: { type: string, nullable: true }
+        voided: { type: boolean }
+        voidReason: { type: string, nullable: true }
+        createdBy: { type: string, format: uuid }
+        createdAt: { type: string, format: date-time }
+    LandedCostLine:
+      type: object
+      required: [lineNo, productId, quantity, goodsValue, allocatedCost, importDuty, landedTotal, landedUnitCost]
+      properties:
+        lineNo: { type: integer }
+        productId: { type: string, format: uuid }
+        quantity: { type: string }
+        goodsValue: { $ref: 'common.yaml#/components/schemas/Money' }
+        allocatedCost: { $ref: 'common.yaml#/components/schemas/Money' }
+        importDuty: { $ref: 'common.yaml#/components/schemas/Money' }
+        landedTotal: { $ref: 'common.yaml#/components/schemas/Money' }
+        landedUnitCost: { $ref: 'common.yaml#/components/schemas/Money' }
+    LandedCost:
+      type: object
+      required: [orderId, baseCurrency, complete, taxStage, goodsValue, costs, importDuty, landedTotal, lines]
+      properties:
+        orderId: { type: string, format: uuid }
+        baseCurrency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        complete: { type: boolean, description: false khi thiếu dòng hàng (đơn duyệt trước chức năng này) hoặc thiếu thuế }
+        taxStage: { type: string, enum: [NONE, ESTIMATE, FINAL] }
+        goodsValue: { $ref: 'common.yaml#/components/schemas/Money' }
+        costs: { $ref: 'common.yaml#/components/schemas/Money' }
+        importDuty: { $ref: 'common.yaml#/components/schemas/Money' }
+        landedTotal: { $ref: 'common.yaml#/components/schemas/Money' }
+        lines:
+          type: array
+          items: { $ref: '#/components/schemas/LandedCostLine' }
+    OrderProfit:
+      type: object
+      required: [orderId, orderNo, partnerId, branchId, orderDate, baseCurrency, complete, revenue, costs, missingCostProductIds]
+      properties:
+        orderId: { type: string, format: uuid }
+        orderNo: { type: string }
+        partnerId: { type: string, format: uuid }
+        branchId: { type: string, format: uuid }
+        orderDate: { type: string, format: date, nullable: true }
+        baseCurrency: { $ref: 'common.yaml#/components/schemas/CurrencyCode' }
+        complete: { type: boolean }
+        revenue: { $ref: 'common.yaml#/components/schemas/Money' }
+        costOfGoods: { type: string, nullable: true, description: null khi complete=false }
+        costs: { $ref: 'common.yaml#/components/schemas/Money' }
+        profit: { type: string, nullable: true }
+        marginPercent: { type: string, nullable: true, description: 2 số lẻ }
+        missingCostProductIds:
+          type: array
+          items: { type: string, format: uuid }

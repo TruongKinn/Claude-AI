@@ -5,12 +5,14 @@ import { LogisticsService } from 'api-client';
 import type { LogisticsApi } from './logistics.api';
 import type {
   ContainerItem,
+  ContainerMilestonesBody,
   CursorPage,
   DocumentFileItem,
   DocumentItem,
   DocumentQuery,
   DocumentWriteBody,
   DownloadUrlItem,
+  FreeTimeBody,
   ShipmentDocumentCheckResult,
   ShipmentItem,
   ShipmentQuery,
@@ -22,6 +24,8 @@ import type {
   StockMovementItem,
   StockMovementQuery,
   StockMovementWriteBody,
+  StorageChargeItem,
+  StorageRiskQuery,
   WarehouseItem,
   WithEtag,
 } from './logistics.models';
@@ -102,7 +106,25 @@ export class GeneratedLogisticsApi implements LogisticsApi {
   }
 
   setShipmentContainers(id: string, containers: ContainerItem[]): Observable<ContainerItem[]> {
-    return this.shipments.setShipmentContainers({ id, container: containers as LogisticsService.Container[] }) as unknown as Observable<ContainerItem[]>;
+    // Chỉ gửi trường ghi được; id và các ngày là chỉ đọc, backend giữ theo số container.
+    const container: LogisticsService.Container[] = containers.map((c) => ({ containerNo: c.containerNo, type: c.type, sealNo: c.sealNo }));
+    return this.shipments.setShipmentContainers({ id, container }) as unknown as Observable<ContainerItem[]>;
+  }
+
+  setShipmentFreeTime(id: string, etag: string, body: FreeTimeBody): Observable<ShipmentItem> {
+    return this.shipments.setShipmentFreeTime({ id, ifMatch: etag, freeTimeWrite: body }) as unknown as Observable<ShipmentItem>;
+  }
+
+  setContainerMilestones(id: string, containerId: string, body: ContainerMilestonesBody): Observable<ContainerItem> {
+    return this.shipments.setContainerMilestones({ id, containerId, containerMilestonesWrite: body });
+  }
+
+  getShipmentStorageCharges(id: string): Observable<StorageChargeItem[]> {
+    return this.shipments.getShipmentStorageCharges({ id }) as unknown as Observable<StorageChargeItem[]>;
+  }
+
+  listStorageRisks(query: StorageRiskQuery): Observable<StorageChargeItem[]> {
+    return this.shipments.listStorageRisks({ ...query }) as unknown as Observable<StorageChargeItem[]>;
   }
 
   checkShipmentDocuments(id: string): Observable<ShipmentDocumentCheckResult> {

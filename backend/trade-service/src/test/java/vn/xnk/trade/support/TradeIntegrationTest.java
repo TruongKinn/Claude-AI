@@ -39,6 +39,8 @@ import vn.xnk.trade.contract.ApprovalThresholdClient;
 @SpringBootTest(classes = TradeServiceApplication.class, properties = {
         "xnk.outbox.relay.enabled=false",
         "spring.kafka.listener.auto-startup=false",
+        "xnk.jobs.scheduler-enabled=false",
+        "xnk.jobs.supervisor-enabled=false",
         "xnk.rate-limit.enabled=false"})
 @AutoConfigureMockMvc
 public abstract class TradeIntegrationTest {
@@ -91,6 +93,14 @@ public abstract class TradeIntegrationTest {
     protected static String register(AccessContext ctx) {
         CONTEXTS.put(ctx.keycloakSub(), ctx);
         return TOKENS.issue(TestTokens.INTERNAL_ISSUER, ctx.keycloakSub());
+    }
+
+    /** Người dùng đối tác với đúng quyền của role DOI_TAC, phạm vi là đối tác của người gọi. */
+    protected static String registerPartner(UUID partner) {
+        AccessContext ctx = new AccessContext(UUID.randomUUID(), "sub-" + UUID.randomUUID(), Realm.PARTNER,
+                MATRIX.permissionsOf("DOI_TAC"), Set.of(), Set.of(partner), Set.of(), Map.of());
+        CONTEXTS.put(ctx.keycloakSub(), ctx);
+        return TOKENS.issue(TestTokens.PARTNER_ISSUER, ctx.keycloakSub());
     }
 
     protected static String json(Object... keyValues) {
@@ -174,6 +184,35 @@ public abstract class TradeIntegrationTest {
                 VALUES (?, ?, ?, ?, ?, 'IMPORT', ?, ?, 0, ?, ?)
                 """, id, "DH-T-" + suffix(), contractId, partner, branch, currency, today(), status, submittedBy);
         return id;
+    }
+
+    protected void insertPaymentTerm(UUID contractId, int seq, String percent, String trigger, int days) {
+        jdbc.update("""
+                INSERT INTO contract_payment_term (contract_id, seq, percent, trigger_event, days)
+                VALUES (?, ?, ?, ?, ?)
+                """, contractId, seq, new BigDecimal(percent), trigger, days);
+    }
+
+    /** L/C với trạng thái tùy ý, ghi thẳng bảng; đối tác, chi nhánh, đồng tiền chép từ hợp đồng. */
+    protected UUID insertLc(UUID contractId, UUID orderId, String status, LocalDate latestShipment, LocalDate expiry,
+            LocalDate shipped) {
+        UUID id = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO letter_of_credit (id, lc_no, contract_id, contract_no, order_id, partner_id, branch_id,
+                    direction, issuing_bank, currency, amount, issue_date, expiry_date, latest_shipment_date,
+                    shipped_date, status)
+                SELECT ?, ?, c.id, c.no, ?, c.partner_id, c.branch_id, c.direction, 'Ngân hàng', c.currency,
+                    '5000.0000', ?, ?, ?, ?, ?
+                FROM contract c WHERE c.id = ?
+                """, id, "LC-T-" + suffix(), orderId, latestShipment.minusDays(60), expiry, latestShipment, shipped,
+                status, contractId);
+        return id;
+    }
+
+    /** Envelope mới nhất của một loại sự kiện trong outbox cho một thực thể. */
+    protected String outboxEvent(String eventType, UUID aggregateId) {
+        return jdbc.queryForObject("SELECT payload::text FROM outbox_event WHERE event_type = ? AND key = ? "
+                + "ORDER BY seq DESC LIMIT 1", String.class, eventType, aggregateId.toString());
     }
 
     protected long versionOf(String table, UUID id) {

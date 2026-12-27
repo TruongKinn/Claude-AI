@@ -131,6 +131,7 @@ export const TIME_ZONE_OPTIONS: readonly string[] = [
 const SERVICE_JOBS_PATH: Readonly<Record<string, string>> = {
   'finance-service': '/api/finance/v1/jobs',
   'logistics-service': '/api/logistics/v1/jobs',
+  'trade-service': '/api/trade/v1/jobs',
 };
 
 /** Các service có job, theo thứ tự hiển thị. */
@@ -146,6 +147,8 @@ export function serviceLabel(service: string): string {
       return 'Tài chính';
     case 'logistics-service':
       return 'Logistics';
+    case 'trade-service':
+      return 'Hợp đồng và đơn hàng';
     default:
       return service;
   }

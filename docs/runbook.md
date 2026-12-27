@@ -81,6 +81,9 @@ Job theo lịch dùng ShedLock, nên chỉ một instance chạy tại một th�
 | Nhập đơn hàng (trade) | Theo yêu cầu | `POST /api/trade/v1/order-imports` (tệp XLSX tối đa 20 MB) | Cùng nội dung tệp (sha256) trả về job cũ, không tạo job mới. Job `QUEUED` hoặc `RUNNING` được chạy tiếp tự động khi service khởi động lại. Dòng lỗi xem tại `GET /api/trade/v1/order-imports/{id}/errors`. |
 | Quét tệp chờ (logistics) | Mỗi 5 giây | Không cần | Tắt bằng `xnk.malware-scan.scheduler-enabled=false` khi bảo trì ClamAV. |
 | Dựng lại OpenSearch (platform) | Theo yêu cầu | Mục 2 | |
+| `debt-due-reminder`: nhắc công nợ (finance) | 07:00 hằng ngày, `Asia/Ho_Chi_Minh` | `POST /api/finance/v1/jobs/debt-due-reminder/runs` (quyền `user:manage`) | Sắp đến hạn (còn 1 đến 7 ngày) và đến hạn hôm nay: mỗi loại một lần; quá hạn: ngày thứ 1 rồi mỗi 7 ngày. Chạy lại không gửi trùng. |
+| `lc-deadline-reminder`: nhắc hạn L/C (trade) | 07:30 hằng ngày, `Asia/Ho_Chi_Minh` | `POST /api/trade/v1/jobs/lc-deadline-reminder/runs` (quyền `user:manage`) | Nhắc khi còn 7, 3, 1, 0 ngày; lỡ một mốc thì lần chạy sau gửi mốc gần nhất. Tắt lịch của trade: `TRADE_JOBS_SCHEDULER_ENABLED=false`. |
+| `container-free-time-reminder`: nhắc phí lưu container (logistics) | 08:15 hằng ngày, `Asia/Ho_Chi_Minh` | `POST /api/logistics/v1/jobs/container-free-time-reminder/runs` (quyền `user:manage`) | Từ khi còn 3 ngày miễn phí, và mỗi ngày khi đã quá. Mỗi container, mỗi loại phí tối đa một nhắc mỗi ngày. |
 
 Quy trình chạy lại an toàn:
 
@@ -173,3 +176,40 @@ API `POST /api/platform/v1/assistant/chat`, gọi Claude Messages API (`anthropi
 **Kiểm toán.** Mỗi lần hỏi có một bản ghi `audit_log` với hành động `assistant.chat`, loại ACCESS, lưu câu hỏi (tối đa 500 ký tự), nhà cung cấp (`provider`), model (`model`) và từng lần gọi công cụ: tên công cụ, tham số (cắt 500 ký tự) và kết quả thành công/lỗi. Bản ghi vẫn được ghi khi lượt hỏi lỗi giữa chừng. Không lưu token, khóa API hay nội dung kết quả công cụ.
 
 **Dữ liệu hội thoại.** Hệ thống không lưu lịch sử hội thoại; trình duyệt gửi lại các tin trước đó trong mỗi yêu cầu.
+
+## 6. Sáu tính năng bổ sung (12/2026)
+
+Thiết kế: `docs/superpowers/specs/2026-12-26-six-features-design.md`. Lịch và cách chạy lại các job nhắc: mục 3.
+
+### 6.1 Điều khoản thanh toán, phí container, lãi/lỗ, cổng đối tác, L/C
+
+- **Công nợ theo đợt (finance).** Khoản có hạn theo vận đơn hoặc ngày hàng đến chỉ có hạn khi lô hàng đầu tiên của đơn khởi hành hoặc đến nơi. Khoản chưa có hạn thì không được nhắc; kế toán nhập hạn tay (có lý do, có kiểm toán). Đơn duyệt trước khi có tính năng này giữ một khoản, hạn trống.
+- **Phí lưu container (logistics).** Không thấy nhắc thì kiểm tra lô là đường biển, đã nhập số ngày miễn phí, có ngày đến thực tế (demurrage) hoặc ngày lấy khỏi cảng (detention).
+- **Lãi/lỗ (finance).** `complete=false` nghĩa là thiếu dữ liệu (đơn cũ không có dòng hàng, sản phẩm không có giá nhập, thiếu tỷ giá), không phải lỗi hệ thống.
+- **Cổng đối tác (trade, logistics).** Quyền `order:confirm` và `document:partner_submit` thuộc vai trò Đối tác. Chứng từ do đối tác nộp có `source=PARTNER` và vẫn chờ nhân viên duyệt.
+- **L/C (trade).** Quyền `lc:read`, `lc:manage`. Hạn xuất trình chỉ có sau khi có ngày giao hàng (tự điền từ lô hàng hoặc nhập tay).
+
+### 6.2 Quyền mới không hiện ngay sau khi nâng cấp
+
+Quyền `lc:read`, `lc:manage`, `order:confirm`, `document:partner_submit` được thêm bằng migration `V1002__lc_partner_permissions.sql` của master-service. Migration không phát `user.scope_changed` nên bản lưu đệm ngữ cảnh phân quyền ở các service chỉ làm mới khi hết hạn: tối đa khoảng 3 phút, hoặc tới 10 phút nếu master-service không truy cập được. Người dùng tải lại trang sau thời gian đó; không cần đăng nhập lại hay xóa Redis.
+
+Danh sách người nhận thông báo của platform-service (`platform.notification_recipient`) chỉ cập nhật khi có `user.scope_changed`, tức khi lưu lại người dùng đó. Các thông báo hiện có chỉ dựa trên quyền cũ nên không bị ảnh hưởng. Nếu sau này thêm thông báo dựa trên một quyền mới, phải lưu lại người dùng liên quan (hoặc phát lại sự kiện) thì họ mới nhận được.
+
+### 6.3 AI đối chiếu chứng từ (platform)
+
+API `/api/platform/v1/document-checks`, chỉ nhân viên nội bộ. Cấu hình ở khối `xnk.document-check`.
+
+**Bật tính năng là gửi dữ liệu ra ngoài.** Mặc định tắt. Khi đặt `DOCUMENT_CHECK_ENABLED=true` và khởi động lại platform-service, mỗi lần người dùng bấm đối chiếu, toàn bộ nội dung tệp chứng từ (giá, số lượng, tên đối tác) được gửi tới nhà cung cấp AI bên ngoài: Anthropic (Claude) hoặc Google (Gemini). Cần có chấp thuận của doanh nghiệp và kiểm tra điều khoản sử dụng dữ liệu của gói API đang dùng trước khi bật. Khóa API dùng chung với trợ lý AI (mục 5). Tắt lại: `DOCUMENT_CHECK_ENABLED=false` rồi khởi động lại; lịch sử đối chiếu vẫn xem được.
+
+- **Phạm vi.** Hóa đơn thương mại và phiếu đóng gói; tệp mới nhất của phiên bản hiện tại (phải đã quét sạch); PDF, PNG, JPEG, XLSX, tối đa 20 MB (ảnh gửi Claude tối đa khoảng 7,5 MB).
+- **Quyền.** Chạy cần `document:download`, xem cần `document:read`. Chứng từ và đơn hàng được đọc bằng token của người dùng, nên để chạy họ phải xem được cả hai. Người xem lịch sử mà không có `order:read` (ví dụ Hải quan) vẫn thấy kết quả và dữ liệu trên chứng từ, nhưng giá trị của đơn hàng bị ẩn.
+- **Kết quả chỉ để tham khảo**, không bao giờ đổi trạng thái chứng từ. `INCONCLUSIVE` là AI không đọc chắc chắn được; hãy kiểm tra bằng mắt.
+- **Lưu trữ.** Bảng `platform.document_check`; dữ liệu trích và phát hiện được mã hóa bằng khóa trong bảng `crypto_key` của platform. Đặt `XNK_CRYPTO_KEK` để khóa đó được bọc; mất khóa thì không đọc lại được lịch sử, nên phải sao lưu bảng này cùng cơ sở dữ liệu.
+- **Kiểm toán.** Mỗi lần chạy ghi hành động `document.check` (loại ACCESS): chứng từ, phiên bản, nhà cung cấp, model, kết quả (`FAILED` nếu nhà cung cấp lỗi), số phát hiện. Không ghi nội dung chứng từ.
+
+| Mã | Ý nghĩa | Xử lý |
+|----|---------|-------|
+| 503 | Tính năng tắt, chưa có khóa API, nhà cung cấp AI lỗi, hoặc không đọc được logistics, trade hay kho tệp | `GET /document-checks/status` cho biết đã bật chưa; xem log platform-service (chỉ có mã HTTP, không có URL ký trước) |
+| 422 | Loại chứng từ không hỗ trợ, tệp mới nhất chưa quét xong hoặc bị nhiễm mã độc, tệp quá lớn hoặc sai định dạng, nhà cung cấp chưa có khóa | Theo thông báo trên màn hình |
+| 429 | Quá 10 lần chạy mỗi phút cho mỗi người dùng | Chờ hết cửa sổ 1 phút |
+| 403, 404 | Đối tác, thiếu quyền, hoặc không xem được chứng từ hay đơn hàng | Đúng thiết kế |

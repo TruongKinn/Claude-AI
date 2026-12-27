@@ -1,5 +1,6 @@
 package vn.xnk.logistics.scan;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -9,6 +10,8 @@ import org.springframework.context.annotation.Configuration;
 import vn.xnk.common.batch.BatchSupport;
 import vn.xnk.common.jobs.JobOutcome;
 import vn.xnk.common.jobs.JobSpec;
+import vn.xnk.common.util.BusinessDates;
+import vn.xnk.logistics.demurrage.ContainerFreeTimeReminderJob;
 import vn.xnk.logistics.reminder.ShipmentReminderJob;
 
 /**
@@ -28,6 +31,7 @@ public class LogisticsJobSpecs {
     static final String SCAN_TIME_ZONE = "Asia/Ho_Chi_Minh";
     static final Duration SCAN_LOCK_AT_MOST = Duration.ofMinutes(5);
     static final String REMINDER_CRON = "0 0 8 * * *";
+    static final String FREE_TIME_CRON = "0 15 8 * * *";
     static final Duration REMINDER_LOCK_AT_MOST = Duration.ofMinutes(30);
 
     @Bean
@@ -51,6 +55,18 @@ public class LogisticsJobSpecs {
                     boolean ran = batch.runExclusively(ShipmentReminderJob.LOCK, REMINDER_LOCK_AT_MOST, () ->
                             outcome.set(reminder.run(LocalDate.now(ZoneId.of(SCAN_TIME_ZONE)))));
                     return ran ? outcome.get() : JobOutcome.skipped("Một instance khác đang nhắc chứng từ");
+                });
+    }
+
+    /** Nhắc phí lưu container: mỗi sáng 08:15 giờ Việt Nam. Không gửi trùng (container_free_time_reminder_log). */
+    @Bean
+    JobSpec containerFreeTimeReminderSpec(ContainerFreeTimeReminderJob reminder, BatchSupport batch, Clock clock) {
+        return new JobSpec(ContainerFreeTimeReminderJob.JOB, "Nhắc phí lưu container", SERVICE, FREE_TIME_CRON,
+                SCAN_TIME_ZONE, ContainerFreeTimeReminderJob.LOCK, true, false, () -> {
+                    AtomicReference<JobOutcome> outcome = new AtomicReference<>();
+                    boolean ran = batch.runExclusively(ContainerFreeTimeReminderJob.LOCK, REMINDER_LOCK_AT_MOST, () ->
+                            outcome.set(reminder.run(BusinessDates.today(clock))));
+                    return ran ? outcome.get() : JobOutcome.skipped("Một instance khác đang nhắc phí lưu container");
                 });
     }
 }

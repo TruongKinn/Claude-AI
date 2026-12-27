@@ -3,7 +3,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { map, merge } from 'rxjs';
-import { AccessContextStore, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
+import { AccessContextStore, IdempotentAction, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
@@ -22,9 +22,10 @@ import type {
 import {
   checkUploadFile,
   documentActions,
-  filesOfCurrentVersion,
+  filesToShow,
   formatFileSize,
   isEditableStatus,
+  isPartnerDocument,
 } from './document.logic';
 import {
   documentStatusLabel,
@@ -160,7 +161,11 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
     }
 
     @if (isEdit() && doc(); as d) {
-      @if (!editable()) {
+      @if (partnerOwned()) {
+        <div class="notice" role="status" i18n>
+          {{ i18n.t('Chứng từ này do đối tác lập trên cổng. Chỉ đối tác sửa, tải tệp và nộp được; nhân viên duyệt hoặc từ chối.') }}
+        </div>
+      } @else if (!editable()) {
         <div class="notice" role="status" i18n>
           {{
             i18n.t(
@@ -318,8 +323,8 @@ export class DocumentFormComponent implements OnInit {
     this.shipmentsForOrder().map((s) => ({ label: s.no, value: s.id })),
   );
 
-  /** Khóa idempotency cho lần tạo; giữ nguyên khi thử lại (api-conventions). */
-  private readonly createKey = crypto.randomUUID();
+  /** Khóa idempotency của lệnh tạo: giữ khi chưa rõ kết quả, đổi khi server đã từ chối hoặc nội dung khác. */
+  private readonly createAction = new IdempotentAction();
 
   readonly doc = signal<DocumentItem | null>(null);
   private etag: string | null = null;
@@ -360,11 +365,16 @@ export class DocumentFormComponent implements OnInit {
     return documentActions(d, { id: user?.id ?? '', permissions: user?.permissions ?? [] }).canEdit;
   });
 
+  readonly partnerOwned = computed(() => {
+    const d = this.doc();
+    return d !== null && isPartnerDocument(d);
+  });
+
   readonly canSave = computed(() => this.editable() && this.formState().valid);
 
   readonly currentFiles = computed<DocumentFileItem[]>(() => {
     const d = this.doc();
-    return d ? filesOfCurrentVersion(d.files, d.currentVersion) : [];
+    return d ? filesToShow(d) : [];
   });
 
   readonly statusInfo = computed(() => {
@@ -435,7 +445,7 @@ export class DocumentFormComponent implements OnInit {
             shipmentId: value.shipmentId ?? '',
             note: value.note ?? '',
           });
-          if (!isEditableStatus(value.status)) {
+          if (!isEditableStatus(value.status) || isPartnerDocument(value)) {
             this.form.disable();
           }
         }
@@ -459,15 +469,19 @@ export class DocumentFormComponent implements OnInit {
     this.formError.set(null);
     if (!this.isEdit()) {
       this.api
-        .createDocument(body, this.createKey)
+        .createDocument(body, this.createAction.keyFor(JSON.stringify(body)))
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (created) => {
+            this.createAction.succeeded();
             this.busy.set(false);
             this.message.success(xnkT('Đã tạo chứng từ nháp. Tải tệp đính kèm rồi nộp.'));
             void this.router.navigate(['/documents', created.id, 'edit'], { replaceUrl: true });
           },
-          error: (err: unknown) => this.fail(err),
+          error: (err: unknown) => {
+            this.createAction.failed(err);
+            this.fail(err);
+          },
         });
       return;
     }

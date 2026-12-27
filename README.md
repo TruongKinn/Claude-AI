@@ -75,6 +75,28 @@ Khung chat cho nhân viên nội bộ hỏi đáp bằng ngôn ngữ tự nhiên
 
 Vận hành: [docs/runbook.md](docs/runbook.md) mục 5. Thiết kế: [docs/superpowers/specs/2026-12-20-ai-agent-design.md](docs/superpowers/specs/2026-12-20-ai-agent-design.md).
 
+### Tài chính đơn hàng, L/C, phí container, cổng đối tác và AI đối chiếu chứng từ
+
+| Tính năng | Làm gì | Service |
+|-----------|--------|---------|
+| Điều khoản thanh toán, nhắc nợ, tuổi nợ | Hợp đồng có tối đa 10 đợt thanh toán; khi duyệt đơn, công nợ được tách theo đợt và tính hạn. Nhắc trước hạn, đúng hạn và quá hạn. Báo cáo tuổi nợ theo đối tác và từng đồng tiền | trade, finance |
+| Phí lưu container | Tính ngày miễn phí còn lại và phí dự kiến (demurrage, detention) theo một đơn giá phẳng, chỉ cho lô đường biển; nhắc khi sắp hết và khi đã quá | logistics |
+| Giá vốn và lãi/lỗ theo đơn | Ghi chi phí theo đơn, phân bổ vào giá vốn đơn nhập, tính lãi/lỗ đơn xuất. Là số liệu quản trị, không phải sổ kế toán | finance |
+| Đối tác thao tác trên cổng | Đối tác xác nhận đơn hoặc yêu cầu sửa, tự nộp chứng từ của mình; tệp vẫn được quét mã độc và nhân viên vẫn duyệt | trade, logistics |
+| AI đối chiếu chứng từ | AI trích dữ liệu hóa đơn thương mại, phiếu đóng gói; code Java so với đơn hàng. Chỉ tham khảo, không đổi trạng thái chứng từ | platform |
+| Thư tín dụng (L/C) | Theo dõi trạng thái, hạn giao hàng, hạn xuất trình và ngày hết hạn; nhắc khi còn 7, 3, 1, 0 ngày | trade |
+
+Ba job mới chạy mỗi sáng: `debt-due-reminder` (finance), `lc-deadline-reminder` (trade), `container-free-time-reminder` (logistics); xem [docs/runbook.md](docs/runbook.md) mục 3.
+
+> **AI đối chiếu chứng từ tắt mặc định.** Bật `DOCUMENT_CHECK_ENABLED=true` nghĩa là **nội dung chứng từ (hóa đơn, phiếu đóng gói, gồm giá và tên đối tác) được gửi tới nhà cung cấp AI bên ngoài** (Claude hoặc Gemini, theo lựa chọn của người dùng). Chỉ bật khi doanh nghiệp đã chấp thuận.
+
+| Biến môi trường | Mặc định | Ghi chú |
+|-----------------|----------|---------|
+| `DOCUMENT_CHECK_ENABLED` | `false` | Công tắc AI đối chiếu chứng từ (platform-service). Khóa API, model và nhà cung cấp mặc định dùng chung với trợ lý AI ở trên; tắt hoặc chưa có khóa thì API trả 503 |
+| `TRADE_JOBS_SCHEDULER_ENABLED` | `true` | Bật lịch job của trade-service (nhắc hạn L/C) |
+
+Vận hành: [docs/runbook.md](docs/runbook.md) mục 6. Thiết kế: [docs/superpowers/specs/2026-12-26-six-features-design.md](docs/superpowers/specs/2026-12-26-six-features-design.md).
+
 ## Hạ tầng và công nghệ
 
 ### Backend

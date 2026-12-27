@@ -43,7 +43,7 @@ export function toUserQuery(values: FilterValues): UserQuery {
     }
 
     <div class="table-wrap">
-      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Họ tên') }}</th>

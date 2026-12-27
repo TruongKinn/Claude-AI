@@ -521,7 +521,7 @@ const STYLES = `
                 </div>
                 @if (view() === 'table') {
                   <div class="result-wrap">
-                    <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" class="result">
+                    <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true" class="result">
                       <thead>
                         <tr>
                           @for (c of resultColumns(); track c) {

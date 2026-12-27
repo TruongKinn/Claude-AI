@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { NZ_MODAL_DATA, NzModalRef } from 'ng-zorro-antd/modal';
 import {
   FormControl,
   FormGroup,
@@ -6,7 +7,7 @@ import {
   ReactiveFormsModule,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
@@ -23,6 +24,11 @@ import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { toPartnerWrite } from './partner-payload';
 import type { PartnerContact } from '../../master-data/models';
+
+/** Dữ liệu khi mở form trong popup. Không có id là tạo mới. */
+export interface PartnerFormModalData {
+  id?: string;
+}
 
 /** Một dòng người liên hệ trong form. */
 type ContactGroup = FormGroup<{
@@ -57,7 +63,6 @@ export function partnerSaveErrorMessage(err: unknown): string {
   selector: 'xnk-partner-form-page',
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     TopbarComponent,
     NzButtonModule,
     NzInputModule,
@@ -98,6 +103,16 @@ export function partnerSaveErrorMessage(err: unknown): string {
         gap: 8px;
         margin-bottom: 8px;
       }
+      .modal-head {
+        padding: 0 0 var(--xnk-space-4);
+        border-bottom: 1px solid var(--xnk-rule);
+        margin-bottom: var(--xnk-space-4);
+      }
+      .modal-head h2 {
+        margin: 0;
+        font-size: var(--xnk-text-lg);
+        font-weight: 600;
+      }
       .actions {
         display: flex;
         gap: 8px;
@@ -112,9 +127,14 @@ export function partnerSaveErrorMessage(err: unknown): string {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="breadcrumb()" />
-
-    <h1 class="page-title">{{ isEdit() ? name() : newTitle }}</h1>
+    @if (!inModal) {
+      <xnk-topbar [breadcrumb]="breadcrumb()" />
+      <h1 class="page-title">{{ isEdit() ? name() : newTitle }}</h1>
+    } @else {
+      <div class="modal-head">
+        <h2>{{ isEdit() ? name() : newTitle }}</h2>
+      </div>
+    }
 
     @if (loadError()) {
       <p class="state error" role="alert" i18n>
@@ -246,7 +266,9 @@ export function partnerSaveErrorMessage(err: unknown): string {
       </form>
 
       <div class="actions">
-        <a nz-button nzType="default" routerLink="/partners" i18n>{{ i18n.t('Hủy') }}</a>
+        <button nz-button nzType="default" type="button" (click)="cancel()" i18n>
+          {{ i18n.t('Hủy') }}
+        </button>
         @if (canManage()) {
           <button
             nz-button
@@ -268,6 +290,14 @@ export class PartnerFormComponent implements OnInit {
   /** Có khi mở /partners/:id. Không có khi tạo mới. */
   readonly id = input<string>();
 
+  private readonly modalData = inject<PartnerFormModalData | null>(NZ_MODAL_DATA, {
+    optional: true,
+  });
+  private readonly modalRef = inject<NzModalRef | null>(NzModalRef, { optional: true });
+  /** true khi mở trong popup từ danh sách đối tác. */
+  readonly inModal = this.modalData !== null;
+  readonly resolvedId = computed(() => this.id() ?? this.modalData?.id ?? '');
+
   private readonly api = inject(MASTER_DATA_API);
   private readonly access = inject(AccessContextStore);
   private readonly router = inject(Router);
@@ -288,7 +318,7 @@ export class PartnerFormComponent implements OnInit {
   private readonly idempotencyKey = crypto.randomUUID();
 
   readonly canManage = computed(() => this.access.hasPermission('partner:manage'));
-  readonly isEdit = computed(() => this.id() !== undefined);
+  readonly isEdit = computed(() => this.resolvedId() !== '');
   readonly name = signal('');
   readonly breadcrumb = computed(() => [
     xnkT('Danh mục'),
@@ -325,7 +355,7 @@ export class PartnerFormComponent implements OnInit {
       );
       this.currencyOptions.set(currencies.map((c) => ({ label: c.code, value: c.code })));
       if (this.isEdit()) {
-        const { value, etag } = await firstValueFrom(this.api.getPartner(this.id() as string));
+        const { value, etag } = await firstValueFrom(this.api.getPartner(this.resolvedId()));
         this.etag = etag;
         this.name.set(value.name);
         this.form.patchValue({
@@ -379,16 +409,29 @@ export class PartnerFormComponent implements OnInit {
           // PATCH cần If-Match; không có phiên bản thì không sửa để tránh ghi đè.
           throw new Error('ETAG_MISSING');
         }
-        await firstValueFrom(this.api.updatePartner(this.id() as string, this.etag, body));
+        await firstValueFrom(this.api.updatePartner(this.resolvedId(), this.etag, body));
       } else {
         await firstValueFrom(this.api.createPartner(body, this.idempotencyKey));
       }
       this.message.success(xnkT('Đã lưu đối tác.'));
-      void this.router.navigateByUrl('/partners');
+      if (this.inModal) {
+        this.modalRef?.close(true);
+      } else {
+        void this.router.navigateByUrl('/partners');
+      }
     } catch (err) {
       this.message.error(partnerSaveErrorMessage(err));
     } finally {
       this.saving.set(false);
+    }
+  }
+
+  /** Đóng popup, hoặc quay về danh sách khi mở theo đường dẫn. */
+  cancel(): void {
+    if (this.inModal) {
+      this.modalRef?.close();
+    } else {
+      void this.router.navigateByUrl('/partners');
     }
   }
 

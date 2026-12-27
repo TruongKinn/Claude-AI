@@ -386,6 +386,9 @@ export const EN_SCREEN_MESSAGES: Readonly<Record<string, string>> = {
   'Tải về': 'Download',
   'Chưa có tệp đính kèm.': 'No attachments yet.',
   'Dòng thời gian': 'Timeline',
+  Container: 'Container',
+  'Chưa khai báo': 'Not declared',
+  'Đã khai báo': 'Declared',
   'Bộ chứng từ': 'Document checklist',
   'Đủ chứng từ để tiếp tục': 'Documents complete, can proceed',
   'Chưa đủ chứng từ': 'Documents incomplete',
@@ -486,8 +489,10 @@ export const EN_SCREEN_MESSAGES: Readonly<Record<string, string>> = {
   'Lô hàng mới': 'New shipment',
   'Chọn đơn hàng đã duyệt. Container được thêm ở trang chi tiết sau khi tạo.':
     'Select an approved order. Containers are added on the detail page after creation.',
-  'Chưa có đơn hàng đã duyệt nào trong phạm vi của bạn.': 'There are no approved orders in your scope.',
-  'Ngày dự kiến đến không được trước ngày dự kiến đi.': 'Planned arrival cannot be before planned departure.',
+  'Chưa có đơn hàng đã duyệt nào trong phạm vi của bạn.':
+    'There are no approved orders in your scope.',
+  'Ngày dự kiến đến không được trước ngày dự kiến đi.':
+    'Planned arrival cannot be before planned departure.',
   'Đã tạo lô hàng.': 'Shipment created.',
   'Tất cả chi nhánh': 'All branches',
   'Số vận đơn đường biển': 'Bill of lading number',
@@ -668,6 +673,8 @@ export const EN_SCREEN_MESSAGES: Readonly<Record<string, string>> = {
   'Đơn đang chờ duyệt. Người có quyền duyệt đơn sẽ xử lý.':
     'The order is awaiting approval. An authorized approver will handle it.',
   'Thông tin đơn': 'Order details',
+  'Đang chờ người có quyền duyệt đơn': 'Waiting for an approver to review this order',
+  'Tổng giá trị': 'Total value',
   'Dòng hàng': 'Line items',
   'Mã hàng': 'Item code',
   'Tên hàng': 'Item name',

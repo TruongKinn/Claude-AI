@@ -111,7 +111,7 @@ interface ProductInfo {
     }
 
     <div class="table-wrap">
-      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
         <thead>
           <tr>
             <th scope="col" i18n>Kho</th>
@@ -143,7 +143,7 @@ interface ProductInfo {
 
     <h2 class="section-title" i18n>{{ i18n.t('Lượt ghi gần nhất') }}</h2>
     <div class="table-wrap">
-      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Thời điểm') }}</th>

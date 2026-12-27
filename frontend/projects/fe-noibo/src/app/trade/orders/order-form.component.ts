@@ -414,7 +414,7 @@ export class OrderFormComponent implements OnInit {
       const [contracts, products, currencies] = await Promise.all([
         firstValueFrom(
           this.api
-            .listContracts({ status: 'APPROVED', limit: 100 })
+            .listContracts({ status: 'APPROVED', size: 100 })
             .pipe(catchError(() => of({ items: [], nextCursor: null }))),
         ),
         firstValueFrom(

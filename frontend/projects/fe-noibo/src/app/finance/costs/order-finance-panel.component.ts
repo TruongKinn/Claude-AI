@@ -218,7 +218,7 @@ interface PanelData {
             </section>
           }
 
-          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
             <thead>
               <tr>
                 <th scope="col" i18n>{{ i18n.t('Ngày chi phí') }}</th>
@@ -283,7 +283,7 @@ interface PanelData {
                 <div><span i18n>{{ i18n.t('Thuế nhập khẩu') }}</span><strong>{{ money(l.importDuty) }} {{ l.baseCurrency }}</strong></div>
                 <div><span i18n>{{ i18n.t('Tổng giá vốn') }}</span><strong>{{ money(l.landedTotal) }} {{ l.baseCurrency }}</strong></div>
               </div>
-              <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+              <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
                 <thead>
                   <tr>
                     <th scope="col" i18n>{{ i18n.t('Tên hàng') }}</th>

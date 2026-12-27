@@ -62,9 +62,8 @@ export interface GetContractRequestParams {
 }
 
 export interface ListContractsRequestParams {
-    limit?: number;
-    /** Con trỏ do phản hồi trước trả về (nextCursor). */
-    cursor?: string;
+    page?: number;
+    size?: number;
     /** field,asc|desc; nhiều trường cách nhau bằng dấu chấm phẩy. */
     sort?: string;
     status?: ContractStatus;
@@ -399,8 +398,8 @@ export class ContractsApi extends BaseService {
     public listContracts(requestParameters?: ListContractsRequestParams, observe?: 'response', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpResponse<ListContracts200Response>>;
     public listContracts(requestParameters?: ListContractsRequestParams, observe?: 'events', reportProgress?: boolean, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<HttpEvent<ListContracts200Response>>;
     public listContracts(requestParameters?: ListContractsRequestParams, observe: any = 'body', reportProgress: boolean = false, options?: {httpHeaderAccept?: 'application/json' | 'application/problem+json', context?: HttpContext, transferCache?: boolean}): Observable<any> {
-        const limit = requestParameters?.limit;
-        const cursor = requestParameters?.cursor;
+        const page = requestParameters?.page;
+        const size = requestParameters?.size;
         const sort = requestParameters?.sort;
         const status = requestParameters?.status;
         const partnerId = requestParameters?.partnerId;
@@ -414,8 +413,8 @@ export class ContractsApi extends BaseService {
 
         localVarQueryParameters = this.addToHttpParams(
             localVarQueryParameters,
-            'limit',
-            <any>limit,
+            'page',
+            <any>page,
             QueryParamStyle.Form,
             false,
         );
@@ -423,8 +422,8 @@ export class ContractsApi extends BaseService {
 
         localVarQueryParameters = this.addToHttpParams(
             localVarQueryParameters,
-            'cursor',
-            <any>cursor,
+            'size',
+            <any>size,
             QueryParamStyle.Form,
             false,
         );

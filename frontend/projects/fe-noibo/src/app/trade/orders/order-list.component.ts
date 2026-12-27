@@ -20,6 +20,7 @@ import { CursorPager } from '../../shared/cursor-pager';
 import { initialFiltersFrom } from '../../shared/query-filters';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { TRADE_API } from '../trade.api';
+import { OrderDetailComponent, type OrderDetailModalData } from './order-detail.component';
 import type { Direction, OrderItem, OrderQuery, OrderStatus } from '../models';
 import {
   directionLabel,
@@ -31,6 +32,7 @@ import {
 } from '../trade-labels';
 import { listPartnerConfirmation, partnerConfirmationLabel, partnerConfirmationTone } from './partner-confirmation.logic';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
 const PAGE_SIZE = 20;
@@ -124,7 +126,7 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
     }
 
     <div class="table-wrap">
-      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Số đơn') }}</th>
@@ -162,7 +164,7 @@ export function toOrderQuery(values: FilterValues): OrderQuery {
                 <a
                   xnkIconBtn="eye"
                   [label]="i18n.t('Xem đơn hàng')"
-                  [routerLink]="['/orders', o.id]"
+                  (click)="openDetail(o.id)"
                 ></a>
                 @if (o.status === 'DRAFT') {
                   <ng-container *xnkHasPermission="'order:update'"
@@ -218,7 +220,21 @@ export class OrderListComponent implements OnInit {
   protected readonly partnerTone = partnerConfirmationTone;
   private readonly api = inject(TRADE_API);
   private readonly master = inject(MASTER_DATA_API);
+  private readonly modal = inject(NzModalService);
   private readonly destroyRef = inject(DestroyRef);
+  /** Mở chi tiết đơn hàng trong popup; trang riêng /orders/:id vẫn giữ nguyên. */
+  openDetail(id: string): void {
+    const data: OrderDetailModalData = { id };
+    this.modal.create({
+      nzContent: OrderDetailComponent,
+      nzData: data,
+      nzFooter: null,
+      nzWidth: 840,
+      nzMaskClosable: true,
+      nzClosable: true,
+    });
+  }
+
   private readonly pager = new CursorPager();
   readonly pageSize = signal(PAGE_SIZE);
   private readonly working = inject(WorkingBranchStore);
@@ -268,7 +284,7 @@ export class OrderListComponent implements OnInit {
 
   ngOnInit(): void {
     this.api
-      .listContracts({ limit: 100 })
+      .listContracts({ size: 100 })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => this.contractNos.set(new Map(page.items.map((c) => [c.id, c.no]))),

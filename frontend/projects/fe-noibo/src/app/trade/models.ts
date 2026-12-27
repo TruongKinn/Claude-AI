@@ -1,6 +1,7 @@
 import type { CursorPage, WithEtag } from '../master-data/master-data.api';
 
 export type { CursorPage, WithEtag };
+export type { OffsetPage } from '../finance/finance.models';
 
 export type Direction = 'IMPORT' | 'EXPORT';
 
@@ -122,8 +123,9 @@ export interface ContractQuery {
   currency?: string;
   signedDateFrom?: string;
   signedDateTo?: string;
-  cursor?: string;
-  limit?: number;
+  /** Trang bắt đầu từ 0. */
+  page?: number;
+  size?: number;
 }
 
 export interface OrderQuery {

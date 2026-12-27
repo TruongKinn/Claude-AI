@@ -3,6 +3,16 @@
  * AI đối chiếu chứng từ). Khóa là chuỗi tiếng Việt gốc; {tên} giữ nguyên trong bản dịch.
  */
 export const EN_FEATURE_MESSAGES: Readonly<Record<string, string>> = {
+  'Còn phải thu': 'Receivable outstanding',
+  'Còn phải trả': 'Payable outstanding',
+  'Đã thu': 'Collected',
+  'Đã trả': 'Paid',
+  'Đổi hạn thanh toán': 'Change due date',
+  'Ghi nhận thu tiền': 'Record collection',
+  'Ghi nhận trả tiền': 'Record payment out',
+  'Quy đổi': 'Conversion',
+  'Thu tiền': 'Collections',
+  'Trả tiền': 'Payments',
   'Chưa thỏa thuận; công nợ không có hạn.':
     'Not agreed yet; receivables and payables have no due date.',
   'Điều khoản thanh toán': 'Payment terms',

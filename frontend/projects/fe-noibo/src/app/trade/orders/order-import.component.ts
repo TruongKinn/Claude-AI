@@ -218,7 +218,7 @@ const ERROR_PAGE_SIZE = 20;
           <span class="muted xnk-num">{{ page.totalItems | number }} {{ i18n.t('dòng') }}</span>
         </div>
         <div class="table-wrap">
-          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
             <thead>
               <tr>
                 <th scope="col" class="num" i18n>{{ i18n.t('Dòng') }}</th>
@@ -251,7 +251,7 @@ const ERROR_PAGE_SIZE = 20;
         <h2 class="card__title" id="history-title" i18n>{{ i18n.t('Các lần nhập gần đây') }}</h2>
       </div>
       <div class="table-wrap">
-        <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+        <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
           <thead>
             <tr>
               <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>

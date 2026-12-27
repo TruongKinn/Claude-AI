@@ -11,7 +11,9 @@ import { Contract } from './contract.model';
 
 
 export interface ListContracts200Response { 
-    nextCursor: string | null;
+    page: number;
+    size: number;
+    totalItems: number;
     items: Array<Contract>;
 }
 

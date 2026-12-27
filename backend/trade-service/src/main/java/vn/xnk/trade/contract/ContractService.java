@@ -9,6 +9,8 @@ import java.time.Year;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -19,9 +21,8 @@ import vn.xnk.common.security.ScopeSpecifications;
 import vn.xnk.common.util.BusinessDates;
 import vn.xnk.common.util.Ids;
 import vn.xnk.common.web.ApiException;
-import vn.xnk.common.web.CursorPage;
 import vn.xnk.common.web.ErrorCode;
-import vn.xnk.trade.common.CursorSupport;
+import vn.xnk.common.web.OffsetPage;
 import vn.xnk.trade.common.Direction;
 import vn.xnk.trade.common.TradeEventPublisher;
 import vn.xnk.trade.contract.ContractDtos.ContractView;
@@ -35,6 +36,8 @@ import vn.xnk.trade.ref.RefPartnerRepository;
  */
 @Service
 public class ContractService {
+
+    private static final int MAX_PAGE_SIZE = 200;
 
     /** Bộ lọc danh sách (contracts/openapi: status, partnerId, direction, currency, signedDateFrom/To). */
     public record ContractFilter(ContractStatus status, UUID branchId, UUID partnerId, Direction direction,
@@ -62,10 +65,12 @@ public class ContractService {
     }
 
     @Transactional(readOnly = true)
-    public CursorPage<ContractView> list(AccessContext ctx, ContractFilter f, String cursor, int limit) {
+    public OffsetPage<ContractView> list(AccessContext ctx, ContractFilter f, int page, int size) {
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new ApiException(ErrorCode.BAD_REQUEST, "size phải nằm trong khoảng 1 đến " + MAX_PAGE_SIZE);
+        }
         Specification<Contract> spec = ScopeSpecifications.<Contract>of(ctx)
-                .and(ScopeSpecifications.narrowToBranch(f.branchId()))
-                .and(CursorSupport.afterCursor(cursor));
+                .and(ScopeSpecifications.narrowToBranch(f.branchId()));
         if (f.status() != null) {
             spec = spec.and((root, q, cb) -> cb.equal(root.get("status"), f.status()));
         }
@@ -84,8 +89,9 @@ public class ContractService {
         if (f.signedDateTo() != null) {
             spec = spec.and((root, q, cb) -> cb.lessThanOrEqualTo(root.get("signedDate"), f.signedDateTo()));
         }
-        var page = CursorSupport.page(contracts, spec, limit);
-        return new CursorPage<>(page.items().stream().map(this::view).toList(), page.nextCursor());
+        var result = contracts.findAll(spec, PageRequest.of(page, size, Sort.by("id")));
+        return new OffsetPage<>(result.getContent().stream().map(this::view).toList(), page, size,
+                result.getTotalElements());
     }
 
     @Transactional(readOnly = true)

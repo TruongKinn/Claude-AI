@@ -1,6 +1,16 @@
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { showStatusNotice } from '../../shared/status-notice';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { NzModalRef, NZ_MODAL_DATA } from 'ng-zorro-antd/modal';
+import { NzStepsModule } from 'ng-zorro-antd/steps';
 import {
   AccessContextStore,
   StatusEvent,
@@ -41,8 +51,16 @@ import {
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
+/** Dữ liệu truyền vào khi mở chi tiết trong popup (danh sách chứng từ). */
+export interface DocumentDetailModalData {
+  id: string;
+}
+
 /**
- * Chi tiết chứng từ (/documents/:id). Dòng thời gian lấy từ lịch sử trạng thái (FR-013).
+ * Chi tiết chứng từ. Dùng hai cách:
+ * - Trong popup (mở từ danh sách, id lấy từ NZ_MODAL_DATA): header, bước tiến trình, footer hành động.
+ * - Trang riêng (/documents/:id, id lấy từ route): có topbar như trước.
+ * Dòng thời gian lấy từ lịch sử trạng thái (FR-013).
  * Nút nộp hiện khi mọi tệp của phiên bản hiện tại đã CLEAN; khối duyệt nằm ở document-approval.
  */
 @Component({
@@ -50,15 +68,54 @@ import { NzTableModule } from 'ng-zorro-antd/table';
   imports: [
     NzTableModule,
     NzButtonModule,
+    NzStepsModule,
     RouterLink,
     TopbarComponent,
     StatusTimelineComponent,
     DocumentAiCheckComponent,
     DocumentApprovalComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     LIST_PAGE_STYLES,
     `
+      .modal-head {
+        padding-bottom: var(--xnk-space-4);
+      }
+      .modal-head__no {
+        font-family: var(--xnk-font-mono);
+        font-size: var(--xnk-text-sm);
+        color: var(--xnk-text-muted);
+        margin-bottom: 4px;
+      }
+      .title-row {
+        display: flex;
+        align-items: center;
+        gap: var(--xnk-space-3);
+        flex-wrap: wrap;
+      }
+      .title-row h2 {
+        margin: 0;
+        font-size: var(--xnk-text-lg);
+        font-weight: 700;
+      }
+      .steps {
+        margin-bottom: var(--xnk-space-4);
+        padding: var(--xnk-space-3) var(--xnk-space-2);
+        background: var(--xnk-surface-muted);
+        border-radius: 10px;
+      }
+      .modal-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: var(--xnk-space-3);
+        flex-wrap: wrap;
+        margin: var(--xnk-space-4) calc(var(--xnk-space-6) * -1) calc(var(--xnk-space-4) * -1);
+        padding: var(--xnk-space-4) var(--xnk-space-6);
+        border-top: 1px solid var(--xnk-rule);
+        background: var(--xnk-rule-soft);
+      }
       .layout {
         display: grid;
         grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
@@ -160,30 +217,48 @@ import { NzTableModule } from 'ng-zorro-antd/table';
     `,
   ],
   template: `
-    <xnk-topbar
-      [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Chứng từ'), doc()?.no ?? '…']"
-      [status]="statusInfo()"
-    >
-      <div xnkActions class="bar">
-        @if (actions().canEdit) {
-          <a nz-button nzType="default" [routerLink]="['/documents', id(), 'edit']" i18n>{{
-            i18n.t('Sửa và tải tệp')
-          }}</a>
-        }
-        @if (actions().canSubmit) {
-          <button
-            nz-button
-            nzType="primary"
-            type="button"
-            [disabled]="busy()"
-            (click)="submit()"
-            i18n
-          >
-            {{ i18n.t('Nộp duyệt') }}
-          </button>
-        }
-      </div>
-    </xnk-topbar>
+    @if (!inModal) {
+      <xnk-topbar
+        [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Chứng từ'), doc()?.no ?? '…']"
+        [status]="statusInfo()"
+      >
+        <div xnkActions class="bar">
+          @if (actions().canEdit) {
+            <a
+              nz-button
+              nzType="default"
+              [routerLink]="['/documents', resolvedId(), 'edit']"
+              i18n
+              >{{ i18n.t('Sửa và tải tệp') }}</a
+            >
+          }
+          @if (actions().canSubmit) {
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [disabled]="busy()"
+              (click)="submit()"
+              i18n
+            >
+              {{ i18n.t('Nộp duyệt') }}
+            </button>
+          }
+        </div>
+      </xnk-topbar>
+    } @else {
+      <header class="modal-head">
+        <div class="modal-head__no">{{ doc()?.no ?? '…' }}</div>
+        <div class="title-row">
+          <h2 i18n>{{ i18n.t('Chi tiết chứng từ') }}</h2>
+          @if (statusInfo(); as s) {
+            <span class="xnk-status" [class]="'xnk-status xnk-status--' + s.tone"
+              >● {{ s.label }}</span
+            >
+          }
+        </div>
+      </header>
+    }
 
     @if (loadError()) {
       <p class="state error" role="alert" i18n>
@@ -192,6 +267,13 @@ import { NzTableModule } from 'ng-zorro-antd/table';
     }
 
     @if (doc(); as d) {
+      <nz-steps class="steps" nzSize="small" [nzCurrent]="stepIndex()" [nzStatus]="stepStatus()">
+        <nz-step [nzTitle]="i18n.t('Nháp')" />
+        <nz-step [nzTitle]="i18n.t('Đã nộp')" />
+        <nz-step [nzTitle]="i18n.t('Chờ duyệt')" />
+        <nz-step [nzTitle]="i18n.t('Đã duyệt')" />
+      </nz-steps>
+
       @if (d.rejectReason) {
         <div class="notice" role="status">
           <strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ d.rejectReason }}
@@ -311,6 +393,30 @@ import { NzTableModule } from 'ng-zorro-antd/table';
           }
         </section>
       </div>
+      @if (inModal) {
+        <footer class="modal-foot">
+          <span></span>
+          <div class="bar">
+            @if (actions().canEdit) {
+              <button nz-button nzType="default" type="button" (click)="editInPage()" i18n>
+                {{ i18n.t('Sửa và tải tệp') }}
+              </button>
+            }
+            @if (actions().canSubmit) {
+              <button
+                nz-button
+                nzType="primary"
+                type="button"
+                [disabled]="busy()"
+                (click)="submit()"
+                i18n
+              >
+                {{ i18n.t('Nộp duyệt') }}
+              </button>
+            }
+          </div>
+        </footer>
+      }
     } @else if (!loadError()) {
       <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
     }
@@ -318,8 +424,17 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 })
 export class DocumentDetailComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
-  /** Có từ route /documents/:id (withComponentInputBinding). */
-  readonly id = input.required<string>();
+  /** Có từ route /documents/:id (withComponentInputBinding). Trong popup để trống và lấy từ NZ_MODAL_DATA. */
+  readonly id = input<string>();
+
+  private readonly modalData = inject<DocumentDetailModalData | null>(NZ_MODAL_DATA, {
+    optional: true,
+  });
+  private readonly modalRef = inject<NzModalRef | null>(NzModalRef, { optional: true });
+  private readonly router = inject(Router);
+  /** Mở trong popup: ẩn topbar, hiện header và footer hành động. */
+  readonly inModal = this.modalData !== null;
+  readonly resolvedId = computed(() => this.id() ?? this.modalData?.id ?? '');
 
   protected readonly isPartner = isPartnerDocument;
   private readonly api = inject(LOGISTICS_API);
@@ -408,6 +523,29 @@ export class DocumentDetailComponent implements OnInit {
     return d ? { label: documentStatusLabel(d.status), tone: documentStatusTone(d.status) } : null;
   });
 
+  /** Vị trí bước hiện tại: 0 Nháp, 2 Chờ duyệt, 4 Đã duyệt (cả bốn bước đều xong). */
+  readonly stepIndex = computed(() => {
+    switch (this.doc()?.status) {
+      case 'SUBMITTED':
+        return 2;
+      case 'APPROVED':
+      case 'SUPERSEDED':
+        return 4;
+      default:
+        return 0;
+    }
+  });
+  /** Bước hiện tại báo lỗi khi bị từ chối (quay về Nháp). */
+  readonly stepStatus = computed<'process' | 'error'>(() =>
+    this.doc()?.status === 'REJECTED' ? 'error' : 'process',
+  );
+
+  /** Từ popup, chuyển sang trang sửa rồi đóng popup. */
+  editInPage(): void {
+    this.modalRef?.close();
+    void this.router.navigate(['/documents', this.resolvedId(), 'edit']);
+  }
+
   /** Dòng thời gian: mỗi bước một mục, kèm lý do khi từ chối. */
   readonly timeline = computed<StatusEvent[]>(() =>
     this.history().map((h) => {
@@ -427,7 +565,7 @@ export class DocumentDetailComponent implements OnInit {
   }
 
   reload(): void {
-    this.api.getDocument(this.id()).subscribe({
+    this.api.getDocument(this.resolvedId()).subscribe({
       next: ({ value, etag }) => {
         this.doc.set(value);
         this.etag.set(etag ?? String(value.version ?? 1));
@@ -435,7 +573,7 @@ export class DocumentDetailComponent implements OnInit {
       },
       error: () => this.loadError.set(true),
     });
-    this.api.getDocumentHistory(this.id()).subscribe({
+    this.api.getDocumentHistory(this.resolvedId()).subscribe({
       next: (rows) => this.history.set(rows),
       error: () => this.history.set([]),
     });
@@ -448,7 +586,7 @@ export class DocumentDetailComponent implements OnInit {
     }
     this.busy.set(true);
     this.actionError.set(null);
-    this.api.submitDocument(this.id(), etag).subscribe({
+    this.api.submitDocument(this.resolvedId(), etag).subscribe({
       next: () => {
         this.busy.set(false);
         this.message.success(xnkT('Đã nộp chứng từ.'));
@@ -463,7 +601,7 @@ export class DocumentDetailComponent implements OnInit {
 
   /** Tải tệp: lấy URL ký trước (60 giây) rồi mở. Backend ghi bản ghi ACCESS. */
   download(file: DocumentFileItem): void {
-    this.api.getDownloadUrl(this.id(), file.id).subscribe({
+    this.api.getDownloadUrl(this.resolvedId(), file.id).subscribe({
       next: (link) => window.open(link.url, '_blank', 'noopener'),
       error: (err: unknown) => this.actionError.set(logisticsErrorMessage(err)),
     });

@@ -1,8 +1,22 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, defer, of, throwError } from 'rxjs';
 import { AccessContextStore, ApiProblemError } from 'shared-ui';
-import { lineTotal, canTransitionContract, canTransitionOrder, directorCheck, todayInVietnam, DIRECTOR_ROLE } from './trade.logic';
-import { canEditLc, canTransitionLc, daysBetween, lcNoteRequired, nextLcDeadline, presentationDeadline } from './lc/lc.logic';
+import {
+  lineTotal,
+  canTransitionContract,
+  canTransitionOrder,
+  directorCheck,
+  todayInVietnam,
+  DIRECTOR_ROLE,
+} from './trade.logic';
+import {
+  canEditLc,
+  canTransitionLc,
+  daysBetween,
+  lcNoteRequired,
+  nextLcDeadline,
+  presentationDeadline,
+} from './lc/lc.logic';
 import type { TradeApi } from './trade.api';
 import type {
   ApprovalThreshold,
@@ -11,6 +25,7 @@ import type {
   ContractStatus,
   ContractWriteBody,
   CursorPage,
+  OffsetPage,
   LcItem,
   LcQuery,
   LcStatus,
@@ -40,49 +55,135 @@ const PRODUCTS: Record<string, { sku: string; hsCode: string; unit: string }> = 
   [PRODUCT_2]: { sku: 'SP-002', hsCode: '8537.10', unit: 'Bộ' },
 };
 
-const THRESHOLDS: ApprovalThreshold[] = [{ currency: 'USD', amount: '100000.0000', effectiveFrom: '2026-01-01' }];
+const THRESHOLDS: ApprovalThreshold[] = [
+  { currency: 'USD', amount: '100000.0000', effectiveFrom: '2026-01-01' },
+];
 
 /** Dữ liệu mẫu trong bộ nhớ, chỉ để xem giao diện khi chưa có backend. Không chứa thông tin thật. */
 const SEED_CONTRACTS: ContractItem[] = [
   {
-    id: '40000000-0000-4000-8000-000000000001', no: 'HD-2026-0001', partnerId: PARTNER_A, branchId: BRANCH_HN,
-    direction: 'IMPORT', incoterm: 'FOB', incotermPlace: 'Shenzhen', currency: 'USD', totalValue: '80000.0000',
-    signedDate: '2026-11-02', validFrom: '2026-11-02', validTo: '2027-06-30', status: 'APPROVED',
-    requiresDirectorApproval: false, submittedBy: USER_KD_HN, approvedBy: '20000000-0000-4000-8000-000000000002', version: 3,
-    paymentTerms: [{ percent: '30', trigger: 'ORDER_DATE', days: 0 }, { percent: '70', trigger: 'BL_DATE', days: 30 }],
+    id: '40000000-0000-4000-8000-000000000001',
+    no: 'HD-2026-0001',
+    partnerId: PARTNER_A,
+    branchId: BRANCH_HN,
+    direction: 'IMPORT',
+    incoterm: 'FOB',
+    incotermPlace: 'Shenzhen',
+    currency: 'USD',
+    totalValue: '80000.0000',
+    signedDate: '2026-11-02',
+    validFrom: '2026-11-02',
+    validTo: '2027-06-30',
+    status: 'APPROVED',
+    requiresDirectorApproval: false,
+    submittedBy: USER_KD_HN,
+    approvedBy: '20000000-0000-4000-8000-000000000002',
+    version: 3,
+    paymentTerms: [
+      { percent: '30', trigger: 'ORDER_DATE', days: 0 },
+      { percent: '70', trigger: 'BL_DATE', days: 30 },
+    ],
   },
   {
-    id: '40000000-0000-4000-8000-000000000002', no: 'HD-2026-0002', partnerId: PARTNER_A, branchId: BRANCH_HN,
-    direction: 'IMPORT', incoterm: 'CIF', currency: 'USD', totalValue: '150000.0000', signedDate: '2026-12-10',
-    validFrom: '2026-12-10', validTo: '2027-12-31', status: 'PENDING_APPROVAL', requiresDirectorApproval: true,
-    submittedBy: USER_KD_HN, version: 2,
+    id: '40000000-0000-4000-8000-000000000002',
+    no: 'HD-2026-0002',
+    partnerId: PARTNER_A,
+    branchId: BRANCH_HN,
+    direction: 'IMPORT',
+    incoterm: 'CIF',
+    currency: 'USD',
+    totalValue: '150000.0000',
+    signedDate: '2026-12-10',
+    validFrom: '2026-12-10',
+    validTo: '2027-12-31',
+    status: 'PENDING_APPROVAL',
+    requiresDirectorApproval: true,
+    submittedBy: USER_KD_HN,
+    version: 2,
   },
   {
-    id: '40000000-0000-4000-8000-000000000003', no: 'HD-2026-0003', partnerId: PARTNER_B, branchId: BRANCH_HN,
-    direction: 'EXPORT', incoterm: 'DAP', currency: 'JPY', totalValue: '12000000.0000', signedDate: '2026-12-15',
-    status: 'DRAFT', version: 1,
+    id: '40000000-0000-4000-8000-000000000003',
+    no: 'HD-2026-0003',
+    partnerId: PARTNER_B,
+    branchId: BRANCH_HN,
+    direction: 'EXPORT',
+    incoterm: 'DAP',
+    currency: 'JPY',
+    totalValue: '12000000.0000',
+    signedDate: '2026-12-15',
+    status: 'DRAFT',
+    version: 1,
   },
   {
-    id: '40000000-0000-4000-8000-000000000004', no: 'HD-2026-0004', partnerId: PARTNER_A, branchId: BRANCH_HN,
-    direction: 'IMPORT', incoterm: 'EXW', currency: 'EUR', totalValue: '40000.0000', signedDate: '2026-12-12',
-    status: 'PENDING_APPROVAL', requiresDirectorApproval: false, submittedBy: USER_KD_HN, version: 1,
+    id: '40000000-0000-4000-8000-000000000004',
+    no: 'HD-2026-0004',
+    partnerId: PARTNER_A,
+    branchId: BRANCH_HN,
+    direction: 'IMPORT',
+    incoterm: 'EXW',
+    currency: 'EUR',
+    totalValue: '40000.0000',
+    signedDate: '2026-12-12',
+    status: 'PENDING_APPROVAL',
+    requiresDirectorApproval: false,
+    submittedBy: USER_KD_HN,
+    version: 1,
   },
 ];
 
 const SEED_ORDERS: OrderItem[] = [
   {
-    id: '50000000-0000-4000-8000-000000000001', no: 'DH-2026-0001', contractId: '40000000-0000-4000-8000-000000000001',
-    partnerId: PARTNER_A, branchId: BRANCH_HN, direction: 'IMPORT', currency: 'USD', orderDate: '2026-11-05',
-    totalAmount: '4550.00', status: 'APPROVED', version: 2,
-    partnerConfirmation: 'CHANGE_REQUESTED', partnerNote: 'Xin dời ngày giao sang tuần sau.', partnerRespondedAt: '2026-11-06T03:20:00Z',
-    lines: [{ lineNo: 1, productId: PRODUCT_1, productSku: 'SP-001', hsCode: '8482.10', unit: 'Cái', quantity: '100.0000', unitPrice: '45.5000', lineTotal: '4550.00' }],
+    id: '50000000-0000-4000-8000-000000000001',
+    no: 'DH-2026-0001',
+    contractId: '40000000-0000-4000-8000-000000000001',
+    partnerId: PARTNER_A,
+    branchId: BRANCH_HN,
+    direction: 'IMPORT',
+    currency: 'USD',
+    orderDate: '2026-11-05',
+    totalAmount: '4550.00',
+    status: 'APPROVED',
+    version: 2,
+    partnerConfirmation: 'CHANGE_REQUESTED',
+    partnerNote: 'Xin dời ngày giao sang tuần sau.',
+    partnerRespondedAt: '2026-11-06T03:20:00Z',
+    lines: [
+      {
+        lineNo: 1,
+        productId: PRODUCT_1,
+        productSku: 'SP-001',
+        hsCode: '8482.10',
+        unit: 'Cái',
+        quantity: '100.0000',
+        unitPrice: '45.5000',
+        lineTotal: '4550.00',
+      },
+    ],
   },
   {
-    id: '50000000-0000-4000-8000-000000000002', no: 'DH-2026-0002', contractId: '40000000-0000-4000-8000-000000000001',
-    partnerId: PARTNER_A, branchId: BRANCH_HN, direction: 'IMPORT', currency: 'USD', orderDate: '2026-12-01',
-    totalAmount: '2400.00', status: 'SUBMITTED', version: 1, partnerConfirmation: 'PENDING',
+    id: '50000000-0000-4000-8000-000000000002',
+    no: 'DH-2026-0002',
+    contractId: '40000000-0000-4000-8000-000000000001',
+    partnerId: PARTNER_A,
+    branchId: BRANCH_HN,
+    direction: 'IMPORT',
+    currency: 'USD',
+    orderDate: '2026-12-01',
+    totalAmount: '2400.00',
+    status: 'SUBMITTED',
+    version: 1,
+    partnerConfirmation: 'PENDING',
     lines: [
-      { lineNo: 1, productId: PRODUCT_2, productSku: 'SP-002', hsCode: '8537.10', unit: 'Bộ', quantity: '10.0000', unitPrice: '240.0000', lineTotal: '2400.00' },
+      {
+        lineNo: 1,
+        productId: PRODUCT_2,
+        productSku: 'SP-002',
+        hsCode: '8537.10',
+        unit: 'Bộ',
+        quantity: '10.0000',
+        unitPrice: '240.0000',
+        lineTotal: '2400.00',
+      },
     ],
   },
 ];
@@ -90,27 +191,95 @@ const SEED_ORDERS: OrderItem[] = [
 /** L/C mẫu: một đang chờ giao hàng, một có sai biệt và đã quá hạn xuất trình. Hạn được tính khi đọc. */
 const SEED_LCS: LcItem[] = [
   {
-    id: '60000000-0000-4000-8000-000000000001', lcNo: 'LC-2026-0001', contractId: '40000000-0000-4000-8000-000000000001',
-    contractNo: 'HD-2026-0001', orderId: '50000000-0000-4000-8000-000000000001', partnerId: PARTNER_A, branchId: BRANCH_HN,
-    direction: 'IMPORT', issuingBank: 'Ngân hàng mẫu A', advisingBank: 'Sample Bank B', currency: 'USD', amount: '4550.0000',
-    tolerancePercent: '5', issueDate: '2026-11-10', expiryDate: '2027-02-28', latestShipmentDate: '2026-12-31',
-    presentationDays: 21, shippedDate: null, note: null, status: 'ISSUED', version: 2,
+    id: '60000000-0000-4000-8000-000000000001',
+    lcNo: 'LC-2026-0001',
+    contractId: '40000000-0000-4000-8000-000000000001',
+    contractNo: 'HD-2026-0001',
+    orderId: '50000000-0000-4000-8000-000000000001',
+    partnerId: PARTNER_A,
+    branchId: BRANCH_HN,
+    direction: 'IMPORT',
+    issuingBank: 'Ngân hàng mẫu A',
+    advisingBank: 'Sample Bank B',
+    currency: 'USD',
+    amount: '4550.0000',
+    tolerancePercent: '5',
+    issueDate: '2026-11-10',
+    expiryDate: '2027-02-28',
+    latestShipmentDate: '2026-12-31',
+    presentationDays: 21,
+    shippedDate: null,
+    note: null,
+    status: 'ISSUED',
+    version: 2,
     history: [
-      { fromStatus: null, toStatus: 'DRAFT', actorId: USER_KD_HN, note: null, at: '2026-11-08T02:00:00Z' },
-      { fromStatus: 'DRAFT', toStatus: 'ISSUED', actorId: USER_KD_HN, note: null, at: '2026-11-10T03:30:00Z' },
+      {
+        fromStatus: null,
+        toStatus: 'DRAFT',
+        actorId: USER_KD_HN,
+        note: null,
+        at: '2026-11-08T02:00:00Z',
+      },
+      {
+        fromStatus: 'DRAFT',
+        toStatus: 'ISSUED',
+        actorId: USER_KD_HN,
+        note: null,
+        at: '2026-11-10T03:30:00Z',
+      },
     ],
   },
   {
-    id: '60000000-0000-4000-8000-000000000002', lcNo: 'LC-2026-0002', contractId: '40000000-0000-4000-8000-000000000001',
-    contractNo: 'HD-2026-0001', orderId: null, partnerId: PARTNER_A, branchId: BRANCH_HN, direction: 'IMPORT',
-    issuingBank: 'Ngân hàng mẫu A', advisingBank: null, currency: 'USD', amount: '20000.0000', tolerancePercent: null,
-    issueDate: '2026-11-01', expiryDate: '2027-01-31', latestShipmentDate: '2026-12-10', presentationDays: 21,
-    shippedDate: '2026-12-01', note: null, status: 'DISCREPANT', version: 4,
+    id: '60000000-0000-4000-8000-000000000002',
+    lcNo: 'LC-2026-0002',
+    contractId: '40000000-0000-4000-8000-000000000001',
+    contractNo: 'HD-2026-0001',
+    orderId: null,
+    partnerId: PARTNER_A,
+    branchId: BRANCH_HN,
+    direction: 'IMPORT',
+    issuingBank: 'Ngân hàng mẫu A',
+    advisingBank: null,
+    currency: 'USD',
+    amount: '20000.0000',
+    tolerancePercent: null,
+    issueDate: '2026-11-01',
+    expiryDate: '2027-01-31',
+    latestShipmentDate: '2026-12-10',
+    presentationDays: 21,
+    shippedDate: '2026-12-01',
+    note: null,
+    status: 'DISCREPANT',
+    version: 4,
     history: [
-      { fromStatus: null, toStatus: 'DRAFT', actorId: USER_KD_HN, note: null, at: '2026-10-30T02:00:00Z' },
-      { fromStatus: 'DRAFT', toStatus: 'ISSUED', actorId: USER_KD_HN, note: null, at: '2026-11-01T02:00:00Z' },
-      { fromStatus: 'ISSUED', toStatus: 'PRESENTED', actorId: USER_KD_HN, note: null, at: '2026-12-08T02:00:00Z' },
-      { fromStatus: 'PRESENTED', toStatus: 'DISCREPANT', actorId: USER_KD_HN, note: 'Sai trọng lượng trên phiếu đóng gói', at: '2026-12-11T02:00:00Z' },
+      {
+        fromStatus: null,
+        toStatus: 'DRAFT',
+        actorId: USER_KD_HN,
+        note: null,
+        at: '2026-10-30T02:00:00Z',
+      },
+      {
+        fromStatus: 'DRAFT',
+        toStatus: 'ISSUED',
+        actorId: USER_KD_HN,
+        note: null,
+        at: '2026-11-01T02:00:00Z',
+      },
+      {
+        fromStatus: 'ISSUED',
+        toStatus: 'PRESENTED',
+        actorId: USER_KD_HN,
+        note: null,
+        at: '2026-12-08T02:00:00Z',
+      },
+      {
+        fromStatus: 'PRESENTED',
+        toStatus: 'DISCREPANT',
+        actorId: USER_KD_HN,
+        note: 'Sai trọng lượng trên phiếu đóng gói',
+        at: '2026-12-11T02:00:00Z',
+      },
     ],
   },
 ];
@@ -160,9 +329,13 @@ export class FixtureTradeApi implements TradeApi {
   private orders: OrderItem[] = clone(SEED_ORDERS);
   private lcs: LcItem[] = clone(SEED_LCS);
   private seq = 100;
-  private readonly imports: { idempotencyKey: string; job: OrderImportJob; errors: OrderImportError[] }[] = [];
+  private readonly imports: {
+    idempotencyKey: string;
+    job: OrderImportJob;
+    errors: OrderImportError[];
+  }[] = [];
 
-  listContracts(query: ContractQuery): Observable<CursorPage<ContractItem>> {
+  listContracts(query: ContractQuery): Observable<OffsetPage<ContractItem>> {
     return defer(() => {
       const rows = this.contracts.filter(
         (c) =>
@@ -172,14 +345,25 @@ export class FixtureTradeApi implements TradeApi {
           (!query.direction || c.direction === query.direction) &&
           (!query.currency || c.currency === query.currency),
       );
-      return [page(rows, query)];
+      const pageNo = query.page ?? 0;
+      const size = query.size ?? 20;
+      return [
+        {
+          items: clone(rows.slice(pageNo * size, pageNo * size + size)),
+          page: pageNo,
+          size,
+          totalItems: rows.length,
+        },
+      ];
     });
   }
 
   getContract(id: string): Observable<WithEtag<ContractItem>> {
     return defer(() => {
       const c = this.findContract(id);
-      return c ? [{ value: clone(c), etag: String(c.version ?? 1) }] : throwError(() => problem(404, 'NOT_FOUND', 'Không tìm thấy hợp đồng'));
+      return c
+        ? [{ value: clone(c), etag: String(c.version ?? 1) }]
+        : throwError(() => problem(404, 'NOT_FOUND', 'Không tìm thấy hợp đồng'));
     });
   }
 
@@ -201,7 +385,9 @@ export class FixtureTradeApi implements TradeApi {
     return defer(() => {
       const c = this.requireContract(id, etag);
       if (c.status !== 'DRAFT' && c.status !== 'APPROVED') {
-        return throwError(() => problem(409, 'INVALID_STATE_TRANSITION', 'Không sửa được hợp đồng ở trạng thái này'));
+        return throwError(() =>
+          problem(409, 'INVALID_STATE_TRANSITION', 'Không sửa được hợp đồng ở trạng thái này'),
+        );
       }
       Object.assign(c, clone(body));
       // Sửa hợp đồng đã duyệt đưa về chờ duyệt lại.
@@ -227,7 +413,9 @@ export class FixtureTradeApi implements TradeApi {
       const c = this.requireContract(id, etag);
       const user = this.access.user();
       if (user && c.submittedBy === user.id) {
-        return throwError(() => problem(403, 'SELF_APPROVAL_FORBIDDEN', 'Người nộp không được tự duyệt'));
+        return throwError(() =>
+          problem(403, 'SELF_APPROVAL_FORBIDDEN', 'Người nộp không được tự duyệt'),
+        );
       }
       if (c.requiresDirectorApproval && !(user?.roles ?? []).includes(DIRECTOR_ROLE)) {
         return throwError(() => problem(403, 'APPROVAL_ROLE_REQUIRED', 'Cần Giám đốc XNK duyệt'));
@@ -265,7 +453,9 @@ export class FixtureTradeApi implements TradeApi {
   getOrder(id: string): Observable<WithEtag<OrderItem>> {
     return defer(() => {
       const o = this.orders.find((x) => x.id === id);
-      return o ? [{ value: clone(o), etag: String(o.version ?? 1) }] : throwError(() => problem(404, 'NOT_FOUND', 'Không tìm thấy đơn hàng'));
+      return o
+        ? [{ value: clone(o), etag: String(o.version ?? 1) }]
+        : throwError(() => problem(404, 'NOT_FOUND', 'Không tìm thấy đơn hàng'));
     });
   }
 
@@ -275,7 +465,12 @@ export class FixtureTradeApi implements TradeApi {
       if (!contract || contract.status !== 'APPROVED') {
         return throwError(() => problem(422, 'CONTRACT_NOT_APPROVED', 'Hợp đồng chưa được duyệt'));
       }
-      const created = this.buildOrder(contract, body, this.newId(), `DH-2026-${String(this.seq++).padStart(4, '0')}`);
+      const created = this.buildOrder(
+        contract,
+        body,
+        this.newId(),
+        `DH-2026-${String(this.seq++).padStart(4, '0')}`,
+      );
       this.orders = [created, ...this.orders];
       return [clone(created)];
     });
@@ -285,7 +480,9 @@ export class FixtureTradeApi implements TradeApi {
     return defer(() => {
       const o = this.requireOrder(id, etag);
       if (o.status !== 'DRAFT' && o.status !== 'REJECTED') {
-        return throwError(() => problem(409, 'INVALID_STATE_TRANSITION', 'Chỉ sửa đơn ở trạng thái nháp hoặc bị từ chối'));
+        return throwError(() =>
+          problem(409, 'INVALID_STATE_TRANSITION', 'Chỉ sửa đơn ở trạng thái nháp hoặc bị từ chối'),
+        );
       }
       const contract = this.findContract(body.contractId);
       if (!contract) {
@@ -353,7 +550,15 @@ export class FixtureTradeApi implements TradeApi {
         currency: contract.currency,
         status: 'DRAFT',
         version: 1,
-        history: [{ fromStatus: null, toStatus: 'DRAFT', actorId: this.actorId(), note: null, at: new Date().toISOString() }],
+        history: [
+          {
+            fromStatus: null,
+            toStatus: 'DRAFT',
+            actorId: this.actorId(),
+            note: null,
+            at: new Date().toISOString(),
+          },
+        ],
       };
       this.lcs = [created, ...this.lcs];
       return [this.withDeadlines(created)];
@@ -364,25 +569,40 @@ export class FixtureTradeApi implements TradeApi {
     return defer(() => {
       const lc = this.requireLc(id, etag);
       if (!canEditLc(lc.status)) {
-        return throwError(() => problem(409, 'INVALID_STATE_TRANSITION', 'Không sửa được L/C ở trạng thái này'));
+        return throwError(() =>
+          problem(409, 'INVALID_STATE_TRANSITION', 'Không sửa được L/C ở trạng thái này'),
+        );
       }
       Object.assign(lc, clone(body), { contractId: lc.contractId, version: lc.version + 1 });
       return [this.withDeadlines(lc)];
     });
   }
 
-  changeLetterOfCreditStatus(id: string, etag: string, toStatus: LcStatus, note?: string): Observable<LcItem> {
+  changeLetterOfCreditStatus(
+    id: string,
+    etag: string,
+    toStatus: LcStatus,
+    note?: string,
+  ): Observable<LcItem> {
     return defer(() => {
       const lc = this.requireLc(id, etag);
       if (!canTransitionLc(lc.status, toStatus)) {
-        return throwError(() => problem(409, 'INVALID_STATE_TRANSITION', `Không chuyển từ ${lc.status} sang ${toStatus}`));
+        return throwError(() =>
+          problem(409, 'INVALID_STATE_TRANSITION', `Không chuyển từ ${lc.status} sang ${toStatus}`),
+        );
       }
       if (lcNoteRequired(toStatus) && !note?.trim()) {
         return throwError(() => problem(422, 'VALIDATION_FAILED', 'Cần ghi lý do'));
       }
       lc.history = [
         ...(lc.history ?? []),
-        { fromStatus: lc.status, toStatus, actorId: this.actorId(), note: note ?? null, at: new Date().toISOString() },
+        {
+          fromStatus: lc.status,
+          toStatus,
+          actorId: this.actorId(),
+          note: note ?? null,
+          at: new Date().toISOString(),
+        },
       ];
       lc.status = toStatus;
       lc.version += 1;
@@ -430,7 +650,9 @@ export class FixtureTradeApi implements TradeApi {
     return defer(() => {
       const c = this.requireContract(id, etag);
       if (!canTransitionContract(c.status, to)) {
-        return throwError(() => problem(409, 'INVALID_STATE_TRANSITION', `Không chuyển từ ${c.status} sang ${to}`));
+        return throwError(() =>
+          problem(409, 'INVALID_STATE_TRANSITION', `Không chuyển từ ${c.status} sang ${to}`),
+        );
       }
       c.status = to;
       mutate?.(c);
@@ -443,7 +665,9 @@ export class FixtureTradeApi implements TradeApi {
     return defer(() => {
       const o = this.requireOrder(id, etag);
       if (!canTransitionOrder(o.status, to)) {
-        return throwError(() => problem(409, 'INVALID_STATE_TRANSITION', `Không chuyển từ ${o.status} sang ${to}`));
+        return throwError(() =>
+          problem(409, 'INVALID_STATE_TRANSITION', `Không chuyển từ ${o.status} sang ${to}`),
+        );
       }
       o.status = to;
       o.version = (o.version ?? 1) + 1;
@@ -451,7 +675,12 @@ export class FixtureTradeApi implements TradeApi {
     });
   }
 
-  private buildOrder(contract: ContractItem, body: OrderWriteBody, id: string, no: string): OrderItem {
+  private buildOrder(
+    contract: ContractItem,
+    body: OrderWriteBody,
+    id: string,
+    no: string,
+  ): OrderItem {
     const scale = CURRENCY_SCALE[contract.currency] ?? 2;
     const lines = body.lines.map((l, i) => {
       const product = PRODUCTS[l.productId];
@@ -517,11 +746,21 @@ export class FixtureTradeApi implements TradeApi {
   /** Mô phỏng nhập nền: job đi từ QUEUED sang DONE sau vài giây, với 50 dòng lỗi trên 5.000 dòng (giống kịch bản quickstart). */
   startOrderImport(file: File, idempotencyKey: string): Observable<OrderImportJob> {
     return defer(() => {
-      if (!/\.xlsx$/i.test(file.name)) return throwError(() => problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Chỉ nhận tệp .xlsx'));
-      if (file.size > MAX_IMPORT_BYTES) return throwError(() => problem(413, 'PAYLOAD_TOO_LARGE', 'Tệp vượt quá 20 MB'));
+      if (!/\.xlsx$/i.test(file.name))
+        return throwError(() => problem(415, 'UNSUPPORTED_MEDIA_TYPE', 'Chỉ nhận tệp .xlsx'));
+      if (file.size > MAX_IMPORT_BYTES)
+        return throwError(() => problem(413, 'PAYLOAD_TOO_LARGE', 'Tệp vượt quá 20 MB'));
       const existing = this.imports.find((j) => j.idempotencyKey === idempotencyKey);
       if (existing) return of(clone(existing.job));
-      const job: OrderImportJob = { id: crypto.randomUUID(), status: 'QUEUED', totalRows: 5000, okRows: 0, errorRows: 0, createdAt: new Date().toISOString(), finishedAt: null };
+      const job: OrderImportJob = {
+        id: crypto.randomUUID(),
+        status: 'QUEUED',
+        totalRows: 5000,
+        okRows: 0,
+        errorRows: 0,
+        createdAt: new Date().toISOString(),
+        finishedAt: null,
+      };
       const record = { idempotencyKey, job, errors: seedImportErrors() };
       this.imports.push(record);
       setTimeout(() => (job.status = 'RUNNING'), 500);
@@ -535,18 +774,33 @@ export class FixtureTradeApi implements TradeApi {
     });
   }
 
-  listOrderImports(query: { cursor?: string; limit?: number } = {}): Observable<CursorPage<OrderImportJob>> {
-    return defer(() => of(page(this.imports.map((r) => r.job), query)));
+  listOrderImports(
+    query: { cursor?: string; limit?: number } = {},
+  ): Observable<CursorPage<OrderImportJob>> {
+    return defer(() =>
+      of(
+        page(
+          this.imports.map((r) => r.job),
+          query,
+        ),
+      ),
+    );
   }
 
   getOrderImport(id: string): Observable<OrderImportJob> {
     return defer(() => {
       const r = this.imports.find((x) => x.job.id === id);
-      return r ? of(clone(r.job)) : throwError(() => problem(404, 'NOT_FOUND', 'Không tìm thấy lần nhập'));
+      return r
+        ? of(clone(r.job))
+        : throwError(() => problem(404, 'NOT_FOUND', 'Không tìm thấy lần nhập'));
     });
   }
 
-  listOrderImportErrors(id: string, pageNo: number, size: number): Observable<OrderImportErrorPage> {
+  listOrderImportErrors(
+    id: string,
+    pageNo: number,
+    size: number,
+  ): Observable<OrderImportErrorPage> {
     return defer(() => {
       const r = this.imports.find((x) => x.job.id === id);
       if (!r) return throwError(() => problem(404, 'NOT_FOUND', 'Không tìm thấy lần nhập'));

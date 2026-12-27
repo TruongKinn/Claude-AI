@@ -25,8 +25,8 @@ paths:
       x-required-permission: contract:read
       x-scope: [BRANCH, PARTNER, CURRENCY]
       parameters:
-        - { $ref: 'common.yaml#/components/parameters/Limit' }
-        - { $ref: 'common.yaml#/components/parameters/Cursor' }
+        - { $ref: 'common.yaml#/components/parameters/Page' }
+        - { $ref: 'common.yaml#/components/parameters/Size' }
         - { $ref: 'common.yaml#/components/parameters/Sort' }
         - { name: status, in: query, schema: { $ref: '#/components/schemas/ContractStatus' } }
         - { name: partnerId, in: query, schema: { type: string, format: uuid } }
@@ -42,7 +42,7 @@ paths:
             application/json:
               schema:
                 allOf:
-                  - $ref: 'common.yaml#/components/schemas/CursorPageInfo'
+                  - $ref: 'common.yaml#/components/schemas/OffsetPageInfo'
                   - type: object
                     required: [items]
                     properties:

@@ -197,7 +197,7 @@ import {
 
       <h3 i18n>{{ i18n.t('Mốc của container') }}</h3>
       <div class="scroll">
-        <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+        <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
           <thead>
             <tr>
               <th scope="col" i18n>{{ i18n.t('Số container') }}</th>
@@ -244,7 +244,7 @@ import {
         <p class="error-text" role="alert" i18n>{{ i18n.t('Không tải được phí lưu ước tính. Thử lại sau.') }}</p>
       } @else {
         <div class="scroll">
-          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
             <thead>
               <tr>
                 <th scope="col" i18n>{{ i18n.t('Số container') }}</th>

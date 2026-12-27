@@ -11,7 +11,7 @@ import { LcFormComponent } from './lc-form.component';
 
 async function setup(permitted = true) {
   const api = {
-    listContracts: vi.fn((_query: Record<string, unknown>) => of({ items: [{ id: 'c1', no: 'HD-1', currency: 'USD' }], nextCursor: null })),
+    listContracts: vi.fn((_query: Record<string, unknown>) => of({ items: [{ id: 'c1', no: 'HD-1', currency: 'USD' }], page: 0, size: 100, totalItems: 1 })),
     listOrders: vi.fn(() =>
       of({ items: [{ id: 'o1', no: 'DH-1', status: 'APPROVED' }, { id: 'o2', no: 'DH-2', status: 'CANCELLED' }], nextCursor: null }),
     ),

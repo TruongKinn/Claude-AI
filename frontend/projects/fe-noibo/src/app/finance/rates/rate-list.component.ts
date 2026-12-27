@@ -105,7 +105,7 @@ export function toRateFilters(values: FilterValues): {
     }
 
     <div class="table-wrap">
-      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Ngày') }}</th>

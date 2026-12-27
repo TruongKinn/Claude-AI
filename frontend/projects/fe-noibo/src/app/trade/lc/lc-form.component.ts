@@ -399,7 +399,7 @@ export class LcFormComponent implements OnInit {
         await this.loadExisting(this.id() as string);
       } else {
         const page = await firstValueFrom(
-          this.api.listContracts({ status: 'APPROVED', limit: 100 }),
+          this.api.listContracts({ status: 'APPROVED', size: 100 }),
         );
         this.contracts.set(page.items);
       }

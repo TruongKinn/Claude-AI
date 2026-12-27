@@ -1,3 +1,4 @@
+import { NgClass, NgTemplateOutlet } from '@angular/common';
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import {
@@ -9,7 +10,7 @@ import {
   XnkI18n,
 } from 'shared-ui';
 import { NzMessageService } from 'ng-zorro-antd/message';
-import { NzModalService } from 'ng-zorro-antd/modal';
+import { NzModalRef, NzModalService, NZ_MODAL_DATA } from 'ng-zorro-antd/modal';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import { LOGISTICS_API } from '../logistics.api';
@@ -41,13 +42,23 @@ interface ContainerRow {
   sealNo: string;
 }
 
+/** Dữ liệu truyền vào khi mở chi tiết lô hàng trong popup (danh sách lô hàng). */
+export interface ShipmentDetailModalData {
+  id: string;
+}
+
 /**
- * Chi tiết lô hàng (/shipments/:id): container và dòng thời gian trạng thái.
- * Chuyển trạng thái chỉ hiện bước kế tiếp; hủy chỉ trước IN_TRANSIT. Backend kiểm tra lại mọi lần chuyển.
+ * Chi tiết lô hàng. Dùng hai cách:
+ * - Trong popup (mở từ danh sách, id lấy từ NZ_MODAL_DATA): header, KPI, thanh hành động ở footer.
+ * - Trang riêng (/shipments/:id, id lấy từ route): có topbar như trước.
+ * Container, dòng thời gian và chuyển trạng thái chỉ hiện bước kế tiếp; hủy chỉ trước IN_TRANSIT.
+ * Backend kiểm tra lại mọi lần chuyển.
  */
 @Component({
   selector: 'xnk-shipment-detail-page',
   imports: [
+    NgClass,
+    NgTemplateOutlet,
     NzInputModule,
     NzTableModule,
     NzButtonModule,
@@ -59,6 +70,94 @@ interface ContainerRow {
   styles: [
     LIST_PAGE_STYLES,
     `
+      .modal-head {
+        padding-bottom: var(--xnk-space-4);
+      }
+      .modal-head__no {
+        font-family: var(--xnk-font-mono);
+        font-size: var(--xnk-text-sm);
+        color: var(--xnk-text-muted);
+        margin-bottom: 4px;
+      }
+      .title-row {
+        display: flex;
+        align-items: center;
+        gap: var(--xnk-space-3);
+        flex-wrap: wrap;
+      }
+      .title-row h2 {
+        margin: 0;
+        font-size: var(--xnk-text-lg);
+        font-weight: 700;
+      }
+      .modal-sub {
+        margin-top: 4px;
+        font-size: var(--xnk-text-sm);
+        color: var(--xnk-text-muted);
+      }
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: var(--xnk-text-xs);
+        font-weight: 500;
+        padding: 2px 10px;
+        border-radius: 999px;
+        background: var(--xnk-surface-muted);
+        color: var(--xnk-text-muted);
+      }
+      .pill--approved {
+        background: var(--xnk-status-approved-bg);
+        color: var(--xnk-status-approved-fg);
+      }
+      .pill--pending {
+        background: var(--xnk-status-pending-bg);
+        color: var(--xnk-status-pending-fg);
+      }
+      .pill--rejected {
+        background: var(--xnk-status-rejected-bg);
+        color: var(--xnk-status-rejected-fg);
+      }
+      .kpis {
+        display: flex;
+        gap: var(--xnk-space-3);
+        margin-bottom: var(--xnk-space-4);
+        flex-wrap: wrap;
+      }
+      .kpi {
+        flex: 1 1 180px;
+        padding: var(--xnk-space-3) var(--xnk-space-4);
+        border-radius: 10px;
+        background: var(--xnk-surface-muted);
+      }
+      .kpi--warn {
+        background: var(--xnk-status-pending-bg);
+      }
+      .kpi__value {
+        font-size: var(--xnk-text-lg);
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+      }
+      .kpi__hint {
+        font-size: var(--xnk-text-xs);
+        color: var(--xnk-text-muted);
+        margin-top: 2px;
+      }
+      .kpi--warn .kpi__hint,
+      .kpi--warn .kpi__label {
+        color: var(--xnk-status-pending-fg);
+      }
+      .modal-foot {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: var(--xnk-space-3);
+        flex-wrap: wrap;
+        margin: var(--xnk-space-4) calc(var(--xnk-space-6) * -1) calc(var(--xnk-space-4) * -1);
+        padding: var(--xnk-space-4) var(--xnk-space-6);
+        border-top: 1px solid var(--xnk-rule);
+        background: var(--xnk-rule-soft);
+      }
       .layout {
         display: grid;
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -71,7 +170,7 @@ interface ContainerRow {
       .col {
         display: flex;
         flex-direction: column;
-        gap: var(--xnk-space-4);
+        gap: var(--xnk-space-3);
         min-width: 0;
       }
       /* Thông tin dạng lưới 2 cột, nhãn nhỏ phía trên giá trị: ngắn hơn nhiều so với danh sách dọc */
@@ -202,7 +301,7 @@ interface ContainerRow {
         background: var(--xnk-paper);
         border: 1px solid var(--xnk-rule);
         border-radius: 8px;
-        padding: var(--xnk-space-4) var(--xnk-space-6);
+        padding: var(--xnk-space-3) var(--xnk-space-4);
       }
       .card__title {
         margin: 0 0 var(--xnk-space-3);
@@ -274,39 +373,60 @@ interface ContainerRow {
     `,
   ],
   template: `
-    <xnk-topbar
-      [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Lô hàng'), shipment()?.no ?? '…']"
-      [status]="statusInfo()"
-    >
-      <div xnkActions class="bar">
-        @if (nextStatus(); as next) {
-          @if (canManage()) {
-            <button
-              nz-button
-              nzType="primary"
-              type="button"
-              [disabled]="busy()"
-              (click)="advance(next)"
-            >
-              {{ advanceLabel(next) }}
-            </button>
-          }
-        }
-        @if (canManage() && cancellable()) {
+    <ng-template #actions>
+      @if (nextStatus(); as next) {
+        @if (canManage()) {
           <button
             nz-button
             nzType="primary"
-            nzDanger
             type="button"
             [disabled]="busy()"
-            (click)="confirmCancel()"
-            i18n
+            (click)="advance(next)"
           >
-            {{ i18n.t('Hủy lô hàng') }}
+            {{ advanceLabel(next) }}
           </button>
         }
-      </div>
-    </xnk-topbar>
+      }
+      @if (canManage() && cancellable()) {
+        <button
+          nz-button
+          nzType="primary"
+          nzDanger
+          type="button"
+          [disabled]="busy()"
+          (click)="confirmCancel()"
+          i18n
+        >
+          {{ i18n.t('Hủy lô hàng') }}
+        </button>
+      }
+    </ng-template>
+
+    @if (!inModal) {
+      <xnk-topbar
+        [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Lô hàng'), shipment()?.no ?? '…']"
+        [status]="statusInfo()"
+      >
+        <div xnkActions class="bar">
+          <ng-container *ngTemplateOutlet="actions" />
+        </div>
+      </xnk-topbar>
+    } @else {
+      <header class="modal-head">
+        <div class="modal-head__no">{{ shipment()?.no ?? '…' }}</div>
+        <div class="title-row">
+          <h2 i18n>{{ i18n.t('Chi tiết lô hàng') }}</h2>
+          @if (statusInfo(); as s) {
+            <span class="pill" [ngClass]="'pill--' + s.tone">● {{ s.label }}</span>
+          }
+        </div>
+        @if (shipment(); as s) {
+          <div class="modal-sub">
+            {{ partners.name(s.partnerId) }} · {{ s.carrier || '—' }} · {{ modeText(s.mode) }}
+          </div>
+        }
+      </header>
+    }
 
     @if (loadError()) {
       <p class="state error" role="alert" i18n>
@@ -318,6 +438,27 @@ interface ContainerRow {
     }
 
     @if (shipment(); as s) {
+      <div class="kpis">
+        <div class="kpi" [class.kpi--warn]="containerCount() === 0">
+          <div class="kpi__label" i18n>{{ i18n.t('Container') }}</div>
+          <div class="kpi__value xnk-num">{{ containerCount() }}</div>
+          <div class="kpi__hint">
+            {{ containerCount() === 0 ? i18n.t('Chưa khai báo') : i18n.t('Đã khai báo') }}
+          </div>
+        </div>
+        <div class="kpi" [class.kpi--warn]="docCheck() !== null && !docCheck()?.ready">
+          <div class="kpi__label" i18n>{{ i18n.t('Chứng từ') }}</div>
+          <div class="kpi__value xnk-num">{{ docSummary() }}</div>
+          <div class="kpi__hint">
+            {{ docCheck()?.ready ? i18n.t('Đủ chứng từ để tiếp tục') : i18n.t('Chưa đủ chứng từ') }}
+          </div>
+        </div>
+        <div class="kpi">
+          <div class="kpi__label" i18n>{{ i18n.t('Dự kiến đến') }}</div>
+          <div class="kpi__value xnk-num">{{ dateText(s.eta) }}</div>
+        </div>
+      </div>
+
       <div class="layout">
         <div class="col">
           <section class="card" aria-labelledby="info-title">
@@ -468,6 +609,15 @@ interface ContainerRow {
               </div>
             }
           </section>
+
+          <section class="card" aria-labelledby="timeline-title">
+            <h2 class="card__title" id="timeline-title" i18n>{{ i18n.t('Dòng thời gian') }}</h2>
+            @if (timeline().length) {
+              <xnk-status-timeline [events]="timeline()" [current]="s.status" />
+            } @else {
+              <p class="empty-note" i18n>{{ i18n.t('Chưa có lịch sử trạng thái.') }}</p>
+            }
+          </section>
         </div>
 
         <div class="col">
@@ -542,20 +692,17 @@ interface ContainerRow {
               <p class="state" i18n>{{ i18n.t('Không tải được bộ chứng từ.') }}</p>
             }
           </section>
-
-          <section class="card" aria-labelledby="timeline-title">
-            <h2 class="card__title" id="timeline-title" i18n>{{ i18n.t('Dòng thời gian') }}</h2>
-            @if (timeline().length) {
-              <xnk-status-timeline [events]="timeline()" [current]="s.status" />
-            } @else {
-              <p class="empty-note" i18n>{{ i18n.t('Chưa có lịch sử trạng thái.') }}</p>
-            }
-          </section>
         </div>
       </div>
 
       @if (s.mode === 'SEA') {
         <xnk-shipment-storage [shipment]="s" [etag]="etag()" (changed)="reload()" />
+      }
+
+      @if (inModal) {
+        <footer class="modal-foot">
+          <ng-container *ngTemplateOutlet="actions" />
+        </footer>
       }
     } @else if (!loadError()) {
       <p class="state" i18n>{{ i18n.t('Đang tải…') }}</p>
@@ -566,8 +713,15 @@ export class ShipmentDetailComponent implements OnInit {
   protected readonly i18n = inject(XnkI18n);
   protected readonly documentTypeLabel = documentTypeLabel;
   protected readonly documentCheckStateLabel = documentCheckStateLabel;
-  /** Có từ route /shipments/:id (withComponentInputBinding). */
-  readonly id = input.required<string>();
+  /** Có từ route /shipments/:id (withComponentInputBinding). Trong popup để trống và lấy từ NZ_MODAL_DATA. */
+  readonly id = input<string>();
+  private readonly modalData = inject<ShipmentDetailModalData | null>(NZ_MODAL_DATA, {
+    optional: true,
+  });
+  private readonly modalRef = inject<NzModalRef | null>(NzModalRef, { optional: true });
+  /** Mở trong popup: ẩn topbar, hiện header và footer hành động. */
+  readonly inModal = this.modalData !== null;
+  readonly resolvedId = computed(() => this.id() ?? this.modalData?.id ?? '');
 
   private readonly api = inject(LOGISTICS_API);
   readonly partners = inject(PartnerDirectory);
@@ -605,6 +759,18 @@ export class ShipmentDetailComponent implements OnInit {
     return s ? canCancelShipment(s.status) : false;
   });
 
+  readonly containerCount = computed(() => this.shipment()?.containers?.length ?? 0);
+
+  /** Số chứng từ đã duyệt / tổng số chứng từ trong bộ kiểm tra. */
+  readonly docSummary = computed(() => {
+    const check = this.docCheck();
+    if (!check) {
+      return '—';
+    }
+    const approved = check.items.filter((item) => item.state === 'APPROVED').length;
+    return `${approved} / ${check.items.length}`;
+  });
+
   readonly timeline = computed<StatusEvent[]>(() =>
     this.history().map((h) => ({
       status: h.toStatus,
@@ -622,7 +788,7 @@ export class ShipmentDetailComponent implements OnInit {
   }
 
   reload(): void {
-    this.api.getShipment(this.id()).subscribe({
+    this.api.getShipment(this.resolvedId()).subscribe({
       next: ({ value, etag }) => {
         this.shipment.set(value);
         this.etag.set(etag ?? String(value.version ?? 1));
@@ -630,11 +796,11 @@ export class ShipmentDetailComponent implements OnInit {
       },
       error: () => this.loadError.set(true),
     });
-    this.api.checkShipmentDocuments(this.id()).subscribe({
+    this.api.checkShipmentDocuments(this.resolvedId()).subscribe({
       next: (result) => this.docCheck.set(result),
       error: () => this.docCheck.set(null),
     });
-    this.api.getShipmentHistory(this.id()).subscribe({
+    this.api.getShipmentHistory(this.resolvedId()).subscribe({
       next: (rows) => this.history.set(rows),
       error: () => this.history.set([]),
     });
@@ -696,7 +862,9 @@ export class ShipmentDetailComponent implements OnInit {
     if (losing.length > 0) {
       this.modal.confirm({
         nzTitle: xnkT('Xóa container đã có mốc?'),
-        nzContent: xnkT('Ngày lấy khỏi cảng và ngày trả vỏ được giữ theo số container. Xóa hoặc đổi số thì các ngày đã ghi sẽ mất.'),
+        nzContent: xnkT(
+          'Ngày lấy khỏi cảng và ngày trả vỏ được giữ theo số container. Xóa hoặc đổi số thì các ngày đã ghi sẽ mất.',
+        ),
         nzOkText: xnkT('Lưu container'),
         nzOkDanger: true,
         nzCancelText: xnkT('Hủy'),
@@ -710,7 +878,7 @@ export class ShipmentDetailComponent implements OnInit {
   private sendContainers(containers: ContainerItem[]): void {
     this.busy.set(true);
     this.containerError.set(null);
-    this.api.setShipmentContainers(this.id(), containers).subscribe({
+    this.api.setShipmentContainers(this.resolvedId(), containers).subscribe({
       next: () => {
         this.busy.set(false);
         this.editing.set(false);
@@ -739,7 +907,7 @@ export class ShipmentDetailComponent implements OnInit {
     }
     this.busy.set(true);
     this.actionError.set(null);
-    this.api.changeShipmentStatus(this.id(), etag, to, note).subscribe({
+    this.api.changeShipmentStatus(this.resolvedId(), etag, to, note).subscribe({
       next: () => {
         this.busy.set(false);
         this.message.success(xnkT('Đã cập nhật trạng thái lô hàng.'));

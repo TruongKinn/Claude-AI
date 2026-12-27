@@ -620,7 +620,7 @@ export class ApprovalInboxComponent {
       });
     if (sections.contracts) {
       this.api
-        .listContracts({ status: 'PENDING_APPROVAL', limit: INBOX_LIMIT })
+        .listContracts({ status: 'PENDING_APPROVAL', size: INBOX_LIMIT })
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe({
           next: (page) => this.contractRows.set(page.items),

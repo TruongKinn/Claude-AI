@@ -9,6 +9,7 @@ import type {
   ContractQuery,
   ContractWriteBody,
   CursorPage,
+  OffsetPage,
   LcItem,
   LcQuery,
   LcStatus,
@@ -36,10 +37,17 @@ export class GeneratedTradeApi implements TradeApi {
   private readonly tax = inject(MasterService.TaxApi);
   private readonly imports = inject(TradeService.OrderImportsApi);
 
-  listContracts(query: ContractQuery): Observable<CursorPage<ContractItem>> {
+  listContracts(query: ContractQuery): Observable<OffsetPage<ContractItem>> {
     return this.contracts
       .listContracts({ ...query } as TradeService.ListContractsRequestParams)
-      .pipe(map((page) => ({ items: page.items as ContractItem[], nextCursor: page.nextCursor ?? null })));
+      .pipe(
+        map((res) => ({
+          items: res.items as ContractItem[],
+          page: res.page,
+          size: res.size,
+          totalItems: res.totalItems,
+        })),
+      );
   }
 
   getContract(id: string): Observable<WithEtag<ContractItem>> {
@@ -49,23 +57,42 @@ export class GeneratedTradeApi implements TradeApi {
   }
 
   createContract(body: ContractWriteBody, idempotencyKey: string): Observable<ContractItem> {
-    return this.contracts.createContract({ idempotencyKey, contractWrite: body as ContractWrite }) as Observable<ContractItem>;
+    return this.contracts.createContract({
+      idempotencyKey,
+      contractWrite: body as ContractWrite,
+    }) as Observable<ContractItem>;
   }
 
   updateContract(id: string, etag: string, body: ContractWriteBody): Observable<ContractItem> {
-    return this.contracts.updateContract({ id, ifMatch: etag, contractWrite: body as ContractWrite }) as Observable<ContractItem>;
+    return this.contracts.updateContract({
+      id,
+      ifMatch: etag,
+      contractWrite: body as ContractWrite,
+    }) as Observable<ContractItem>;
   }
 
   submitContract(id: string, etag: string): Observable<ContractItem> {
-    return this.contracts.submitContract({ id, ifMatch: etag, idempotencyKey: crypto.randomUUID() }) as Observable<ContractItem>;
+    return this.contracts.submitContract({
+      id,
+      ifMatch: etag,
+      idempotencyKey: crypto.randomUUID(),
+    }) as Observable<ContractItem>;
   }
 
   approveContract(id: string, etag: string): Observable<ContractItem> {
-    return this.contracts.approveContract({ id, ifMatch: etag, idempotencyKey: crypto.randomUUID() }) as Observable<ContractItem>;
+    return this.contracts.approveContract({
+      id,
+      ifMatch: etag,
+      idempotencyKey: crypto.randomUUID(),
+    }) as Observable<ContractItem>;
   }
 
   rejectContract(id: string, etag: string, reason: string): Observable<ContractItem> {
-    return this.contracts.rejectContract({ id, ifMatch: etag, rejectRequest: { reason } }) as Observable<ContractItem>;
+    return this.contracts.rejectContract({
+      id,
+      ifMatch: etag,
+      rejectRequest: { reason },
+    }) as Observable<ContractItem>;
   }
 
   cancelContract(id: string, etag: string): Observable<ContractItem> {
@@ -75,7 +102,9 @@ export class GeneratedTradeApi implements TradeApi {
   listOrders(query: OrderQuery): Observable<CursorPage<OrderItem>> {
     return this.orders
       .listOrders({ ...query } as TradeService.ListOrdersRequestParams)
-      .pipe(map((page) => ({ items: page.items as OrderItem[], nextCursor: page.nextCursor ?? null })));
+      .pipe(
+        map((page) => ({ items: page.items as OrderItem[], nextCursor: page.nextCursor ?? null })),
+      );
   }
 
   getOrder(id: string): Observable<WithEtag<OrderItem>> {
@@ -85,23 +114,42 @@ export class GeneratedTradeApi implements TradeApi {
   }
 
   createOrder(body: OrderWriteBody, idempotencyKey: string): Observable<OrderItem> {
-    return this.orders.createOrder({ idempotencyKey, orderWrite: body as OrderWrite }) as Observable<OrderItem>;
+    return this.orders.createOrder({
+      idempotencyKey,
+      orderWrite: body as OrderWrite,
+    }) as Observable<OrderItem>;
   }
 
   updateOrder(id: string, etag: string, body: OrderWriteBody): Observable<OrderItem> {
-    return this.orders.updateOrder({ id, ifMatch: etag, orderWrite: body as OrderWrite }) as Observable<OrderItem>;
+    return this.orders.updateOrder({
+      id,
+      ifMatch: etag,
+      orderWrite: body as OrderWrite,
+    }) as Observable<OrderItem>;
   }
 
   submitOrder(id: string, etag: string): Observable<OrderItem> {
-    return this.orders.submitOrder({ id, ifMatch: etag, idempotencyKey: crypto.randomUUID() }) as Observable<OrderItem>;
+    return this.orders.submitOrder({
+      id,
+      ifMatch: etag,
+      idempotencyKey: crypto.randomUUID(),
+    }) as Observable<OrderItem>;
   }
 
   approveOrder(id: string, etag: string): Observable<OrderItem> {
-    return this.orders.approveOrder({ id, ifMatch: etag, idempotencyKey: crypto.randomUUID() }) as Observable<OrderItem>;
+    return this.orders.approveOrder({
+      id,
+      ifMatch: etag,
+      idempotencyKey: crypto.randomUUID(),
+    }) as Observable<OrderItem>;
   }
 
   rejectOrder(id: string, etag: string, reason: string): Observable<OrderItem> {
-    return this.orders.rejectOrder({ id, ifMatch: etag, rejectRequest: { reason } }) as Observable<OrderItem>;
+    return this.orders.rejectOrder({
+      id,
+      ifMatch: etag,
+      rejectRequest: { reason },
+    }) as Observable<OrderItem>;
   }
 
   cancelOrder(id: string, etag: string, reason?: string): Observable<OrderItem> {
@@ -115,7 +163,9 @@ export class GeneratedTradeApi implements TradeApi {
   listLettersOfCredit(query: LcQuery): Observable<CursorPage<LcItem>> {
     return this.lettersOfCredit
       .listLettersOfCredit({ ...query } as TradeService.ListLettersOfCreditRequestParams)
-      .pipe(map((page) => ({ items: page.items as LcItem[], nextCursor: page.nextCursor ?? null })));
+      .pipe(
+        map((page) => ({ items: page.items as LcItem[], nextCursor: page.nextCursor ?? null })),
+      );
   }
 
   getLetterOfCredit(id: string): Observable<WithEtag<LcItem>> {
@@ -125,14 +175,26 @@ export class GeneratedTradeApi implements TradeApi {
   }
 
   createLetterOfCredit(body: LcWriteBody, idempotencyKey: string): Observable<LcItem> {
-    return this.lettersOfCredit.createLetterOfCredit({ idempotencyKey, letterOfCreditWrite: body }) as Observable<LcItem>;
+    return this.lettersOfCredit.createLetterOfCredit({
+      idempotencyKey,
+      letterOfCreditWrite: body,
+    }) as Observable<LcItem>;
   }
 
   updateLetterOfCredit(id: string, etag: string, body: LcWriteBody): Observable<LcItem> {
-    return this.lettersOfCredit.updateLetterOfCredit({ id, ifMatch: etag, letterOfCreditWrite: body }) as Observable<LcItem>;
+    return this.lettersOfCredit.updateLetterOfCredit({
+      id,
+      ifMatch: etag,
+      letterOfCreditWrite: body,
+    }) as Observable<LcItem>;
   }
 
-  changeLetterOfCreditStatus(id: string, etag: string, toStatus: LcStatus, note?: string): Observable<LcItem> {
+  changeLetterOfCreditStatus(
+    id: string,
+    etag: string,
+    toStatus: LcStatus,
+    note?: string,
+  ): Observable<LcItem> {
     return this.lettersOfCredit.changeLetterOfCreditStatus({
       id,
       ifMatch: etag,
@@ -149,10 +211,17 @@ export class GeneratedTradeApi implements TradeApi {
     return this.imports.startOrderImport({ idempotencyKey, file }) as Observable<OrderImportJob>;
   }
 
-  listOrderImports(query: { cursor?: string; limit?: number } = {}): Observable<CursorPage<OrderImportJob>> {
+  listOrderImports(
+    query: { cursor?: string; limit?: number } = {},
+  ): Observable<CursorPage<OrderImportJob>> {
     return this.imports
       .listOrderImports(query)
-      .pipe(map((page) => ({ items: page.items as OrderImportJob[], nextCursor: page.nextCursor ?? null })));
+      .pipe(
+        map((page) => ({
+          items: page.items as OrderImportJob[],
+          nextCursor: page.nextCursor ?? null,
+        })),
+      );
   }
 
   getOrderImport(id: string): Observable<OrderImportJob> {
@@ -160,7 +229,10 @@ export class GeneratedTradeApi implements TradeApi {
   }
 
   listOrderImportErrors(id: string, page: number, size: number): Observable<OrderImportErrorPage> {
-    return this.imports.listOrderImportErrors({ id, page, size }) as Observable<OrderImportErrorPage>;
+    return this.imports.listOrderImportErrors({
+      id,
+      page,
+      size,
+    }) as Observable<OrderImportErrorPage>;
   }
-
 }

@@ -36,5 +36,6 @@ export * from './lib/forms/date-picker.component';
 export * from './lib/forms/money-input.directive';
 export * from './lib/forms/icon-button.component';
 export * from './lib/forms/page-size.component';
+export * from './lib/table/xnk-pager.component';
 export * from './lib/help/flow-diagram.component';
 export * from './lib/help/help-guide.component';

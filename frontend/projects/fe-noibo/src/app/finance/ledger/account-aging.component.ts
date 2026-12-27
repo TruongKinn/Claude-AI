@@ -64,7 +64,7 @@ import { AGING_BUCKETS, agingGroups, isPositiveAmount, type AgingBucket } from '
       @for (g of groups(); track g.currency) {
         <section class="table-wrap group" [attr.aria-label]="g.currency">
           <h2 class="group__title">{{ g.currency }}</h2>
-          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+          <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
             <thead>
               <tr>
                 <th scope="col" i18n>{{ i18n.t('Đối tác') }}</th>

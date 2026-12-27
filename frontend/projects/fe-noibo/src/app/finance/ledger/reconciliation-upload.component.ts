@@ -57,7 +57,7 @@ const RECON_EXTENSIONS = ['csv', 'xlsx'];
     </section>
 
     <section class="table-wrap" style="max-width: 760px">
-      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Mã tệp') }}</th>

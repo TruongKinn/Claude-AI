@@ -145,6 +145,7 @@ export const EN_MESSAGES: Readonly<Record<string, string>> = {
   'Thủ công': 'Manual',
   'Theo lịch': 'Scheduled',
   'Thành công': 'Succeeded',
+  'Tổng {total} mục': '{total} items',
   'Có lỗi': 'Failed',
   'Bỏ qua': 'Skipped',
   'Đã lưu lịch': 'Schedule saved',

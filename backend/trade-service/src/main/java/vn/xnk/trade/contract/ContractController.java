@@ -18,8 +18,8 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.xnk.common.security.AccessContextResolver;
 import vn.xnk.common.security.RequiresPermission;
 import vn.xnk.common.util.Ids;
-import vn.xnk.common.web.CursorPage;
 import vn.xnk.common.web.ETagSupport;
+import vn.xnk.common.web.OffsetPage;
 import vn.xnk.trade.common.Direction;
 import vn.xnk.trade.contract.ContractDtos.ContractView;
 import vn.xnk.trade.contract.ContractDtos.ContractWrite;
@@ -42,8 +42,8 @@ public class ContractController {
     @GetMapping
     @RequiresPermission("contract:read")
     @Operation(operationId = "listContracts")
-    public CursorPage<ContractView> list(@RequestParam(required = false) Integer limit,
-            @RequestParam(required = false) String cursor,
+    public OffsetPage<ContractView> list(@RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) ContractStatus status,
             @RequestParam(required = false) UUID branchId,
             @RequestParam(required = false) UUID partnerId,
@@ -54,7 +54,7 @@ public class ContractController {
         return contracts.list(resolver.current(),
                 new ContractFilter(status, branchId, partnerId, direction, currency, signedDateFrom,
                         signedDateTo),
-                cursor, CursorPage.normalizeLimit(limit));
+                page, size);
     }
 
     @PostMapping

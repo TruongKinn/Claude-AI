@@ -1,6 +1,14 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
+import { NzModalService } from 'ng-zorro-antd/modal';
 import { NzTableModule } from 'ng-zorro-antd/table';
 import type { Subscription } from 'rxjs';
 import {
@@ -23,6 +31,7 @@ import type { LcItem, LcQuery, LcStatus } from '../models';
 import { TRADE_API } from '../trade.api';
 import { formatMoney, lcStatusLabel, lcStatusTone } from '../trade-labels';
 import { LcDeadlineComponent } from './lc-deadline.component';
+import { LcDetailComponent, type LcDetailModalData } from './lc-detail.component';
 import { LC_STATUSES, canEditLc } from './lc.logic';
 
 const PAGE_SIZE = 20;
@@ -54,23 +63,42 @@ export function toLcQuery(values: FilterValues): LcQuery {
   template: `
     <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Thư tín dụng (L/C)')]">
       <div xnkActions>
-        <a nz-button nzType="primary" *xnkHasPermission="'lc:manage'" routerLink="/letters-of-credit/new" i18n>{{ i18n.t('Tạo L/C') }}</a>
+        <a
+          nz-button
+          nzType="primary"
+          *xnkHasPermission="'lc:manage'"
+          routerLink="/letters-of-credit/new"
+          i18n
+          >{{ i18n.t('Tạo L/C') }}</a
+        >
       </div>
     </xnk-topbar>
 
     <h1 class="page-title" i18n>{{ i18n.t('Thư tín dụng (L/C)') }}</h1>
-    <p class="sub" i18n>{{ i18n.t('Theo dõi hạn giao hàng, hạn xuất trình chứng từ và ngày hết hạn. L/C có hạn gần nhất hiện trước.') }}</p>
+    <p class="sub" i18n>
+      {{
+        i18n.t(
+          'Theo dõi hạn giao hàng, hạn xuất trình chứng từ và ngày hết hạn. L/C có hạn gần nhất hiện trước.'
+        )
+      }}
+    </p>
 
     <div class="toolbar">
-      <xnk-filter-bar [filters]="filters()" [initial]="initialFilters" (filtersChange)="onFilters($event)" />
+      <xnk-filter-bar
+        [filters]="filters()"
+        [initial]="initialFilters"
+        (filtersChange)="onFilters($event)"
+      />
     </div>
 
     @if (error()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được danh sách L/C. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được danh sách L/C. Thử lại sau.') }}
+      </p>
     }
 
     <div class="table-wrap">
-      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
+      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Số L/C') }}</th>
@@ -80,7 +108,9 @@ export function toLcQuery(values: FilterValues): LcQuery {
             <th scope="col" class="num" i18n>{{ i18n.t('Giá trị') }}</th>
             <th scope="col" i18n>{{ i18n.t('Hạn gần nhất') }}</th>
             <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
-            <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
+            <th scope="col">
+              <span class="muted" i18n>{{ i18n.t('Thao tác') }}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -92,17 +122,29 @@ export function toLcQuery(values: FilterValues): LcQuery {
               <td>{{ l.issuingBank }}</td>
               <td class="num xnk-num">{{ money(l.amount) }} {{ l.currency }}</td>
               <td><xnk-lc-deadline [lc]="l" /></td>
-              <td><span [class]="'xnk-status xnk-status--' + tone(l.status)">{{ statusText(l.status) }}</span></td>
+              <td>
+                <span [class]="'xnk-status xnk-status--' + tone(l.status)">{{
+                  statusText(l.status)
+                }}</span>
+              </td>
               <td class="actions">
-                <a xnkIconBtn="eye" [label]="i18n.t('Xem L/C')" [routerLink]="['/letters-of-credit', l.id]"></a>
+                <a xnkIconBtn="eye" [label]="i18n.t('Xem L/C')" (click)="openDetail(l.id)"></a>
                 @if (canEdit(l.status)) {
-                  <ng-container *xnkHasPermission="'lc:manage'"><a xnkIconBtn="edit" [label]="i18n.t('Sửa L/C')" [routerLink]="['/letters-of-credit', l.id, 'edit']"></a></ng-container>
+                  <ng-container *xnkHasPermission="'lc:manage'"
+                    ><a
+                      xnkIconBtn="edit"
+                      [label]="i18n.t('Sửa L/C')"
+                      [routerLink]="['/letters-of-credit', l.id, 'edit']"
+                    ></a
+                  ></ng-container>
                 }
               </td>
             </tr>
           } @empty {
             @if (!loading() && !error()) {
-              <tr><td colspan="8" class="state" i18n>{{ i18n.t('Không có L/C phù hợp.') }}</td></tr>
+              <tr>
+                <td colspan="8" class="state" i18n>{{ i18n.t('Không có L/C phù hợp.') }}</td>
+              </tr>
             }
           }
         </tbody>
@@ -111,8 +153,26 @@ export function toLcQuery(values: FilterValues): LcQuery {
 
     <div class="pager">
       <xnk-page-size [size]="pageSize()" (sizeChange)="onPageSize($event)" />
-      <button nz-button nzType="default" type="button" [disabled]="!canPrevious() || loading()" (click)="previous()" i18n>{{ i18n.t('Trước') }}</button>
-      <button nz-button nzType="default" type="button" [disabled]="!nextCursor() || loading()" (click)="next()" i18n>Sau</button>
+      <button
+        nz-button
+        nzType="default"
+        type="button"
+        [disabled]="!canPrevious() || loading()"
+        (click)="previous()"
+        i18n
+      >
+        {{ i18n.t('Trước') }}
+      </button>
+      <button
+        nz-button
+        nzType="default"
+        type="button"
+        [disabled]="!nextCursor() || loading()"
+        (click)="next()"
+        i18n
+      >
+        Sau
+      </button>
     </div>
   `,
 })
@@ -121,6 +181,20 @@ export class LcListComponent implements OnInit {
   private readonly api = inject(TRADE_API);
   readonly partners = inject(PartnerDirectory);
   private readonly working = inject(WorkingBranchStore);
+  private readonly modal = inject(NzModalService);
+
+  /** Mở chi tiết L/C trong popup, giữ nguyên danh sách phía sau. */
+  openDetail(id: string): void {
+    const data: LcDetailModalData = { id };
+    this.modal.create({
+      nzContent: LcDetailComponent,
+      nzData: data,
+      nzFooter: null,
+      nzWidth: 780,
+      nzMaskClosable: true,
+      nzClosable: true,
+    });
+  }
   private readonly pager = new CursorPager();
   /** Lượt tải đang chờ: hủy khi tải lại để kết quả cũ không ghi đè kết quả mới. */
   private request?: Subscription;
@@ -142,7 +216,10 @@ export class LcListComponent implements OnInit {
     },
     { key: 'contractId', label: xnkT('Hợp đồng'), type: 'select', options: this.contractOptions() },
   ]);
-  readonly initialFilters: FilterValues = initialFiltersFrom(inject(ActivatedRoute).snapshot.queryParamMap, ['status', 'contractId']);
+  readonly initialFilters: FilterValues = initialFiltersFrom(
+    inject(ActivatedRoute).snapshot.queryParamMap,
+    ['status', 'contractId'],
+  );
   private query: LcQuery = toLcQuery(this.initialFilters);
 
   constructor() {
@@ -151,8 +228,9 @@ export class LcListComponent implements OnInit {
 
   ngOnInit(): void {
     this.partners.load();
-    this.api.listContracts({ limit: 100 }).subscribe({
-      next: (page) => this.contractOptions.set(page.items.map((c) => ({ label: c.no, value: c.id }))),
+    this.api.listContracts({ size: 100 }).subscribe({
+      next: (page) =>
+        this.contractOptions.set(page.items.map((c) => ({ label: c.no, value: c.id }))),
       error: () => this.contractOptions.set([]),
     });
     this.load();

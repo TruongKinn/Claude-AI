@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { showStatusNotice } from '../../shared/status-notice';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import type { Observable } from 'rxjs';
@@ -85,21 +86,39 @@ import { logisticsErrorMessage } from '../logistics-labels';
     <section class="card" aria-labelledby="approval-title">
       <h2 class="card__title" id="approval-title" i18n>{{ i18n.t('Duyệt chứng từ') }}</h2>
 
-      @if (actions().selfApprovalBlocked) {
-        <div class="notice" role="status" i18n>
-          {{ i18n.t('Bạn là người lập hoặc nộp chứng từ này, nên không được tự duyệt. Người có quyền duyệt khác sẽ xử lý.') }}
-        </div>
-      } @else if (!actions().canApprove && document().status !== 'SUBMITTED') {
-        <p class="sub" style="margin: 0; color: var(--xnk-text-muted)" i18n>{{ i18n.t('Chứng từ không ở trạng thái chờ duyệt.') }}</p>
+      @if (
+        !actions().selfApprovalBlocked && !actions().canApprove && document().status !== 'SUBMITTED'
+      ) {
+        <p class="sub" style="margin: 0; color: var(--xnk-text-muted)" i18n>
+          {{ i18n.t('Chứng từ không ở trạng thái chờ duyệt.') }}
+        </p>
       }
 
       @if (actions().canApprove || actions().canReject) {
         <div class="bar">
           @if (actions().canReject) {
-            <button nz-button nzType="default" type="button" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
+            <button
+              nz-button
+              nzType="default"
+              type="button"
+              [disabled]="busy()"
+              (click)="toggleReject()"
+              i18n
+            >
+              {{ i18n.t('Từ chối') }}
+            </button>
           }
           @if (actions().canApprove) {
-            <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [disabled]="busy()"
+              (click)="confirmApprove()"
+              i18n
+            >
+              {{ i18n.t('Duyệt') }}
+            </button>
           }
         </div>
       }
@@ -107,13 +126,31 @@ import { logisticsErrorMessage } from '../logistics-labels';
       @if (rejectOpen()) {
         <div class="reject">
           <label for="reject-reason" i18n>{{ i18n.t('Lý do từ chối') }}</label>
-          <textarea nz-input id="reject-reason" [formControl]="reason" rows="3" maxlength="1000"></textarea>
+          <textarea
+            nz-input
+            id="reject-reason"
+            [formControl]="reason"
+            rows="3"
+            maxlength="1000"
+          ></textarea>
           @if (reason.touched && reason.invalid) {
             <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do từ chối.') }}</small>
           }
           <div class="bar">
-            <button nz-button nzType="default" type="button" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
-            <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
+            <button nz-button nzType="default" type="button" (click)="toggleReject()" i18n>
+              {{ i18n.t('Đóng') }}
+            </button>
+            <button
+              nz-button
+              nzType="primary"
+              nzDanger
+              type="button"
+              [disabled]="busy()"
+              (click)="reject()"
+              i18n
+            >
+              {{ i18n.t('Xác nhận từ chối') }}
+            </button>
           </div>
         </div>
       }
@@ -140,12 +177,31 @@ export class DocumentApprovalComponent {
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly rejectOpen = signal(false);
-  readonly reason = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(1000)] });
+  readonly reason = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(1000)],
+  });
 
   readonly actions = computed(() => {
     const user = this.access.user();
-    return documentActions(this.document(), { id: user?.id ?? '', permissions: user?.permissions ?? [] });
+    return documentActions(this.document(), {
+      id: user?.id ?? '',
+      permissions: user?.permissions ?? [],
+    });
   });
+
+  /** Người lập/nộp không được tự duyệt: báo bằng thông báo khi mở chứng từ. */
+  private readonly selfApprovalHint = computed<string | null>(() =>
+    this.actions().selfApprovalBlocked
+      ? xnkT(
+          'Bạn là người lập hoặc nộp chứng từ này, nên không được tự duyệt. Người có quyền duyệt khác sẽ xử lý.',
+        )
+      : null,
+  );
+  private readonly selfApprovalToast = showStatusNotice(this.selfApprovalHint, (text) => ({
+    type: 'info',
+    text,
+  }));
 
   toggleReject(): void {
     this.rejectOpen.update((open) => !open);
@@ -158,7 +214,11 @@ export class DocumentApprovalComponent {
       nzContent: xnkT('Sau khi duyệt, chứng từ không sửa được nữa.'),
       nzOkText: xnkT('Duyệt'),
       nzCancelText: xnkT('Hủy'),
-      nzOnOk: () => this.run(() => this.api.approveDocument(this.document().id, this.requireEtag()), xnkT('Đã duyệt chứng từ.')),
+      nzOnOk: () =>
+        this.run(
+          () => this.api.approveDocument(this.document().id, this.requireEtag()),
+          xnkT('Đã duyệt chứng từ.'),
+        ),
     });
   }
 

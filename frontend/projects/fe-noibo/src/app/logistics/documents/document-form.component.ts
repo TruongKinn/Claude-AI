@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { showStatusNotice } from '../../shared/status-notice';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -161,19 +162,6 @@ const DOCUMENT_TYPES: readonly DocumentType[] = [
     }
 
     @if (isEdit() && doc(); as d) {
-      @if (partnerOwned()) {
-        <div class="notice" role="status" i18n>
-          {{ i18n.t('Chứng từ này do đối tác lập trên cổng. Chỉ đối tác sửa, tải tệp và nộp được; nhân viên duyệt hoặc từ chối.') }}
-        </div>
-      } @else if (!editable()) {
-        <div class="notice" role="status" i18n>
-          {{
-            i18n.t(
-              'Chứng từ này không sửa được ở trạng thái hiện tại. Chỉ sửa khi nháp hoặc bị từ chối.'
-            )
-          }}
-        </div>
-      }
       @if (d.rejectReason) {
         <div class="notice" role="status">
           <strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ d.rejectReason }}
@@ -369,6 +357,28 @@ export class DocumentFormComponent implements OnInit {
     const d = this.doc();
     return d !== null && isPartnerDocument(d);
   });
+
+  /** Chứng từ do đối tác lập hoặc không sửa được: báo bằng thông báo khi mở màn hình. */
+  private readonly partnerHint = computed<string | null>(() =>
+    this.isEdit() && this.doc() && this.partnerOwned()
+      ? xnkT(
+          'Chứng từ này do đối tác lập trên cổng. Chỉ đối tác sửa, tải tệp và nộp được; nhân viên duyệt hoặc từ chối.',
+        )
+      : null,
+  );
+  private readonly lockedHint = computed<string | null>(() =>
+    this.isEdit() && this.doc() && !this.partnerOwned() && !this.editable()
+      ? xnkT('Chứng từ này không sửa được ở trạng thái hiện tại. Chỉ sửa khi nháp hoặc bị từ chối.')
+      : null,
+  );
+  private readonly partnerToast = showStatusNotice(this.partnerHint, (text) => ({
+    type: 'info',
+    text,
+  }));
+  private readonly lockedToast = showStatusNotice(this.lockedHint, (text) => ({
+    type: 'info',
+    text,
+  }));
 
   readonly canSave = computed(() => this.editable() && this.formState().valid);
 

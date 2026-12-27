@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { showStatusNotice } from '../../shared/status-notice';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { TopbarComponent, XnkDatePickerComponent, xnkT, XnkI18n } from 'shared-ui';
@@ -123,16 +124,6 @@ const RATE_PATTERN = /^\d{1,12}(\.\d{1,8})?$/;
           }
         </label>
 
-        @if (carryOver()) {
-          <div class="notice" role="status" i18n>
-            {{
-              i18n.t(
-                'Ngày này đang dùng tỷ giá mang sang vì nguồn lỗi. Ghi tỷ giá mới sẽ thay thế cách tính đó cho ngày này.'
-              )
-            }}
-          </div>
-        }
-
         @if (formError(); as message) {
           <p class="error-text" role="alert" style="grid-column: 1 / -1">{{ message }}</p>
         }
@@ -166,6 +157,18 @@ export class RateFormComponent implements OnInit {
   readonly busy = signal(false);
   readonly formError = signal<string | null>(null);
   readonly carryOver = signal(false);
+  /** Ngày đang dùng tỷ giá mang sang: báo bằng thông báo thay cho banner. */
+  private readonly carryHint = computed<string | null>(() =>
+    this.carryOver()
+      ? this.i18n.t(
+          'Ngày này đang dùng tỷ giá mang sang vì nguồn lỗi. Ghi tỷ giá mới sẽ thay thế cách tính đó cho ngày này.',
+        )
+      : null,
+  );
+  private readonly carryToast = showStatusNotice(this.carryHint, (text) => ({
+    type: 'info',
+    text,
+  }));
 
   readonly form = new FormGroup({
     currency: new FormControl('', { nonNullable: true, validators: [Validators.required] }),

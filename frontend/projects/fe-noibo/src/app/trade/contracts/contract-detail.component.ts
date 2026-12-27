@@ -1,4 +1,5 @@
 import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { showStatusNotice } from '../../shared/status-notice';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -7,7 +8,13 @@ import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { Observable, firstValueFrom } from 'rxjs';
-import { AccessContextStore, HasPermissionDirective, TopbarComponent, xnkT, XnkI18n } from 'shared-ui';
+import {
+  AccessContextStore,
+  HasPermissionDirective,
+  TopbarComponent,
+  xnkT,
+  XnkI18n,
+} from 'shared-ui';
 import { WorkingBranchStore } from '../../branch/working-branch.store';
 import { MASTER_DATA_API } from '../../master-data/master-data.api';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
@@ -34,7 +41,15 @@ import { NzTableModule } from 'ng-zorro-antd/table';
  */
 @Component({
   selector: 'xnk-contract-detail-page',
-  imports: [NzTableModule, ReactiveFormsModule, RouterLink, TopbarComponent, HasPermissionDirective, NzButtonModule, NzInputModule],
+  imports: [
+    NzTableModule,
+    ReactiveFormsModule,
+    RouterLink,
+    TopbarComponent,
+    HasPermissionDirective,
+    NzButtonModule,
+    NzInputModule,
+  ],
   styles: [
     LIST_PAGE_STYLES,
     `
@@ -114,62 +129,126 @@ import { NzTableModule } from 'ng-zorro-antd/table';
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Hợp đồng'), contract()?.no ?? '…']" [status]="statusInfo()">
+    <xnk-topbar
+      [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Hợp đồng'), contract()?.no ?? '…']"
+      [status]="statusInfo()"
+    >
       <div xnkActions class="bar">
         @if (actions().canEdit) {
-          <a nz-button nzType="default" [routerLink]="['/contracts', id(), 'edit']" i18n>{{ i18n.t('Sửa') }}</a>
+          <a nz-button nzType="default" [routerLink]="['/contracts', id(), 'edit']" i18n>{{
+            i18n.t('Sửa')
+          }}</a>
         }
         @if (actions().canSubmit) {
-          <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [disabled]="busy()"
+            (click)="submit()"
+            i18n
+          >
+            {{ i18n.t('Nộp duyệt') }}
+          </button>
         }
         @if (actions().canApprove) {
-          <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [disabled]="busy()"
+            (click)="confirmApprove()"
+            i18n
+          >
+            {{ i18n.t('Duyệt') }}
+          </button>
         }
         @if (actions().canReject) {
-          <button nz-button nzType="default" type="button" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
+          <button
+            nz-button
+            nzType="default"
+            type="button"
+            [disabled]="busy()"
+            (click)="toggleReject()"
+            i18n
+          >
+            {{ i18n.t('Từ chối') }}
+          </button>
         }
         @if (actions().canCancel) {
-          <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy hợp đồng') }}</button>
+          <button
+            nz-button
+            nzType="primary"
+            nzDanger
+            type="button"
+            [disabled]="busy()"
+            (click)="confirmCancel()"
+            i18n
+          >
+            {{ i18n.t('Hủy hợp đồng') }}
+          </button>
         }
         @if (canCreateOrder()) {
-          <a nz-button nzType="default" *xnkHasPermission="'order:create'" routerLink="/orders/new" [queryParams]="orderQueryParams()" i18n>{{ i18n.t('Tạo đơn hàng') }}</a>
+          <a
+            nz-button
+            nzType="default"
+            *xnkHasPermission="'order:create'"
+            routerLink="/orders/new"
+            [queryParams]="orderQueryParams()"
+            i18n
+            >{{ i18n.t('Tạo đơn hàng') }}</a
+          >
         }
       </div>
     </xnk-topbar>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được hợp đồng. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được hợp đồng. Thử lại sau.') }}
+      </p>
     }
 
     @if (contract(); as c) {
-      @if (actions().directorBlocked) {
-        <div class="notice" role="status" i18n>
-          {{ i18n.t('Hợp đồng này vượt ngưỡng và cần Giám đốc XNK duyệt. Tài khoản của bạn không có vai trò này nên không duyệt được.') }}
-        </div>
-      } @else if (c.status === 'PENDING_APPROVAL' && c.requiresDirectorApproval) {
-        <div class="notice" role="status" i18n>{{ i18n.t('Hợp đồng này cần Giám đốc XNK duyệt vì giá trị đã vượt ngưỡng.') }}</div>
-      }
-
-      @if (c.status === 'PENDING_APPROVAL' && actions().isSubmitter) {
-        <div class="notice" role="status" i18n>{{ i18n.t('Bạn là người nộp hợp đồng này, nên không được tự duyệt.') }}</div>
-      }
-
       @if (rejectOpen()) {
-        <section class="card reject" style="max-width: 1080px; margin-bottom: 16px" [attr.aria-label]="i18n.t('Lý do từ chối')">
+        <section
+          class="card reject"
+          style="max-width: 1080px; margin-bottom: 16px"
+          [attr.aria-label]="i18n.t('Lý do từ chối')"
+        >
           <label for="reject-reason" i18n>{{ i18n.t('Lý do từ chối') }}</label>
-          <textarea nz-input id="reject-reason" [formControl]="rejectReason" rows="3" maxlength="1000"></textarea>
+          <textarea
+            nz-input
+            id="reject-reason"
+            [formControl]="rejectReason"
+            rows="3"
+            maxlength="1000"
+          ></textarea>
           @if (rejectReason.touched && rejectReason.invalid) {
             <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do từ chối.') }}</small>
           }
           <div class="bar">
-            <button nz-button nzType="default" type="button" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
-            <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
+            <button nz-button nzType="default" type="button" (click)="toggleReject()" i18n>
+              {{ i18n.t('Đóng') }}
+            </button>
+            <button
+              nz-button
+              nzType="primary"
+              nzDanger
+              type="button"
+              [disabled]="busy()"
+              (click)="reject()"
+              i18n
+            >
+              {{ i18n.t('Xác nhận từ chối') }}
+            </button>
           </div>
         </section>
       }
 
       @if (c.rejectReason) {
-        <div class="notice" role="status"><strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ c.rejectReason }}</div>
+        <div class="notice" role="status">
+          <strong i18n>{{ i18n.t('Lý do từ chối gần nhất:') }}</strong> {{ c.rejectReason }}
+        </div>
       }
 
       <div class="layout">
@@ -193,7 +272,9 @@ import { NzTableModule } from 'ng-zorro-antd/table';
               @if (termsText(); as text) {
                 {{ text }}
               } @else {
-                <span class="muted" i18n>{{ i18n.t('Chưa thỏa thuận; công nợ không có hạn.') }}</span>
+                <span class="muted" i18n>{{
+                  i18n.t('Chưa thỏa thuận; công nợ không có hạn.')
+                }}</span>
               }
             </dd>
           </dl>
@@ -205,7 +286,11 @@ import { NzTableModule } from 'ng-zorro-antd/table';
             <dt i18n>{{ i18n.t('Giá trị') }}</dt>
             <dd class="xnk-num">{{ amount(c) }}</dd>
             <dt i18n>{{ i18n.t('Trạng thái') }}</dt>
-            <dd><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(c.status)">{{ statusText(c.status) }}</span></dd>
+            <dd>
+              <span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(c.status)">{{
+                statusText(c.status)
+              }}</span>
+            </dd>
             <dt i18n>{{ i18n.t('Cần Giám đốc XNK') }}</dt>
             <dd>{{ c.requiresDirectorApproval ? yes : no }}</dd>
             <dt i18n>{{ i18n.t('Số đơn hàng') }}</dt>
@@ -215,7 +300,9 @@ import { NzTableModule } from 'ng-zorro-antd/table';
       </div>
 
       <section class="table-wrap" aria-labelledby="orders-title" style="max-width: 1080px">
-        <h2 class="card__title" id="orders-title" style="padding: 16px 16px 0; margin: 0" i18n>{{ i18n.t('Đơn hàng thuộc hợp đồng') }}</h2>
+        <h2 class="card__title" id="orders-title" style="padding: 16px 16px 0; margin: 0" i18n>
+          {{ i18n.t('Đơn hàng thuộc hợp đồng') }}
+        </h2>
         <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
           <thead>
             <tr>
@@ -223,7 +310,9 @@ import { NzTableModule } from 'ng-zorro-antd/table';
               <th scope="col" i18n>{{ i18n.t('Ngày đơn') }}</th>
               <th scope="col" class="num" i18n>{{ i18n.t('Tổng tiền') }}</th>
               <th scope="col" i18n>{{ i18n.t('Trạng thái') }}</th>
-              <th scope="col"><span class="muted" i18n>{{ i18n.t('Thao tác') }}</span></th>
+              <th scope="col">
+                <span class="muted" i18n>{{ i18n.t('Thao tác') }}</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -232,11 +321,21 @@ import { NzTableModule } from 'ng-zorro-antd/table';
                 <td>{{ o.no }}</td>
                 <td class="xnk-num">{{ dateText(o.orderDate) }}</td>
                 <td class="num xnk-num">{{ formatMoney(o.totalAmount) }} {{ o.currency }}</td>
-                <td><span class="xnk-status" [class]="'xnk-status xnk-status--' + orderTone(o.status)">{{ orderText(o.status) }}</span></td>
-                <td><a class="link" [routerLink]="['/orders', o.id]" i18n>{{ i18n.t('Mở') }}</a></td>
+                <td>
+                  <span
+                    class="xnk-status"
+                    [class]="'xnk-status xnk-status--' + orderTone(o.status)"
+                    >{{ orderText(o.status) }}</span
+                  >
+                </td>
+                <td>
+                  <a class="link" [routerLink]="['/orders', o.id]" i18n>{{ i18n.t('Mở') }}</a>
+                </td>
               </tr>
             } @empty {
-              <tr><td colspan="5" class="state" i18n>{{ i18n.t('Chưa có đơn hàng nào.') }}</td></tr>
+              <tr>
+                <td colspan="5" class="state" i18n>{{ i18n.t('Chưa có đơn hàng nào.') }}</td>
+              </tr>
             }
           </tbody>
         </nz-table>
@@ -263,12 +362,42 @@ export class ContractDetailComponent implements OnInit {
   readonly no = xnkT('Không');
 
   readonly contract = signal<ContractItem | null>(null);
+  /** Hợp đồng vượt ngưỡng cần Giám đốc XNK duyệt; báo qua thông báo khi trạng thái này xuất hiện. */
+  private readonly directorHint = computed<string | null>(() => {
+    const c = this.contract();
+    if (this.actions().directorBlocked) {
+      return xnkT(
+        'Hợp đồng này vượt ngưỡng và cần Giám đốc XNK duyệt. Tài khoản của bạn không có vai trò này nên không duyệt được.',
+      );
+    }
+    if (c?.status === 'PENDING_APPROVAL' && c.requiresDirectorApproval) {
+      return xnkT('Hợp đồng này cần Giám đốc XNK duyệt vì giá trị đã vượt ngưỡng.');
+    }
+    return null;
+  });
+  private readonly submitterHint = computed<string | null>(() => {
+    const c = this.contract();
+    return c?.status === 'PENDING_APPROVAL' && this.actions().isSubmitter
+      ? xnkT('Bạn là người nộp hợp đồng này, nên không được tự duyệt.')
+      : null;
+  });
+  private readonly directorToast = showStatusNotice(this.directorHint, (text) => ({
+    type: 'warning',
+    text,
+  }));
+  private readonly submitterToast = showStatusNotice(this.submitterHint, (text) => ({
+    type: 'info',
+    text,
+  }));
   readonly loadError = signal(false);
   readonly busy = signal(false);
   readonly orders = signal<OrderItem[]>([]);
   readonly partnerLabel = signal<string | null>(null);
   readonly rejectOpen = signal(false);
-  readonly rejectReason = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(1000)] });
+  readonly rejectReason = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(1000)],
+  });
 
   private etag: string | null = null;
 
@@ -276,10 +405,22 @@ export class ContractDetailComponent implements OnInit {
   readonly actions = computed<ContractActions>(() => {
     const c = this.contract();
     if (c === null) {
-      return { canEdit: false, canSubmit: false, canApprove: false, canReject: false, canCancel: false, directorBlocked: false, isSubmitter: false };
+      return {
+        canEdit: false,
+        canSubmit: false,
+        canApprove: false,
+        canReject: false,
+        canCancel: false,
+        directorBlocked: false,
+        isSubmitter: false,
+      };
     }
     const user = this.access.user();
-    const actor = { id: user?.id ?? '', permissions: user?.permissions ?? [], roles: user?.roles ?? [] };
+    const actor = {
+      id: user?.id ?? '',
+      permissions: user?.permissions ?? [],
+      roles: user?.roles ?? [],
+    };
     return contractActions(c, actor);
   });
 
@@ -304,7 +445,10 @@ export class ContractDetailComponent implements OnInit {
   }
 
   async submit(): Promise<void> {
-    await this.act(() => this.api.submitContract(this.id(), this.requireEtag()), xnkT('Đã nộp hợp đồng.'));
+    await this.act(
+      () => this.api.submitContract(this.id(), this.requireEtag()),
+      xnkT('Đã nộp hợp đồng.'),
+    );
   }
 
   confirmApprove(): void {
@@ -313,7 +457,11 @@ export class ContractDetailComponent implements OnInit {
       nzContent: xnkT('Sau khi duyệt, hợp đồng dùng được để lập đơn hàng.'),
       nzOkText: xnkT('Duyệt'),
       nzCancelText: xnkT('Hủy'),
-      nzOnOk: () => this.act(() => this.api.approveContract(this.id(), this.requireEtag()), xnkT('Đã duyệt hợp đồng.')),
+      nzOnOk: () =>
+        this.act(
+          () => this.api.approveContract(this.id(), this.requireEtag()),
+          xnkT('Đã duyệt hợp đồng.'),
+        ),
     });
   }
 
@@ -328,7 +476,10 @@ export class ContractDetailComponent implements OnInit {
     if (this.rejectReason.invalid || reason === '') {
       return;
     }
-    await this.act(() => this.api.rejectContract(this.id(), this.requireEtag(), reason), xnkT('Đã từ chối hợp đồng.'));
+    await this.act(
+      () => this.api.rejectContract(this.id(), this.requireEtag(), reason),
+      xnkT('Đã từ chối hợp đồng.'),
+    );
     this.rejectOpen.set(false);
   }
 
@@ -339,7 +490,11 @@ export class ContractDetailComponent implements OnInit {
       nzOkText: xnkT('Hủy hợp đồng'),
       nzOkDanger: true,
       nzCancelText: xnkT('Đóng'),
-      nzOnOk: () => this.act(() => this.api.cancelContract(this.id(), this.requireEtag()), xnkT('Đã hủy hợp đồng.')),
+      nzOnOk: () =>
+        this.act(
+          () => this.api.cancelContract(this.id(), this.requireEtag()),
+          xnkT('Đã hủy hợp đồng.'),
+        ),
     });
   }
 

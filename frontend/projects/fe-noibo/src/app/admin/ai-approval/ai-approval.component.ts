@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { showStatusNotice } from '../../shared/status-notice';
 import { FormsModule } from '@angular/forms';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
@@ -158,9 +159,6 @@ const STYLES = `
       <p class="notice notice--error" role="alert">
         {{ t('Không tải được dữ liệu AI tự duyệt. Thử lại sau.') }}
       </p>
-    }
-    @if (notice(); as n) {
-      <p class="notice" [ngClass]="'notice--' + n.tone" role="status">{{ n.text }}</p>
     }
     @if (overview()) {
       <section class="status" [ngClass]="'status--' + status().tone" role="status">
@@ -439,7 +437,9 @@ const STYLES = `
         @for (b of bands(); track b.productId + b.currency) {
           <article class="card">
             <div class="card-head">
-              <span class="card-title" [ngbTooltip]="b.productId">{{ productLabel(b.productId) }}</span>
+              <span class="card-title" [ngbTooltip]="b.productId">{{
+                productLabel(b.productId)
+              }}</span>
               <span class="xnk-status xnk-status--approved">{{ b.currency }}</span>
             </div>
             <div class="fields">
@@ -579,6 +579,10 @@ export class AiApprovalPageComponent implements OnInit {
 
   readonly loadError = signal(false);
   readonly notice = signal<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  private readonly noticeToast = showStatusNotice(this.notice, (n) => ({
+    type: n.tone === 'ok' ? 'success' : 'error',
+    text: n.text,
+  }));
 
   /** Quyền sửa chỉ để hiện hay ẩn nút; backend vẫn trả 403 khi thiếu ai_approval:manage. */
   readonly canManage = computed(() => this.access.hasPermission('ai_approval:manage'));

@@ -1,6 +1,16 @@
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap';
 import { DatePipe, NgClass } from '@angular/common';
-import { Component, DestroyRef, OnInit, TemplateRef, ViewChild, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  OnInit,
+  TemplateRef,
+  ViewChild,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { showStatusNotice } from '../../shared/status-notice';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -40,8 +50,14 @@ import {
   timeZoneChoices,
   triggerLabel,
 } from './jobs.logic';
-import type { JobRun, JobRunStatus, JobSchedule, JobScheduleChange, JobSummary, RunFilter } from './jobs.logic';
-
+import type {
+  JobRun,
+  JobRunStatus,
+  JobSchedule,
+  JobScheduleChange,
+  JobSummary,
+  RunFilter,
+} from './jobs.logic';
 
 const JOB_STYLES = `
   .job-name { font-weight: 500; }
@@ -109,17 +125,21 @@ const JOB_STYLES = `
     <xnk-topbar [breadcrumb]="[t('Quản trị'), t('Job định kỳ')]" />
 
     <h1 class="page-title">{{ t('Job định kỳ') }}</h1>
-    <p class="sub">{{ t('Lịch chạy có thể sửa, lần chạy gần nhất và lịch sử của các job nền. Đổi lịch có hiệu lực ngay, không cần khởi động lại.') }}</p>
+    <p class="sub">
+      {{
+        t(
+          'Lịch chạy có thể sửa, lần chạy gần nhất và lịch sử của các job nền. Đổi lịch có hiệu lực ngay, không cần khởi động lại.'
+        )
+      }}
+    </p>
 
-    @if (notice(); as n) {
-      <p class="notice" [ngClass]="'notice--' + n.tone" role="status">{{ n.text }}</p>
-    }
     @if (error()) {
       <p class="state error" role="alert">{{ t('Không tải được danh sách job. Thử lại sau.') }}</p>
     }
     @if (unavailable().length) {
       <p class="notice notice--error" role="alert">
-        {{ t('Không lấy được job của:') }} {{ unavailableLabel() }}. {{ t('Các job còn lại vẫn hiển thị.') }}
+        {{ t('Không lấy được job của:') }} {{ unavailableLabel() }}.
+        {{ t('Các job còn lại vẫn hiển thị.') }}
       </p>
     }
     @if (alerting().length) {
@@ -127,7 +147,10 @@ const JOB_STYLES = `
         <strong>{{ t('Cảnh báo: job thất bại liên tiếp') }}</strong>
         <ul class="alert-list">
           @for (job of alerting(); track job.name) {
-            <li>{{ job.displayName }}: {{ failureText(job) }}. {{ t('Xem lịch sử để biết nguyên nhân.') }}</li>
+            <li>
+              {{ job.displayName }}: {{ failureText(job) }}.
+              {{ t('Xem lịch sử để biết nguyên nhân.') }}
+            </li>
           }
         </ul>
       </div>
@@ -144,7 +167,9 @@ const JOB_STYLES = `
             <th scope="col">{{ t('Kết quả') }}</th>
             <th scope="col">{{ t('Thất bại liên tiếp') }}</th>
             <th scope="col">{{ t('Chạy kế tiếp') }}</th>
-            <th scope="col"><span class="muted">{{ t('Thao tác') }}</span></th>
+            <th scope="col">
+              <span class="muted">{{ t('Thao tác') }}</span>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -154,7 +179,9 @@ const JOB_STYLES = `
                 <div class="job-name">{{ job.displayName }}</div>
                 <div class="muted mono">{{ job.name }}</div>
               </td>
-              <td>{{ serviceLabel(job.service) }} <span class="muted mono">{{ job.service }}</span></td>
+              <td>
+                {{ serviceLabel(job.service) }} <span class="muted mono">{{ job.service }}</span>
+              </td>
               <td>
                 <div class="mono">{{ job.cron }}</div>
                 <div class="muted">{{ job.timeZone }}</div>
@@ -172,7 +199,9 @@ const JOB_STYLES = `
               </td>
               <td>
                 @if (job.lastRun; as r) {
-                  <span class="xnk-status" [ngClass]="'xnk-status--' + runStatusTone(r.status)">{{ t(runStatusLabel(r.status)) }}</span>
+                  <span class="xnk-status" [ngClass]="'xnk-status--' + runStatusTone(r.status)">{{
+                    t(runStatusLabel(r.status))
+                  }}</span>
                 } @else {
                   <span class="muted">{{ t('Chưa chạy') }}</span>
                 }
@@ -197,18 +226,43 @@ const JOB_STYLES = `
                 }
               </td>
               <td class="actions">
-                <button nz-button nzType="default" type="button" class="icon-only" [ngbTooltip]="t('Lịch sử')"
-                  [attr.aria-label]="t('Lịch sử')" [attr.aria-pressed]="selected()?.name === job.name"
-                  (click)="showHistory(job)"><xnk-icon class="btn-icon" name="clock" /></button>
-                <button nz-button nzType="default" *xnkHasPermission="'user:manage'" type="button" class="icon-only"
-                  [ngbTooltip]="t('Sửa lịch')" [attr.aria-label]="t('Sửa lịch')"
-                  [attr.aria-pressed]="editing()?.name === job.name" (click)="openEditor(job)"><xnk-icon class="btn-icon" name="edit" /></button>
+                <button
+                  nz-button
+                  nzType="default"
+                  type="button"
+                  class="icon-only"
+                  [ngbTooltip]="t('Lịch sử')"
+                  [attr.aria-label]="t('Lịch sử')"
+                  [attr.aria-pressed]="selected()?.name === job.name"
+                  (click)="showHistory(job)"
+                >
+                  <xnk-icon class="btn-icon" name="clock" />
+                </button>
+                <button
+                  nz-button
+                  nzType="default"
+                  *xnkHasPermission="'user:manage'"
+                  type="button"
+                  class="icon-only"
+                  [ngbTooltip]="t('Sửa lịch')"
+                  [attr.aria-label]="t('Sửa lịch')"
+                  [attr.aria-pressed]="editing()?.name === job.name"
+                  (click)="openEditor(job)"
+                >
+                  <xnk-icon class="btn-icon" name="edit" />
+                </button>
                 @if (job.manualRunnable) {
-                  <button nz-button nzType="primary" *xnkHasPermission="'user:manage'" type="button" class="icon-only"
+                  <button
+                    nz-button
+                    nzType="primary"
+                    *xnkHasPermission="'user:manage'"
+                    type="button"
+                    class="icon-only"
                     [ngbTooltip]="busyJob() === job.name ? t('Đang chạy…') : t('Chạy ngay')"
                     [attr.aria-label]="busyJob() === job.name ? t('Đang chạy…') : t('Chạy ngay')"
                     [disabled]="!canRunNow(job, true) || busyJob() === job.name"
-                    (click)="confirmRun(job)">
+                    (click)="confirmRun(job)"
+                  >
                     <xnk-icon class="btn-icon" name="send" />
                   </button>
                 }
@@ -216,7 +270,9 @@ const JOB_STYLES = `
             </tr>
           } @empty {
             @if (!loading()) {
-              <tr><td colspan="8" class="state">{{ t('Chưa có job nào.') }}</td></tr>
+              <tr>
+                <td colspan="8" class="state">{{ t('Chưa có job nào.') }}</td>
+              </tr>
             }
           }
         </tbody>
@@ -224,168 +280,276 @@ const JOB_STYLES = `
     </div>
 
     <ng-template #editorTpl>
-    @if (editing(); as job) {
-      <section class="editor" [attr.aria-label]="t('Sửa lịch')">
-        <p class="hint">{{ t('Mặc định của code') }}: <span class="mono">{{ job.defaultCron }}</span>. {{ t('Cron có 6 trường: giây phút giờ ngày tháng thứ. Chu kỳ tối thiểu 5 giây.') }}</p>
-        <div class="editor-grid">
-          <div>
-            <label class="field-label" for="job-cron">{{ t('Biểu thức cron') }}</label>
-            <input nz-input id="job-cron" class="mono" [ngModel]="draftCron()" (ngModelChange)="draftCron.set($event)"
-              [attr.aria-invalid]="!!draftError()" />
-            @if (draftError(); as err) {
-              <p class="field-error" role="alert">{{ t(err) }}</p>
-            }
-            <div class="chips" role="group" [attr.aria-label]="t('Mẫu cron')">
-              @for (ex of cronExamples; track ex.expression) {
-                <nz-tag nzColor="default" [ngbTooltip]="ex.expression" (click)="draftCron.set(ex.expression)">{{ t(ex.label) }}</nz-tag>
+      @if (editing(); as job) {
+        <section class="editor" [attr.aria-label]="t('Sửa lịch')">
+          <p class="hint">
+            {{ t('Mặc định của code') }}: <span class="mono">{{ job.defaultCron }}</span>.
+            {{ t('Cron có 6 trường: giây phút giờ ngày tháng thứ. Chu kỳ tối thiểu 5 giây.') }}
+          </p>
+          <div class="editor-grid">
+            <div>
+              <label class="field-label" for="job-cron">{{ t('Biểu thức cron') }}</label>
+              <input
+                nz-input
+                id="job-cron"
+                class="mono"
+                [ngModel]="draftCron()"
+                (ngModelChange)="draftCron.set($event)"
+                [attr.aria-invalid]="!!draftError()"
+              />
+              @if (draftError(); as err) {
+                <p class="field-error" role="alert">{{ t(err) }}</p>
               }
+              <div class="chips" role="group" [attr.aria-label]="t('Mẫu cron')">
+                @for (ex of cronExamples; track ex.expression) {
+                  <nz-tag
+                    nzColor="default"
+                    [ngbTooltip]="ex.expression"
+                    (click)="draftCron.set(ex.expression)"
+                    >{{ t(ex.label) }}</nz-tag
+                  >
+                }
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="job-tz">{{ t('Múi giờ') }}</label>
+              <nz-select
+                id="job-tz"
+                class="full"
+                [ngModel]="draftTimeZone()"
+                (ngModelChange)="draftTimeZone.set($event)"
+              >
+                @for (tz of timeZones(); track tz) {
+                  <nz-option [nzValue]="tz" [nzLabel]="tz" />
+                }
+              </nz-select>
+              <div class="enabled-row">
+                <label
+                  nz-checkbox
+                  [ngModel]="draftEnabled()"
+                  (ngModelChange)="draftEnabled.set($event)"
+                  >{{ t('Bật lịch') }}</label
+                >
+              </div>
             </div>
           </div>
-          <div>
-            <label class="field-label" for="job-tz">{{ t('Múi giờ') }}</label>
-            <nz-select id="job-tz" class="full" [ngModel]="draftTimeZone()" (ngModelChange)="draftTimeZone.set($event)">
-              @for (tz of timeZones(); track tz) {
-                <nz-option [nzValue]="tz" [nzLabel]="tz" />
-              }
-            </nz-select>
-            <div class="enabled-row">
-              <label nz-checkbox [ngModel]="draftEnabled()" (ngModelChange)="draftEnabled.set($event)">{{ t('Bật lịch') }}</label>
-            </div>
+          <label class="field-label" for="job-reason">{{
+            t('Lý do thay đổi (không bắt buộc, ghi vào lịch sử)')
+          }}</label>
+          <textarea
+            nz-input
+            id="job-reason"
+            maxlength="300"
+            rows="2"
+            [ngModel]="draftReason()"
+            (ngModelChange)="draftReason.set($event)"
+          ></textarea>
+          @if (formError(); as err) {
+            <p class="field-error" role="alert">{{ err }}</p>
+          }
+          <p class="hint">
+            {{ t('Lịch hiện hành') }}:
+            <span class="mono">{{ scheduleText(job.cron, job.timeZone) }}</span> ·
+            {{ enabledLabel(job.enabled) }}
+          </p>
+          <div class="editor-actions">
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [nzLoading]="saving()"
+              [disabled]="saving() || !!draftError()"
+              (click)="confirmSave(job)"
+            >
+              {{ saving() ? t('Đang lưu…') : t('Lưu lịch') }}
+            </button>
+            <button
+              nz-button
+              type="button"
+              [disabled]="saving()"
+              (click)="resetDraftToDefault(job)"
+            >
+              {{ t('Khôi phục mặc định') }}
+            </button>
+            <button nz-button type="button" [disabled]="saving()" (click)="closeEditor()">
+              {{ t('Hủy') }}
+            </button>
           </div>
-        </div>
-        <label class="field-label" for="job-reason">{{ t('Lý do thay đổi (không bắt buộc, ghi vào lịch sử)') }}</label>
-        <textarea nz-input id="job-reason" maxlength="300" rows="2"
-          [ngModel]="draftReason()" (ngModelChange)="draftReason.set($event)"></textarea>
-        @if (formError(); as err) {
-          <p class="field-error" role="alert">{{ err }}</p>
-        }
-        <p class="hint">
-          {{ t('Lịch hiện hành') }}: <span class="mono">{{ scheduleText(job.cron, job.timeZone) }}</span>
-          · {{ enabledLabel(job.enabled) }}
-        </p>
-        <div class="editor-actions">
-          <button nz-button nzType="primary" type="button" [nzLoading]="saving()" [disabled]="saving() || !!draftError()"
-            (click)="confirmSave(job)">{{ saving() ? t('Đang lưu…') : t('Lưu lịch') }}</button>
-          <button nz-button type="button" [disabled]="saving()" (click)="resetDraftToDefault(job)">{{ t('Khôi phục mặc định') }}</button>
-          <button nz-button type="button" [disabled]="saving()" (click)="closeEditor()">{{ t('Hủy') }}</button>
-        </div>
-      </section>
-    }
+        </section>
+      }
     </ng-template>
 
     <ng-template #historyTpl>
-    <ng-template #totalTpl let-total>{{ total }} {{ t('lần') }}</ng-template>
-    @if (selected(); as job) {
-      @if (!job.manualRunnable) {
-        <p class="hint">{{ t('Job này chạy liên tục nên chỉ ghi các lượt có tệp được xử lý hoặc có lỗi. Không cho chạy thủ công.') }}</p>
-      }
-      <h3 class="section-title">{{ t('Lịch sử chạy') }}</h3>
-      <div class="filters" role="search" [attr.aria-label]="t('Lọc lịch sử chạy')">
-        <div class="filter-field">
-          <span>{{ t('Trạng thái') }}</span>
-          <nz-select class="filter-control" [ngModel]="filterDraft().status ?? ''"
-            (ngModelChange)="setFilter('status', $event || null)">
-            <nz-option [nzValue]="''" [nzLabel]="t('Tất cả')" />
-            @for (s of statuses; track s) {
-              <nz-option [nzValue]="s" [nzLabel]="t(runStatusLabel(s))" />
+      <ng-template #totalTpl let-total>{{ total }} {{ t('lần') }}</ng-template>
+      @if (selected(); as job) {
+        @if (!job.manualRunnable) {
+          <p class="hint">
+            {{
+              t(
+                'Job này chạy liên tục nên chỉ ghi các lượt có tệp được xử lý hoặc có lỗi. Không cho chạy thủ công.'
+              )
+            }}
+          </p>
+        }
+        <h3 class="section-title">{{ t('Lịch sử chạy') }}</h3>
+        <div class="filters" role="search" [attr.aria-label]="t('Lọc lịch sử chạy')">
+          <div class="filter-field">
+            <span>{{ t('Trạng thái') }}</span>
+            <nz-select
+              class="filter-control"
+              [ngModel]="filterDraft().status ?? ''"
+              (ngModelChange)="setFilter('status', $event || null)"
+            >
+              <nz-option [nzValue]="''" [nzLabel]="t('Tất cả')" />
+              @for (s of statuses; track s) {
+                <nz-option [nzValue]="s" [nzLabel]="t(runStatusLabel(s))" />
+              }
+            </nz-select>
+          </div>
+          <div class="filter-field">
+            <span>{{ t('Từ ngày') }}</span>
+            <xnk-date-picker
+              class="filter-control"
+              [ngModel]="filterDraft().fromDate ?? ''"
+              (ngModelChange)="setFilter('fromDate', $event || null)"
+            />
+          </div>
+          <div class="filter-field">
+            <span>{{ t('Đến ngày') }}</span>
+            <xnk-date-picker
+              class="filter-control"
+              [ngModel]="filterDraft().toDate ?? ''"
+              (ngModelChange)="setFilter('toDate', $event || null)"
+            />
+          </div>
+          <div class="filter-buttons">
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [disabled]="!!filterError()"
+              (click)="applyFilter()"
+            >
+              {{ t('Áp dụng') }}
+            </button>
+            <button nz-button type="button" (click)="clearFilter()">{{ t('Xóa lọc') }}</button>
+          </div>
+        </div>
+        @if (filterError(); as err) {
+          <p class="field-error" role="alert">{{ err }}</p>
+        }
+        @if (runsError()) {
+          <p class="state error" role="alert">{{ t('Không tải được lịch sử. Thử lại sau.') }}</p>
+        }
+        <nz-table
+          #runsTable
+          [nzData]="runs()"
+          [nzLoading]="runsLoading()"
+          [nzFrontPagination]="false"
+          [nzShowPagination]="false"
+          nzSize="small"
+          [nzNoResult]="t('Chưa có lần chạy nào khớp bộ lọc.')"
+          [attr.aria-label]="i18n.t('Lịch sử chạy')"
+        >
+          <thead>
+            <tr>
+              <th>{{ t('Bắt đầu') }}</th>
+              <th>{{ t('Kết thúc') }}</th>
+              <th>{{ t('Thời lượng') }}</th>
+              <th>{{ t('Nguồn') }}</th>
+              <th>{{ t('Trạng thái') }}</th>
+              <th class="num">{{ t('Xử lý') }}</th>
+              <th class="num">{{ t('Lỗi') }}</th>
+              <th>{{ t('Thông báo lỗi') }}</th>
+              <th>{{ t('Người chạy') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of runs(); track r.id) {
+              <tr>
+                <td class="nowrap">{{ r.startedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                <td class="nowrap">
+                  {{ r.finishedAt ? (r.finishedAt | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}
+                </td>
+                <td>{{ formatDuration(r.durationMs) }}</td>
+                <td>{{ t(triggerLabel(r.trigger)) }}</td>
+                <td>
+                  <span class="xnk-status" [ngClass]="'xnk-status--' + runStatusTone(r.status)">{{
+                    t(runStatusLabel(r.status))
+                  }}</span>
+                </td>
+                <td class="num">{{ formatCount(r.processed) }}</td>
+                <td class="num">{{ formatCount(r.failed) }}</td>
+                <td>
+                  <span [ngbTooltip]="r.errorMessage ?? ''">{{ shortError(r.errorMessage) }}</span>
+                </td>
+                <td>{{ r.triggeredBy ? r.triggeredBy.slice(0, 8) : '—' }}</td>
+              </tr>
             }
-          </nz-select>
-        </div>
-        <div class="filter-field">
-          <span>{{ t('Từ ngày') }}</span>
-          <xnk-date-picker class="filter-control" [ngModel]="filterDraft().fromDate ?? ''"
-            (ngModelChange)="setFilter('fromDate', $event || null)" />
-        </div>
-        <div class="filter-field">
-          <span>{{ t('Đến ngày') }}</span>
-          <xnk-date-picker class="filter-control" [ngModel]="filterDraft().toDate ?? ''"
-            (ngModelChange)="setFilter('toDate', $event || null)" />
-        </div>
-        <div class="filter-buttons">
-          <button nz-button nzType="primary" type="button" [disabled]="!!filterError()" (click)="applyFilter()">{{ t('Áp dụng') }}</button>
-          <button nz-button type="button" (click)="clearFilter()">{{ t('Xóa lọc') }}</button>
-        </div>
-      </div>
-      @if (filterError(); as err) {
-        <p class="field-error" role="alert">{{ err }}</p>
-      }
-      @if (runsError()) {
-        <p class="state error" role="alert">{{ t('Không tải được lịch sử. Thử lại sau.') }}</p>
-      }
-      <nz-table #runsTable [nzData]="runs()" [nzLoading]="runsLoading()" [nzFrontPagination]="false"
-        [nzShowPagination]="false" nzSize="small"
-        [nzNoResult]="t('Chưa có lần chạy nào khớp bộ lọc.')" [attr.aria-label]="i18n.t('Lịch sử chạy')">
-        <thead>
-          <tr>
-            <th>{{ t('Bắt đầu') }}</th>
-            <th>{{ t('Kết thúc') }}</th>
-            <th>{{ t('Thời lượng') }}</th>
-            <th>{{ t('Nguồn') }}</th>
-            <th>{{ t('Trạng thái') }}</th>
-            <th class="num">{{ t('Xử lý') }}</th>
-            <th class="num">{{ t('Lỗi') }}</th>
-            <th>{{ t('Thông báo lỗi') }}</th>
-            <th>{{ t('Người chạy') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (r of runs(); track r.id) {
-            <tr>
-              <td class="nowrap">{{ r.startedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-              <td class="nowrap">{{ r.finishedAt ? (r.finishedAt | date: 'dd/MM/yyyy HH:mm:ss') : '—' }}</td>
-              <td>{{ formatDuration(r.durationMs) }}</td>
-              <td>{{ t(triggerLabel(r.trigger)) }}</td>
-              <td>
-                <span class="xnk-status" [ngClass]="'xnk-status--' + runStatusTone(r.status)">{{ t(runStatusLabel(r.status)) }}</span>
-              </td>
-              <td class="num">{{ formatCount(r.processed) }}</td>
-              <td class="num">{{ formatCount(r.failed) }}</td>
-              <td><span [ngbTooltip]="r.errorMessage ?? ''">{{ shortError(r.errorMessage) }}</span></td>
-              <td>{{ r.triggeredBy ? r.triggeredBy.slice(0, 8) : '—' }}</td>
-            </tr>
-          }
-        </tbody>
-      </nz-table>
-      <nz-pagination class="history-pager" [nzPageIndex]="runsPage() + 1" [nzPageSize]="JOB_HISTORY_PAGE_SIZE"
-        [nzTotal]="runsTotal()" [nzShowSizeChanger]="false" [nzShowTotal]="totalTpl"
-        (nzPageIndexChange)="goRunsPage($event)" />
+          </tbody>
+        </nz-table>
+        <nz-pagination
+          class="history-pager"
+          [nzPageIndex]="runsPage() + 1"
+          [nzPageSize]="JOB_HISTORY_PAGE_SIZE"
+          [nzTotal]="runsTotal()"
+          [nzShowSizeChanger]="false"
+          [nzShowTotal]="totalTpl"
+          (nzPageIndexChange)="goRunsPage($event)"
+        />
 
-      <h3 class="section-title">{{ t('Lịch sử thay đổi lịch') }}</h3>
-      @if (changesError()) {
-        <p class="state error" role="alert">{{ t('Không tải được lịch sử thay đổi lịch.') }}</p>
-      }
-      <nz-table #changesTable [nzData]="changes()" [nzLoading]="changesLoading()" [nzFrontPagination]="false"
-        [nzShowPagination]="false" nzSize="small"
-        [nzNoResult]="t('Chưa có lần đổi lịch nào.')" [attr.aria-label]="i18n.t('Lịch sử thay đổi lịch')">
-        <thead>
-          <tr>
-            <th>{{ t('Thời điểm') }}</th>
-            <th>{{ t('Cron cũ') }}</th>
-            <th>{{ t('Cron mới') }}</th>
-            <th>{{ t('Múi giờ') }}</th>
-            <th>{{ t('Bật/tắt') }}</th>
-            <th>{{ t('Người sửa') }}</th>
-            <th>{{ t('Lý do') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (c of changes(); track c.id) {
+        <h3 class="section-title">{{ t('Lịch sử thay đổi lịch') }}</h3>
+        @if (changesError()) {
+          <p class="state error" role="alert">{{ t('Không tải được lịch sử thay đổi lịch.') }}</p>
+        }
+        <nz-table
+          #changesTable
+          [nzData]="changes()"
+          [nzLoading]="changesLoading()"
+          [nzFrontPagination]="false"
+          [nzShowPagination]="false"
+          nzSize="small"
+          [nzNoResult]="t('Chưa có lần đổi lịch nào.')"
+          [attr.aria-label]="i18n.t('Lịch sử thay đổi lịch')"
+        >
+          <thead>
             <tr>
-              <td class="nowrap">{{ c.changedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-              <td>{{ c.oldCron ?? '—' }}</td>
-              <td>{{ c.newCron }}</td>
-              <td>{{ c.oldTimeZone ?? '—' }} → {{ c.newTimeZone }}</td>
-              <td>{{ c.oldEnabled === null ? '—' : enabledLabel(c.oldEnabled) }} → {{ enabledLabel(c.newEnabled) }}</td>
-              <td>{{ c.changedBy ? c.changedBy.slice(0, 8) : '—' }}</td>
-              <td>{{ c.reason ?? '—' }}</td>
+              <th>{{ t('Thời điểm') }}</th>
+              <th>{{ t('Cron cũ') }}</th>
+              <th>{{ t('Cron mới') }}</th>
+              <th>{{ t('Múi giờ') }}</th>
+              <th>{{ t('Bật/tắt') }}</th>
+              <th>{{ t('Người sửa') }}</th>
+              <th>{{ t('Lý do') }}</th>
             </tr>
-          }
-        </tbody>
-      </nz-table>
-      <nz-pagination class="history-pager" [nzPageIndex]="changesPage() + 1" [nzPageSize]="JOB_HISTORY_PAGE_SIZE"
-        [nzTotal]="changesTotal()" [nzShowSizeChanger]="false" [nzShowTotal]="totalTpl"
-        (nzPageIndexChange)="goChangesPage($event)" />
-    }
+          </thead>
+          <tbody>
+            @for (c of changes(); track c.id) {
+              <tr>
+                <td class="nowrap">{{ c.changedAt | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                <td>{{ c.oldCron ?? '—' }}</td>
+                <td>{{ c.newCron }}</td>
+                <td>{{ c.oldTimeZone ?? '—' }} → {{ c.newTimeZone }}</td>
+                <td>
+                  {{ c.oldEnabled === null ? '—' : enabledLabel(c.oldEnabled) }} →
+                  {{ enabledLabel(c.newEnabled) }}
+                </td>
+                <td>{{ c.changedBy ? c.changedBy.slice(0, 8) : '—' }}</td>
+                <td>{{ c.reason ?? '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </nz-table>
+        <nz-pagination
+          class="history-pager"
+          [nzPageIndex]="changesPage() + 1"
+          [nzPageSize]="JOB_HISTORY_PAGE_SIZE"
+          [nzTotal]="changesTotal()"
+          [nzShowSizeChanger]="false"
+          [nzShowTotal]="totalTpl"
+          (nzPageIndexChange)="goChangesPage($event)"
+        />
+      }
     </ng-template>
   `,
 })
@@ -416,6 +580,10 @@ export class JobListComponent implements OnInit {
   readonly error = signal(false);
   readonly busyJob = signal<string | null>(null);
   readonly notice = signal<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  private readonly noticeToast = showStatusNotice(this.notice, (n) => ({
+    type: n.tone === 'ok' ? 'success' : 'error',
+    text: n.text,
+  }));
 
   readonly selected = signal<JobSummary | null>(null);
   readonly runs = signal<JobRun[]>([]);
@@ -520,7 +688,9 @@ export class JobListComponent implements OnInit {
   confirmRun(job: JobSummary): void {
     this.modal.confirm({
       nzTitle: this.t('Chạy job "{name}" ngay?').replace('{name}', job.displayName),
-      nzContent: this.t('Job sẽ chạy ngay trên máy chủ, song song với lịch đã đặt nếu lịch đến đúng lúc. Kết quả được ghi vào lịch sử.'),
+      nzContent: this.t(
+        'Job sẽ chạy ngay trên máy chủ, song song với lịch đã đặt nếu lịch đến đúng lúc. Kết quả được ghi vào lịch sử.',
+      ),
       nzOkText: this.t('Chạy ngay'),
       nzCancelText: this.t('Hủy'),
       nzOnOk: () => this.run(job),
@@ -622,7 +792,9 @@ export class JobListComponent implements OnInit {
         },
         error: (err: unknown) => {
           this.saving.set(false);
-          this.formError.set(serverValidationDetail(err) ?? this.t('Không lưu được lịch. Thử lại sau.'));
+          this.formError.set(
+            serverValidationDetail(err) ?? this.t('Không lưu được lịch. Thử lại sau.'),
+          );
         },
       });
   }
@@ -728,7 +900,10 @@ export class JobListComponent implements OnInit {
         error: (err: unknown) => {
           this.busyJob.set(null);
           const reason = serverValidationDetail(err) ?? this.t('Thử lại sau.');
-          this.notice.set({ tone: 'error', text: `${this.t('Không chạy được')} "${job.displayName}". ${reason}` });
+          this.notice.set({
+            tone: 'error',
+            text: `${this.t('Không chạy được')} "${job.displayName}". ${reason}`,
+          });
           this.loadJobs();
         },
       });

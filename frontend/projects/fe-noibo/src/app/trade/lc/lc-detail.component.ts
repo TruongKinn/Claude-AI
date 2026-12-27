@@ -1,17 +1,46 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
 import { NzInputModule } from 'ng-zorro-antd/input';
 import { NzMessageService } from 'ng-zorro-antd/message';
+import { NzNotificationService } from 'ng-zorro-antd/notification';
 import { firstValueFrom } from 'rxjs';
-import { AccessContextStore, StatusEvent, StatusTimelineComponent, TopbarComponent, XnkI18n, xnkT } from 'shared-ui';
+import {
+  AccessContextStore,
+  StatusEvent,
+  StatusTimelineComponent,
+  TopbarComponent,
+  XnkI18n,
+  xnkT,
+} from 'shared-ui';
 import { LIST_PAGE_STYLES } from '../../shared/list-page.styles';
 import { PartnerDirectory } from '../../shared/partner-directory';
 import type { LcItem, LcStatus } from '../models';
 import { TRADE_API } from '../trade.api';
-import { formatDate, formatMoney, lcDeadlineLabel, lcStatusLabel, lcStatusTone, tradeErrorMessage } from '../trade-labels';
-import { LC_TRANSITIONS, canEditLc, daysLeftText, lcDeadlineState, lcNoteRequired } from './lc.logic';
+import {
+  formatDate,
+  formatMoney,
+  lcDeadlineLabel,
+  lcStatusLabel,
+  lcStatusTone,
+  tradeErrorMessage,
+} from '../trade-labels';
+import {
+  LC_TRANSITIONS,
+  canEditLc,
+  daysLeftText,
+  lcDeadlineState,
+  lcNoteRequired,
+} from './lc.logic';
 
 /** Tên nút của từng bước chuyển trạng thái. */
 function actionLabel(to: LcStatus): string {
@@ -36,7 +65,14 @@ function actionLabel(to: LcStatus): string {
 /** Chi tiết L/C (/letters-of-credit/:id): thông tin, hạn, lịch sử và các bước chuyển trạng thái. */
 @Component({
   selector: 'xnk-lc-detail-page',
-  imports: [ReactiveFormsModule, RouterLink, NzButtonModule, NzInputModule, StatusTimelineComponent, TopbarComponent],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    NzButtonModule,
+    NzInputModule,
+    StatusTimelineComponent,
+    TopbarComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [
     LIST_PAGE_STYLES,
@@ -72,17 +108,6 @@ function actionLabel(to: LcStatus): string {
         margin: 0;
         overflow-wrap: anywhere;
       }
-      .notice {
-        border: 1px solid var(--xnk-status-pending-fg);
-        background: var(--xnk-status-pending-bg);
-        border-radius: var(--xnk-radius-sm);
-        padding: var(--xnk-space-3) var(--xnk-space-4);
-        margin-bottom: var(--xnk-space-4);
-      }
-      .notice--overdue {
-        border-color: var(--xnk-status-rejected-fg);
-        background: var(--xnk-status-rejected-bg);
-      }
       .change {
         margin-bottom: var(--xnk-space-4);
       }
@@ -107,13 +132,27 @@ function actionLabel(to: LcStatus): string {
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Thư tín dụng (L/C)'), lc()?.lcNo ?? '…']" [status]="statusInfo()">
+    <xnk-topbar
+      [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Thư tín dụng (L/C)'), lc()?.lcNo ?? '…']"
+      [status]="statusInfo()"
+    >
       <div xnkActions class="bar">
         @if (canEdit()) {
-          <a nz-button nzType="default" [routerLink]="['/letters-of-credit', id(), 'edit']" i18n>{{ i18n.t('Sửa') }}</a>
+          <a nz-button nzType="default" [routerLink]="['/letters-of-credit', id(), 'edit']" i18n>{{
+            i18n.t('Sửa')
+          }}</a>
         }
         @for (to of nextStatuses(); track to) {
-          <button nz-button type="button" [nzType]="to === 'DISCREPANT' ? 'default' : 'primary'" [nzDanger]="to === 'CANCELLED'" [disabled]="busy()" (click)="open(to)">{{ actionText(to) }}</button>
+          <button
+            nz-button
+            type="button"
+            [nzType]="to === 'DISCREPANT' ? 'default' : 'primary'"
+            [nzDanger]="to === 'CANCELLED'"
+            [disabled]="busy()"
+            (click)="open(to)"
+          >
+            {{ actionText(to) }}
+          </button>
         }
       </div>
     </xnk-topbar>
@@ -123,21 +162,31 @@ function actionLabel(to: LcStatus): string {
     }
 
     @if (lc(); as l) {
-      @if (warning(); as w) {
-        <div class="notice" [class.notice--overdue]="w.overdue" role="status"><strong>{{ w.title }}</strong> {{ w.text }}</div>
-      }
-
       @if (target(); as to) {
         <section class="card change" [attr.aria-label]="actionText(to)">
           <h2 class="card__title">{{ actionText(to) }}</h2>
-          <label for="lc-note">{{ noteRequired() ? i18n.t('Lý do (bắt buộc)') : i18n.t('Ghi chú (không bắt buộc)') }}</label>
+          <label for="lc-note">{{
+            noteRequired() ? i18n.t('Lý do (bắt buộc)') : i18n.t('Ghi chú (không bắt buộc)')
+          }}</label>
           <textarea nz-input id="lc-note" [formControl]="note" rows="3" maxlength="1000"></textarea>
           @if (noteError()) {
             <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do.') }}</small>
           }
           <div class="bar">
-            <button nz-button nzType="default" type="button" (click)="close()" i18n>{{ i18n.t('Đóng') }}</button>
-            <button nz-button nzType="primary" type="button" [nzDanger]="to === 'CANCELLED'" [disabled]="busy()" (click)="confirm()" i18n>{{ i18n.t('Xác nhận') }}</button>
+            <button nz-button nzType="default" type="button" (click)="close()" i18n>
+              {{ i18n.t('Đóng') }}
+            </button>
+            <button
+              nz-button
+              nzType="primary"
+              type="button"
+              [nzDanger]="to === 'CANCELLED'"
+              [disabled]="busy()"
+              (click)="confirm()"
+              i18n
+            >
+              {{ i18n.t('Xác nhận') }}
+            </button>
           </div>
         </section>
       }
@@ -147,11 +196,15 @@ function actionLabel(to: LcStatus): string {
           <h2 class="card__title" id="lc-info" i18n>{{ i18n.t('Thông tin L/C') }}</h2>
           <dl>
             <dt i18n>{{ i18n.t('Hợp đồng') }}</dt>
-            <dd><a class="link" [routerLink]="['/contracts', l.contractId]">{{ l.contractNo }}</a></dd>
+            <dd>
+              <a class="link" [routerLink]="['/contracts', l.contractId]">{{ l.contractNo }}</a>
+            </dd>
             <dt i18n>{{ i18n.t('Đơn hàng') }}</dt>
             <dd>
               @if (l.orderId; as orderId) {
-                <a class="link" [routerLink]="['/orders', orderId]" i18n>{{ i18n.t('Mở đơn hàng') }}</a>
+                <a class="link" [routerLink]="['/orders', orderId]" i18n>{{
+                  i18n.t('Mở đơn hàng')
+                }}</a>
               } @else {
                 —
               }
@@ -217,7 +270,10 @@ export class LcDetailComponent implements OnInit {
   private readonly api = inject(TRADE_API);
   private readonly access = inject(AccessContextStore);
   private readonly message = inject(NzMessageService);
+  private readonly notification = inject(NzNotificationService);
   readonly partners = inject(PartnerDirectory);
+  /** Khóa (trạng thái hạn) đã báo, để không báo lặp mỗi lần tải lại sau khi đổi trạng thái L/C. */
+  private announcedDeadline: string | null = null;
 
   readonly lc = signal<LcItem | null>(null);
   readonly loadError = signal(false);
@@ -225,7 +281,10 @@ export class LcDetailComponent implements OnInit {
   /** Trạng thái đích đang chờ xác nhận. */
   readonly target = signal<LcStatus | null>(null);
   readonly noteError = signal(false);
-  readonly note = new FormControl('', { nonNullable: true, validators: Validators.maxLength(1000) });
+  readonly note = new FormControl('', {
+    nonNullable: true,
+    validators: Validators.maxLength(1000),
+  });
   private etag: string | null = null;
 
   private readonly canManage = computed(() => this.access.hasPermission('lc:manage'));
@@ -266,7 +325,12 @@ export class LcDetailComponent implements OnInit {
   readonly timeline = computed<StatusEvent[]>(() =>
     (this.lc()?.history ?? []).map((h) => {
       const label = lcStatusLabel(h.toStatus);
-      return { status: h.toStatus, label: h.note ? `${label} · ${h.note}` : label, at: h.at, actor: h.actorId.slice(0, 8) };
+      return {
+        status: h.toStatus,
+        label: h.note ? `${label} · ${h.note}` : label,
+        at: h.at,
+        actor: h.actorId.slice(0, 8),
+      };
     }),
   );
 
@@ -301,7 +365,9 @@ export class LcDetailComponent implements OnInit {
     }
     this.busy.set(true);
     try {
-      await firstValueFrom(this.api.changeLetterOfCreditStatus(this.id(), this.etag, to, note || undefined));
+      await firstValueFrom(
+        this.api.changeLetterOfCreditStatus(this.id(), this.etag, to, note || undefined),
+      );
       this.message.success(xnkT('Đã cập nhật trạng thái L/C.'));
       this.close();
     } catch (err) {
@@ -333,8 +399,24 @@ export class LcDetailComponent implements OnInit {
       this.lc.set(value);
       this.etag = etag;
       this.loadError.set(false);
+      this.announceDeadline();
     } catch {
       this.loadError.set(true);
     }
+  }
+
+  /** Cảnh báo hạn xuất trình bằng thông báo góc màn hình; chỉ báo lại khi trạng thái hạn đổi. */
+  private announceDeadline(): void {
+    const w = this.warning();
+    if (!w) {
+      this.announcedDeadline = null;
+      return;
+    }
+    const key = `${this.id()}:${w.overdue ? 'overdue' : 'near'}`;
+    if (key === this.announcedDeadline) {
+      return;
+    }
+    this.announcedDeadline = key;
+    this.notification.create(w.overdue ? 'error' : 'warning', w.title, w.text, { nzDuration: 0 });
   }
 }

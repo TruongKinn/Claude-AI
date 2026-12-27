@@ -1,5 +1,6 @@
 import { NgClass } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { showStatusNotice } from '../../shared/status-notice';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NzModalService } from 'ng-zorro-antd/modal';
 import { TopbarComponent, XnkI18n } from 'shared-ui';
@@ -47,23 +48,36 @@ const OTP_STYLES = `
     <xnk-topbar [breadcrumb]="['Quản trị', 'Bảo mật đăng nhập']" />
 
     <h1 class="page-title" i18n>{{ i18n.t('Xác thực hai lớp (OTP)') }}</h1>
-    <p class="sub" i18n>{{ i18n.t('Bật hoặc tắt yêu cầu mã OTP khi đăng nhập cho mọi realm nội bộ và đối tác. Trạng thái đọc trực tiếp từ Keycloak.') }}</p>
+    <p class="sub" i18n>
+      {{
+        i18n.t(
+          'Bật hoặc tắt yêu cầu mã OTP khi đăng nhập cho mọi realm nội bộ và đối tác. Trạng thái đọc trực tiếp từ Keycloak.'
+        )
+      }}
+    </p>
 
-    @if (notice(); as n) {
-      <p class="notice" [ngClass]="'notice--' + n.tone" role="status">{{ n.text }}</p>
-    }
     @if (loadError()) {
-      <p class="notice notice--error" role="alert" i18n>{{ i18n.t('Không đọc được trạng thái OTP từ Keycloak. Thử lại sau.') }}</p>
+      <p class="notice notice--error" role="alert" i18n>
+        {{ i18n.t('Không đọc được trạng thái OTP từ Keycloak. Thử lại sau.') }}
+      </p>
     }
 
     @if (status(); as s) {
       <div class="switch-row">
-        <button type="button" class="switch" role="switch"
+        <button
+          type="button"
+          class="switch"
+          role="switch"
           [attr.aria-checked]="s.enabled"
           [attr.aria-label]="'Xác thực hai lớp (OTP): ' + stateLabel(s)"
           [disabled]="busy()"
-          (click)="requestToggle(s)"></button>
-        <span class="state-label" [ngClass]="{ 'state-label--mixed': switchState(s) === 'mixed' }">{{ stateLabel(s) }}</span>
+          (click)="requestToggle(s)"
+        ></button>
+        <span
+          class="state-label"
+          [ngClass]="{ 'state-label--mixed': switchState(s) === 'mixed' }"
+          >{{ stateLabel(s) }}</span
+        >
         @if (busy()) {
           <span class="muted" i18n>{{ i18n.t('Đang cập nhật…') }}</span>
         }
@@ -71,7 +85,11 @@ const OTP_STYLES = `
 
       @if (switchState(s) === 'mixed') {
         <p class="notice notice--error" role="alert" i18n>
-          {{ i18n.t('Cấu hình OTP chưa đồng bộ (bước đăng nhập và thiết lập OTP không khớp nhau, hoặc các realm khác nhau). Bấm công tắc để bật OTP ở mọi realm và đồng bộ lại.') }}
+          {{
+            i18n.t(
+              'Cấu hình OTP chưa đồng bộ (bước đăng nhập và thiết lập OTP không khớp nhau, hoặc các realm khác nhau). Bấm công tắc để bật OTP ở mọi realm và đồng bộ lại.'
+            )
+          }}
         </p>
       }
 
@@ -87,7 +105,9 @@ const OTP_STYLES = `
           <tbody>
             @for (realm of s.realms; track realm.realm) {
               <tr>
-                <td><span class="mono">{{ realm.realm }}</span></td>
+                <td>
+                  <span class="mono">{{ realm.realm }}</span>
+                </td>
                 <td>{{ realm.otpRequirement === 'REQUIRED' ? 'Bắt buộc' : 'Tắt' }}</td>
                 <td>{{ realmSummary(realm) }}</td>
               </tr>
@@ -97,7 +117,11 @@ const OTP_STYLES = `
       </div>
 
       <p class="hint" i18n>
-        {{ i18n.t('Tắt OTP làm yếu bảo mật vì đăng nhập chỉ cần mật khẩu. Thay đổi áp dụng ngay cho lần đăng nhập tiếp theo và được ghi vào nhật ký kiểm toán.') }}
+        {{
+          i18n.t(
+            'Tắt OTP làm yếu bảo mật vì đăng nhập chỉ cần mật khẩu. Thay đổi áp dụng ngay cho lần đăng nhập tiếp theo và được ghi vào nhật ký kiểm toán.'
+          )
+        }}
       </p>
     }
   `,
@@ -112,6 +136,10 @@ export class OtpSecurityPageComponent implements OnInit {
   readonly busy = signal(false);
   readonly loadError = signal(false);
   readonly notice = signal<{ tone: 'ok' | 'error'; text: string } | null>(null);
+  private readonly noticeToast = showStatusNotice(this.notice, (n) => ({
+    type: n.tone === 'ok' ? 'success' : 'error',
+    text: n.text,
+  }));
 
   readonly stateLabel = otpStateLabel;
   readonly switchState = otpSwitchState;
@@ -167,7 +195,9 @@ export class OtpSecurityPageComponent implements OnInit {
           const detail = otpErrorDetail(err);
           this.notice.set({
             tone: 'error',
-            text: detail ?? 'Không cập nhật được OTP. Thử lại sau; trạng thái bên dưới là trạng thái thật trên Keycloak.',
+            text:
+              detail ??
+              'Không cập nhật được OTP. Thử lại sau; trạng thái bên dưới là trạng thái thật trên Keycloak.',
           });
           // Đọc lại để hiển thị trạng thái thật (có thể một phần đã đổi nếu hoàn tác thất bại).
           this.load();

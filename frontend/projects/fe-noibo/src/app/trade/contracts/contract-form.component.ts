@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { showStatusNotice } from '../../shared/status-notice';
 import { toSignal } from '@angular/core/rxjs-interop';
 import {
   AbstractControl,
@@ -31,7 +32,12 @@ import type { ApprovalThreshold, ContractWriteBody, Direction, Incoterm } from '
 import { directorCheck, parseDecimal, todayInVietnam } from '../trade.logic';
 import { formatMoney, tradeErrorMessage } from '../trade-labels';
 import { PaymentTermsEditorComponent } from './payment-terms-editor.component';
-import { paymentTermsProblem, toPaymentTerms, toTermDrafts, type PaymentTermDraft } from './payment-terms.logic';
+import {
+  paymentTermsProblem,
+  toPaymentTerms,
+  toTermDrafts,
+  type PaymentTermDraft,
+} from './payment-terms.logic';
 
 /** Giá trị phải là số dương, tối đa 4 chữ số thập phân. */
 function positiveDecimal(control: AbstractControl): ValidationErrors | null {
@@ -144,23 +150,6 @@ function validityOrder(group: AbstractControl): ValidationErrors | null {
     }
 
     @if (!loading() && !loadError()) {
-      @if (readOnly()) {
-        <p class="notice" role="status" i18n>
-          {{ i18n.t('Hợp đồng ở trạng thái này không sửa được.') }}
-        </p>
-      }
-
-      @if (director().required) {
-        <div class="notice" role="status">
-          <strong i18n>{{ i18n.t('Hợp đồng này cần Giám đốc XNK duyệt.') }}</strong>
-          <span i18n>{{ i18n.t('Giá trị đạt hoặc vượt ngưỡng hiện hành:') }}</span>
-          <span class="xnk-num">{{ thresholdText() }}</span>
-          <span class="hint" style="display: block" i18n>{{
-            i18n.t('Hệ thống xác định lại ngưỡng khi bạn nộp duyệt.')
-          }}</span>
-        </div>
-      }
-
       <form [formGroup]="form" (ngSubmit)="save()" class="card" novalidate>
         <div class="grid">
           <!-- Field có nz-select không bọc bằng <label>: click vào label chuyển sang ô input bên trong select, làm dropdown mở rồi đóng ngay. -->
@@ -326,6 +315,23 @@ export class ContractFormComponent implements OnInit {
     this.isEdit() ? this.contractNo() || this.newTitle : this.newTitle,
   ]);
   readonly readOnly = signal(false);
+  /** Hợp đồng không sửa được và hợp đồng cần Giám đốc duyệt: báo bằng thông báo thay cho banner. */
+  private readonly readOnlyHint = computed<string | null>(() =>
+    this.readOnly() ? xnkT('Hợp đồng ở trạng thái này không sửa được.') : null,
+  );
+  private readonly directorHint = computed<string | null>(() =>
+    this.director().required
+      ? `${xnkT('Hợp đồng này cần Giám đốc XNK duyệt.')} ${xnkT('Giá trị đạt hoặc vượt ngưỡng hiện hành:')} ${this.thresholdText()} ${xnkT('Hệ thống xác định lại ngưỡng khi bạn nộp duyệt.')}`
+      : null,
+  );
+  private readonly readOnlyToast = showStatusNotice(this.readOnlyHint, (text) => ({
+    type: 'info',
+    text,
+  }));
+  private readonly directorToast = showStatusNotice(this.directorHint, (text) => ({
+    type: 'warning',
+    text,
+  }));
   readonly cancelLink = computed(() =>
     this.isEdit() ? ['/contracts', this.id()] : ['/contracts'],
   );

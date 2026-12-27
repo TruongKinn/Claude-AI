@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { showStatusNotice } from '../../shared/status-notice';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { NzButtonModule } from 'ng-zorro-antd/button';
@@ -26,13 +27,26 @@ import {
   tradeErrorMessage,
   type TradeTone,
 } from '../trade-labels';
-import { partnerConfirmationLabel, partnerConfirmationTone, visiblePartnerConfirmation } from './partner-confirmation.logic';
+import {
+  partnerConfirmationLabel,
+  partnerConfirmationTone,
+  visiblePartnerConfirmation,
+} from './partner-confirmation.logic';
 import { NzTableModule } from 'ng-zorro-antd/table';
 
 /** Chi tiết đơn hàng (/orders/:id): thông tin, dòng hàng và các nút theo trạng thái và quyền (orderActions). */
 @Component({
   selector: 'xnk-order-detail-page',
-  imports: [NzTableModule, ReactiveFormsModule, RouterLink, TopbarComponent, NzButtonModule, NzInputModule, OrderTaxPanelComponent, OrderFinancePanelComponent],
+  imports: [
+    NzTableModule,
+    ReactiveFormsModule,
+    RouterLink,
+    TopbarComponent,
+    NzButtonModule,
+    NzInputModule,
+    OrderTaxPanelComponent,
+    OrderFinancePanelComponent,
+  ],
   providers: provideFinance(resolveMasterDataSource(document)),
   styles: [
     LIST_PAGE_STYLES,
@@ -105,45 +119,107 @@ import { NzTableModule } from 'ng-zorro-antd/table';
     `,
   ],
   template: `
-    <xnk-topbar [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng'), order()?.no ?? '…']" [status]="statusInfo()">
+    <xnk-topbar
+      [breadcrumb]="[i18n.t('Nghiệp vụ'), i18n.t('Đơn hàng'), order()?.no ?? '…']"
+      [status]="statusInfo()"
+    >
       <div xnkActions class="bar">
         @if (actions().canEdit) {
-          <a nz-button nzType="default" [routerLink]="['/orders', id(), 'edit']" i18n>{{ i18n.t('Sửa') }}</a>
+          <a nz-button nzType="default" [routerLink]="['/orders', id(), 'edit']" i18n>{{
+            i18n.t('Sửa')
+          }}</a>
         }
         @if (actions().canSubmit) {
-          <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="submit()" i18n>{{ i18n.t('Nộp duyệt') }}</button>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [disabled]="busy()"
+            (click)="submit()"
+            i18n
+          >
+            {{ i18n.t('Nộp duyệt') }}
+          </button>
         }
         @if (actions().canApprove) {
-          <button nz-button nzType="primary" type="button" [disabled]="busy()" (click)="confirmApprove()" i18n>{{ i18n.t('Duyệt') }}</button>
+          <button
+            nz-button
+            nzType="primary"
+            type="button"
+            [disabled]="busy()"
+            (click)="confirmApprove()"
+            i18n
+          >
+            {{ i18n.t('Duyệt') }}
+          </button>
         }
         @if (actions().canReject) {
-          <button nz-button nzType="default" type="button" [disabled]="busy()" (click)="toggleReject()" i18n>{{ i18n.t('Từ chối') }}</button>
+          <button
+            nz-button
+            nzType="default"
+            type="button"
+            [disabled]="busy()"
+            (click)="toggleReject()"
+            i18n
+          >
+            {{ i18n.t('Từ chối') }}
+          </button>
         }
         @if (actions().canCancel) {
-          <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="confirmCancel()" i18n>{{ i18n.t('Hủy đơn') }}</button>
+          <button
+            nz-button
+            nzType="primary"
+            nzDanger
+            type="button"
+            [disabled]="busy()"
+            (click)="confirmCancel()"
+            i18n
+          >
+            {{ i18n.t('Hủy đơn') }}
+          </button>
         }
       </div>
     </xnk-topbar>
 
     @if (loadError()) {
-      <p class="state error" role="alert" i18n>{{ i18n.t('Không tải được đơn hàng. Thử lại sau.') }}</p>
+      <p class="state error" role="alert" i18n>
+        {{ i18n.t('Không tải được đơn hàng. Thử lại sau.') }}
+      </p>
     }
 
     @if (order(); as o) {
-      @if (o.status === 'SUBMITTED') {
-        <div class="notice" role="status" i18n>{{ i18n.t('Đơn đang chờ duyệt. Người có quyền duyệt đơn sẽ xử lý.') }}</div>
-      }
-
       @if (rejectOpen()) {
-        <section class="card" style="max-width: 1080px; margin-bottom: 16px" [attr.aria-label]="i18n.t('Lý do từ chối')">
+        <section
+          class="card"
+          style="max-width: 1080px; margin-bottom: 16px"
+          [attr.aria-label]="i18n.t('Lý do từ chối')"
+        >
           <label for="order-reject-reason" i18n>{{ i18n.t('Lý do từ chối') }}</label>
-          <textarea nz-input id="order-reject-reason" [formControl]="rejectReason" rows="3" maxlength="1000"></textarea>
+          <textarea
+            nz-input
+            id="order-reject-reason"
+            [formControl]="rejectReason"
+            rows="3"
+            maxlength="1000"
+          ></textarea>
           @if (rejectReason.touched && rejectReason.invalid) {
             <small class="error-text" role="alert" i18n>{{ i18n.t('Nhập lý do từ chối.') }}</small>
           }
           <div class="bar" style="margin-top: 8px">
-            <button nz-button nzType="default" type="button" (click)="toggleReject()" i18n>{{ i18n.t('Đóng') }}</button>
-            <button nz-button nzType="primary" nzDanger type="button" [disabled]="busy()" (click)="reject()" i18n>{{ i18n.t('Xác nhận từ chối') }}</button>
+            <button nz-button nzType="default" type="button" (click)="toggleReject()" i18n>
+              {{ i18n.t('Đóng') }}
+            </button>
+            <button
+              nz-button
+              nzType="primary"
+              nzDanger
+              type="button"
+              [disabled]="busy()"
+              (click)="reject()"
+              i18n
+            >
+              {{ i18n.t('Xác nhận từ chối') }}
+            </button>
           </div>
         </section>
       }
@@ -152,9 +228,15 @@ import { NzTableModule } from 'ng-zorro-antd/table';
 
       @if (canViewFinance()) {
         @defer {
-          <xnk-order-finance-panel [orderId]="o.id" [direction]="o.direction" [currency]="o.currency" />
+          <xnk-order-finance-panel
+            [orderId]="o.id"
+            [direction]="o.direction"
+            [currency]="o.currency"
+          />
         } @error {
-          <p class="error-text" role="alert" i18n>{{ i18n.t('Không tải được phần chi phí và lãi lỗ. Tải lại trang rồi thử lại.') }}</p>
+          <p class="error-text" role="alert" i18n>
+            {{ i18n.t('Không tải được phần chi phí và lãi lỗ. Tải lại trang rồi thử lại.') }}
+          </p>
         }
       }
 
@@ -163,7 +245,9 @@ import { NzTableModule } from 'ng-zorro-antd/table';
           <h2 class="card__title" id="order-info" i18n>{{ i18n.t('Thông tin đơn') }}</h2>
           <dl>
             <dt i18n>{{ i18n.t('Hợp đồng') }}</dt>
-            <dd><a class="link" [routerLink]="['/contracts', o.contractId]">{{ contractLabel() }}</a></dd>
+            <dd>
+              <a class="link" [routerLink]="['/contracts', o.contractId]">{{ contractLabel() }}</a>
+            </dd>
             <dt i18n>{{ i18n.t('Đối tác') }}</dt>
             <dd>{{ partnerName() }}</dd>
             <dt i18n>{{ i18n.t('Hướng') }}</dt>
@@ -171,16 +255,26 @@ import { NzTableModule } from 'ng-zorro-antd/table';
             <dt i18n>{{ i18n.t('Ngày đơn') }}</dt>
             <dd class="xnk-num">{{ dateText(o.orderDate) }}</dd>
             <dt i18n>{{ i18n.t('Trạng thái') }}</dt>
-            <dd><span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(o.status)">{{ statusText(o.status) }}</span></dd>
+            <dd>
+              <span class="xnk-status" [class]="'xnk-status xnk-status--' + statusTone(o.status)">{{
+                statusText(o.status)
+              }}</span>
+            </dd>
           </dl>
         </section>
 
         @if (partnerResponse(); as response) {
           <section class="card" aria-labelledby="partner-response" data-testid="partner-response">
-            <h2 class="card__title" id="partner-response" i18n>{{ i18n.t('Phản hồi của đối tác') }}</h2>
+            <h2 class="card__title" id="partner-response" i18n>
+              {{ i18n.t('Phản hồi của đối tác') }}
+            </h2>
             <dl>
               <dt i18n>{{ i18n.t('Trạng thái') }}</dt>
-              <dd><span [class]="'xnk-status xnk-status--' + partnerTone(response)">{{ partnerText(response) }}</span></dd>
+              <dd>
+                <span [class]="'xnk-status xnk-status--' + partnerTone(response)">{{
+                  partnerText(response)
+                }}</span>
+              </dd>
               @if (response !== 'PENDING') {
                 <dt i18n>{{ i18n.t('Thời điểm') }}</dt>
                 <dd class="xnk-num">{{ timeText(o.partnerRespondedAt) }}</dd>
@@ -192,7 +286,9 @@ import { NzTableModule } from 'ng-zorro-antd/table';
         }
 
         <section class="table-wrap" aria-labelledby="lines-title">
-          <h2 class="card__title" id="lines-title" style="padding: 16px 16px 0; margin: 0" i18n>{{ i18n.t('Dòng hàng') }}</h2>
+          <h2 class="card__title" id="lines-title" style="padding: 16px 16px 0; margin: 0" i18n>
+            {{ i18n.t('Dòng hàng') }}
+          </h2>
           <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false">
             <thead>
               <tr>
@@ -219,7 +315,9 @@ import { NzTableModule } from 'ng-zorro-antd/table';
                   <td class="num xnk-num">{{ formatMoney(line.lineTotal) }}</td>
                 </tr>
               } @empty {
-                <tr><td colspan="8" class="state" i18n>{{ i18n.t('Đơn chưa có dòng hàng.') }}</td></tr>
+                <tr>
+                  <td colspan="8" class="state" i18n>{{ i18n.t('Đơn chưa có dòng hàng.') }}</td>
+                </tr>
               }
               <tr class="total-row">
                 <td colspan="7" class="num" i18n>{{ i18n.t('Tổng tiền') }}</td>
@@ -246,10 +344,23 @@ export class OrderDetailComponent implements OnInit {
   private readonly modal = inject(NzModalService);
 
   readonly order = signal<OrderItem | null>(null);
+  /** Đơn đang chờ duyệt: báo bằng thông báo khi mở đơn ở trạng thái này. */
+  private readonly submittedHint = computed<string | null>(() =>
+    this.order()?.status === 'SUBMITTED'
+      ? xnkT('Đơn đang chờ duyệt. Người có quyền duyệt đơn sẽ xử lý.')
+      : null,
+  );
+  private readonly submittedToast = showStatusNotice(this.submittedHint, (text) => ({
+    type: 'info',
+    text,
+  }));
   readonly loadError = signal(false);
   readonly busy = signal(false);
   readonly rejectOpen = signal(false);
-  readonly rejectReason = new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(1000)] });
+  readonly rejectReason = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.maxLength(1000)],
+  });
   readonly contractNo = signal<string | null>(null);
   readonly partnerLabel = signal<string | null>(null);
   readonly productNames = signal<Map<string, string>>(new Map());
@@ -260,10 +371,20 @@ export class OrderDetailComponent implements OnInit {
   readonly actions = computed<OrderActions>(() => {
     const o = this.order();
     if (o === null) {
-      return { canEdit: false, canSubmit: false, canApprove: false, canReject: false, canCancel: false };
+      return {
+        canEdit: false,
+        canSubmit: false,
+        canApprove: false,
+        canReject: false,
+        canCancel: false,
+      };
     }
     const user = this.access.user();
-    return orderActions(o, { id: user?.id ?? '', permissions: user?.permissions ?? [], roles: user?.roles ?? [] });
+    return orderActions(o, {
+      id: user?.id ?? '',
+      permissions: user?.permissions ?? [],
+      roles: user?.roles ?? [],
+    });
   });
 
   readonly statusInfo = computed(() => {
@@ -271,7 +392,9 @@ export class OrderDetailComponent implements OnInit {
     return o ? { label: orderStatusLabel(o.status), tone: orderStatusTone(o.status) } : null;
   });
 
-  readonly canViewFinance = computed(() => this.access.user()?.permissions.includes('finance:view') ?? false);
+  readonly canViewFinance = computed(
+    () => this.access.user()?.permissions.includes('finance:view') ?? false,
+  );
   readonly partnerResponse = computed(() => {
     const o = this.order();
     return o ? visiblePartnerConfirmation(o) : null;
@@ -287,16 +410,25 @@ export class OrderDetailComponent implements OnInit {
   }
 
   async submit(): Promise<void> {
-    await this.act(() => this.api.submitOrder(this.id(), this.requireEtag()), xnkT('Đã nộp đơn hàng.'));
+    await this.act(
+      () => this.api.submitOrder(this.id(), this.requireEtag()),
+      xnkT('Đã nộp đơn hàng.'),
+    );
   }
 
   confirmApprove(): void {
     this.modal.confirm({
       nzTitle: xnkT('Duyệt đơn hàng này?'),
-      nzContent: xnkT('Sau khi duyệt, đơn được chuyển cho khâu thực hiện và phát sinh sự kiện đơn đã duyệt.'),
+      nzContent: xnkT(
+        'Sau khi duyệt, đơn được chuyển cho khâu thực hiện và phát sinh sự kiện đơn đã duyệt.',
+      ),
       nzOkText: xnkT('Duyệt'),
       nzCancelText: xnkT('Hủy'),
-      nzOnOk: () => this.act(() => this.api.approveOrder(this.id(), this.requireEtag()), xnkT('Đã duyệt đơn hàng.')),
+      nzOnOk: () =>
+        this.act(
+          () => this.api.approveOrder(this.id(), this.requireEtag()),
+          xnkT('Đã duyệt đơn hàng.'),
+        ),
     });
   }
 
@@ -311,7 +443,10 @@ export class OrderDetailComponent implements OnInit {
     if (this.rejectReason.invalid || reason === '') {
       return;
     }
-    await this.act(() => this.api.rejectOrder(this.id(), this.requireEtag(), reason), xnkT('Đã từ chối đơn hàng.'));
+    await this.act(
+      () => this.api.rejectOrder(this.id(), this.requireEtag(), reason),
+      xnkT('Đã từ chối đơn hàng.'),
+    );
     this.rejectOpen.set(false);
   }
 
@@ -322,7 +457,11 @@ export class OrderDetailComponent implements OnInit {
       nzOkText: xnkT('Hủy đơn'),
       nzOkDanger: true,
       nzCancelText: xnkT('Đóng'),
-      nzOnOk: () => this.act(() => this.api.cancelOrder(this.id(), this.requireEtag()), xnkT('Đã hủy đơn hàng.')),
+      nzOnOk: () =>
+        this.act(
+          () => this.api.cancelOrder(this.id(), this.requireEtag()),
+          xnkT('Đã hủy đơn hàng.'),
+        ),
     });
   }
 
@@ -343,7 +482,11 @@ export class OrderDetailComponent implements OnInit {
   }
 
   timeText(iso: string | null | undefined): string {
-    return iso ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso)) : '—';
+    return iso
+      ? new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' }).format(
+          new Date(iso),
+        )
+      : '—';
   }
 
   productName(productId: string): string {
@@ -394,7 +537,9 @@ export class OrderDetailComponent implements OnInit {
       firstValueFrom(this.api.listContracts({ limit: 100 })).catch(() => ({ items: [] })),
       firstValueFrom(this.master.getPartner(o.partnerId)).catch(() => null),
     ]);
-    this.productNames.set(new Map(products.items.flatMap((p) => (p.id ? [[p.id, p.name] as [string, string]] : []))));
+    this.productNames.set(
+      new Map(products.items.flatMap((p) => (p.id ? [[p.id, p.name] as [string, string]] : []))),
+    );
     this.contractNo.set(contract.items.find((c) => c.id === o.contractId)?.no ?? null);
     this.partnerLabel.set(partner ? `${partner.value.name} (${partner.value.code})` : null);
   }

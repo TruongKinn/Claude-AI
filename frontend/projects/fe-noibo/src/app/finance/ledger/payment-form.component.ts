@@ -1,4 +1,5 @@
 import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { showStatusNotice } from '../../shared/status-notice';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import {
@@ -213,26 +214,6 @@ export function allocationErrorText(error: AllocationError): string {
           <input nz-input [value]="directionText()" disabled />
         </label>
 
-        @if (carryOver()) {
-          <div class="notice" role="status" i18n>
-            {{
-              i18n.t(
-                'Ngày thanh toán dùng tỷ giá mang sang vì nguồn lỗi. Quy đổi VND của khoản này sẽ dùng tỷ giá đó.'
-              )
-            }}
-          </div>
-        }
-
-        @if (noOpenItems()) {
-          <div class="notice" role="status" i18n>
-            {{
-              i18n.t(
-                'Đối tác này không có khoản công nợ còn mở bằng đồng tiền đã chọn, nên chưa có khoản nào để phân bổ.'
-              )
-            }}
-          </div>
-        }
-
         <div class="wide">
           <h2 style="font-size: var(--xnk-text-md); font-weight: 600; margin: 8px 0" i18n>
             {{ i18n.t('Phân bổ vào khoản công nợ') }}
@@ -335,6 +316,29 @@ export class PaymentFormComponent implements OnInit {
   readonly openItems = signal<AccountItem[]>([]);
   /** Đã tải xong danh sách khoản công nợ cho đối tác và đồng tiền hợp lệ mà không có khoản nào còn mở. */
   readonly noOpenItems = signal(false);
+  /** Hai tình huống cần người dùng biết khi chọn đối tác/đồng tiền/ngày: báo bằng thông báo thay cho banner. */
+  private readonly carryHint = computed<string | null>(() =>
+    this.carryOver()
+      ? this.i18n.t(
+          'Ngày thanh toán dùng tỷ giá mang sang vì nguồn lỗi. Quy đổi VND của khoản này sẽ dùng tỷ giá đó.',
+        )
+      : null,
+  );
+  private readonly noOpenHint = computed<string | null>(() =>
+    this.noOpenItems()
+      ? this.i18n.t(
+          'Đối tác này không có khoản công nợ còn mở bằng đồng tiền đã chọn, nên chưa có khoản nào để phân bổ.',
+        )
+      : null,
+  );
+  private readonly carryToast = showStatusNotice(this.carryHint, (text) => ({
+    type: 'info',
+    text,
+  }));
+  private readonly noOpenToast = showStatusNotice(this.noOpenHint, (text) => ({
+    type: 'info',
+    text,
+  }));
   /** Đã bấm ghi ít nhất một lần: từ đó thông báo lỗi cập nhật theo từng thay đổi trên form. */
   private attempted = false;
   readonly branches = computed(() =>
@@ -355,7 +359,10 @@ export class PaymentFormComponent implements OnInit {
 
   readonly form = new FormGroup({
     partnerId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    branchId: new FormControl(this.working.selectedId() ?? '', { nonNullable: true, validators: [Validators.required] }),
+    branchId: new FormControl(this.working.selectedId() ?? '', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
     currency: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(CURRENCY_PATTERN)],

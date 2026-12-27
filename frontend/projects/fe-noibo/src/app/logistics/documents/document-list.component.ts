@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewContainerRef, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import type { Subscription } from 'rxjs';
 import { WorkingBranchStore, onWorkingBranchChange } from '../../branch/working-branch.store';
@@ -112,7 +112,12 @@ export function toDocumentQuery(values: FilterValues): DocumentQuery {
     }
 
     <div class="table-wrap">
-      <nz-table nzSize="small" [nzShowPagination]="false" [nzFrontPagination]="false" [nzTemplateMode]="true">
+      <nz-table
+        nzSize="small"
+        [nzShowPagination]="false"
+        [nzFrontPagination]="false"
+        [nzTemplateMode]="true"
+      >
         <thead>
           <tr>
             <th scope="col" i18n>{{ i18n.t('Số chứng từ') }}</th>
@@ -202,6 +207,8 @@ export class DocumentListComponent implements OnInit {
   protected readonly isPartner = isPartnerDocument;
   private readonly api = inject(LOGISTICS_API);
   private readonly modal = inject(NzModalService);
+  /** Injector của khu vực chứng từ (có LOGISTICS_API) để popup chi tiết resolve được dịch vụ. */
+  private readonly viewContainer = inject(ViewContainerRef, { optional: true });
   readonly partners = inject(PartnerDirectory);
 
   readonly pager = new CursorPager();
@@ -278,9 +285,10 @@ export class DocumentListComponent implements OnInit {
     const data: DocumentDetailModalData = { id };
     this.modal.create({
       nzContent: DocumentDetailComponent,
+      nzViewContainerRef: this.viewContainer ?? undefined,
       nzData: data,
       nzFooter: null,
-      nzWidth: 780,
+      nzWidth: 1000,
       nzMaskClosable: true,
       nzClosable: true,
     });

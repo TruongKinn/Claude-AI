@@ -327,6 +327,16 @@ export const routes: Routes = [
         data: { permissions: ['user:manage'] },
       },
 
+      // Tiến độ dự án: roadmap do agent cập nhật, quản trị viên duyệt. Chỉ QUAN_TRI (user:manage).
+      {
+        path: 'roadmap',
+        loadComponent: () =>
+          import('./admin/roadmap/roadmap-page.component').then((m) => m.RoadmapPageComponent),
+        title: 'Tiến độ dự án',
+        canActivate: [permissionGuard],
+        data: { permissions: ['user:manage'] },
+      },
+
       // Người dùng (quản trị)
       {
         path: 'users',

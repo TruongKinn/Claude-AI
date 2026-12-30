@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -49,7 +50,8 @@ public class RoadmapController {
     @Operation(operationId = "updateRoadmapItemStatus")
     public RoadmapItem updateRoadmapItemStatus(@PathVariable("id") String code,
             @Valid @RequestBody StatusUpdate body) {
-        return service.updateStatus(resolver.current(), code, body.status(), body.agent(), body.note());
+        return service.updateStatus(resolver.current(), code, body.status(), body.agent(), body.note(),
+                body.files());
     }
 
     @PostMapping("/items/{id}/review")
@@ -71,11 +73,13 @@ public class RoadmapController {
             @NotBlank @Size(max = 200) String phaseName,
             @Min(1) int batchNo,
             @NotBlank @Size(max = 200) String batchName,
-            @NotBlank @Size(max = 300) String title) {
+            @NotBlank @Size(max = 300) String title,
+            @Size(max = 6) List<@NotNull @Pattern(regexp = "master|trade|logistics|finance|platform|frontend") String> services,
+            @Size(max = 2000) String criteria) {
     }
 
     public record StatusUpdate(@NotNull RoadmapStatus status, @Size(max = 100) String agent,
-            @Size(max = 2000) String note) {
+            @Size(max = 2000) String note, @Size(max = 4000) String files) {
     }
 
     public record Review(@NotNull Boolean approve, @Size(max = 2000) String comment) {

@@ -402,7 +402,7 @@ paths:
         required: true
         content:
           application/json:
-            schema: { type: object, required: [status], properties: { status: { type: string, enum: [TODO, IN_PROGRESS, REVIEW, BLOCKED] }, agent: { type: string }, note: { type: string } } }
+            schema: { type: object, required: [status], properties: { status: { type: string, enum: [TODO, IN_PROGRESS, REVIEW, BLOCKED] }, agent: { type: string }, note: { type: string }, files: { type: string } } }
       responses:
         '200': { description: OK }
         '403': { $ref: 'common.yaml#/components/responses/Forbidden' }

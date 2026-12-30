@@ -1,6 +1,7 @@
 package vn.xnk.platform.roadmap;
 
 import java.time.Instant;
+import java.util.List;
 
 /** Một việc trong roadmap. */
 public record RoadmapItem(
@@ -14,5 +15,8 @@ public record RoadmapItem(
         RoadmapStatus status,
         String agent,
         String note,
-        Instant updatedAt) {
+        Instant updatedAt,
+        List<String> services,
+        String criteria,
+        String files) {
 }

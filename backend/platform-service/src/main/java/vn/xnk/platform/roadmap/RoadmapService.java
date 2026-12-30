@@ -53,11 +53,12 @@ public class RoadmapService {
     }
 
     @Transactional
-    public RoadmapItem updateStatus(AccessContext ctx, String code, RoadmapStatus status, String agent, String note) {
+    public RoadmapItem updateStatus(AccessContext ctx, String code, RoadmapStatus status, String agent, String note,
+            String files) {
         RoadmapItem item = require(code);
         boolean earlierOpen = repository.hasOpenItemBefore(item.phaseNo(), item.batchNo());
         RoadmapRules.checkUpdate(item.status(), status, note, earlierOpen).ifPresent(RoadmapService::reject);
-        return save(ctx, "roadmap.status", item, status, agent, note);
+        return save(ctx, "roadmap.status", item, status, agent, note, files);
     }
 
     @Transactional
@@ -67,7 +68,7 @@ public class RoadmapService {
         // Duyệt: giữ bằng chứng của agent. Trả lại: thay bằng lý do để agent đọc.
         return save(ctx, approve ? "roadmap.approve" : "roadmap.reject", item,
                 approve ? RoadmapStatus.DONE : RoadmapStatus.IN_PROGRESS, item.agent(),
-                approve ? item.note() : comment);
+                approve ? item.note() : comment, null);
     }
 
     private RoadmapItem require(String code) {
@@ -76,8 +77,8 @@ public class RoadmapService {
     }
 
     private RoadmapItem save(AccessContext ctx, String action, RoadmapItem before, RoadmapStatus status,
-            String agent, String note) {
-        repository.updateStatus(before.code(), status, agent, note);
+            String agent, String note, String files) {
+        repository.updateStatus(before.code(), status, agent, note, files);
         publish(ctx, action, before.code(), Map.of("status", status.name(), "note", note == null ? "" : note));
         return require(before.code());
     }

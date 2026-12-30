@@ -1,10 +1,10 @@
 {
   "items": [
-    { "code": "M1.1", "phaseNo": 1, "phaseName": "Thị trường Hàn Quốc: thiết kế", "batchNo": 1, "batchName": "Đợt 1: Đặc tả", "title": "Đặc tả quy trình khép kín giữa các thị trường và luồng riêng của Hàn Quốc" },
-    { "code": "M1.2", "phaseNo": 1, "phaseName": "Thị trường Hàn Quốc: thiết kế", "batchNo": 1, "batchName": "Đợt 1: Đặc tả", "title": "Đặc tả cách tính SLA cho từng bước" },
-    { "code": "M2.1", "phaseNo": 2, "phaseName": "Workflow cấu hình động", "batchNo": 2, "batchName": "Đợt 2: Lõi workflow", "title": "Mô hình dữ liệu để thêm, bớt bước theo thị trường" },
-    { "code": "M2.2", "phaseNo": 2, "phaseName": "Workflow cấu hình động", "batchNo": 2, "batchName": "Đợt 2: Lõi workflow", "title": "Chạy workflow và chuyển bước" },
-    { "code": "M2.3", "phaseNo": 2, "phaseName": "Workflow cấu hình động", "batchNo": 3, "batchName": "Đợt 3: SLA và người dùng", "title": "Tính SLA và cảnh báo quá hạn" },
-    { "code": "M2.4", "phaseNo": 2, "phaseName": "Workflow cấu hình động", "batchNo": 3, "batchName": "Đợt 3: SLA và người dùng", "title": "Người dùng phía Hàn Quốc và phân quyền" }
+    {"code": "M1.1", "phaseNo": 1, "phaseName": "Thị trường Hàn Quốc: thiết kế", "batchNo": 1, "batchName": "Đợt 1: Đặc tả", "title": "Đặc tả quy trình khép kín giữa các thị trường và luồng riêng của Hàn Quốc", "services": ["platform", "trade", "logistics"], "criteria": "Có sơ đồ luồng khép kín; người duyệt đồng ý"},
+    {"code": "M1.2", "phaseNo": 1, "phaseName": "Thị trường Hàn Quốc: thiết kế", "batchNo": 1, "batchName": "Đợt 1: Đặc tả", "title": "Đặc tả cách tính SLA cho từng bước", "services": ["platform"], "criteria": "Nêu rõ mốc bắt đầu, mốc kết thúc và ngày nghỉ"},
+    {"code": "M2.1", "phaseNo": 2, "phaseName": "Workflow cấu hình động", "batchNo": 2, "batchName": "Đợt 2: Lõi workflow", "title": "Mô hình dữ liệu để thêm, bớt bước theo thị trường", "services": ["platform"], "criteria": "Thêm, bớt bước không phải sửa code"},
+    {"code": "M2.2", "phaseNo": 2, "phaseName": "Workflow cấu hình động", "batchNo": 2, "batchName": "Đợt 2: Lõi workflow", "title": "Chạy workflow và chuyển bước", "services": ["platform", "trade"], "criteria": "Đơn đi hết các bước; test chuyển bước qua"},
+    {"code": "M2.3", "phaseNo": 2, "phaseName": "Workflow cấu hình động", "batchNo": 3, "batchName": "Đợt 3: SLA và người dùng", "title": "Tính SLA và cảnh báo quá hạn", "services": ["platform", "frontend"], "criteria": "Việc quá hạn có cảnh báo"},
+    {"code": "M2.4", "phaseNo": 2, "phaseName": "Workflow cấu hình động", "batchNo": 3, "batchName": "Đợt 3: SLA và người dùng", "title": "Người dùng phía Hàn Quốc và phân quyền", "services": ["master", "frontend"], "criteria": "Người dùng Hàn Quốc chỉ thấy dữ liệu trong phạm vi"}
   ]
 }

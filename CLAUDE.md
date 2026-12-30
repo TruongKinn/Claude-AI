@@ -60,4 +60,5 @@ Chi tiết: `README.md`, `specs/` (đặc tả theo user story), `docs/`.
 - Trước khi làm: `node scripts/roadmap.mjs list`, chỉ làm việc thuộc đợt đang mở. Việc bị trả lại thì đọc lý do trong ngoặc.
 - Bắt đầu: `set <mã> IN_PROGRESS --agent=<tên>`. Kẹt hoặc test lỗi 3 lần: `set <mã> BLOCKED "lý do"`.
 - Xong: chạy build + test rồi `set <mã> REVIEW "lệnh đã chạy và kết quả"`. Sau đó dừng, chờ người duyệt.
+- Mỗi việc trong `roadmap.json` ghi `services` và `criteria`. Lệnh `set` tự gửi danh sách file đang sửa, nên chạy `set` trước khi commit.
 - Không tự gọi API duyệt (`/review`).

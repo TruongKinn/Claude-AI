@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { RoadmapItem, currentPhaseNo, groupPhases, needsAttention } from './roadmap.logic';
+import {
+  RoadmapItem,
+  batchPrompt,
+  currentPhaseNo,
+  groupPhases,
+  matches,
+  needsAttention,
+  serviceSummaries,
+} from './roadmap.logic';
 
 const item = (code: string, patch: Partial<RoadmapItem> = {}): RoadmapItem => ({
   code,
@@ -12,6 +20,9 @@ const item = (code: string, patch: Partial<RoadmapItem> = {}): RoadmapItem => ({
   agent: null,
   note: null,
   updatedAt: '2026-01-01T00:00:00Z',
+  services: [],
+  criteria: null,
+  files: null,
   ...patch,
 });
 
@@ -42,5 +53,29 @@ describe('roadmap logic', () => {
       item('c'),
     ]);
     expect(list.map((i) => i.code)).toEqual(['b', 'a']);
+  });
+
+  it('tổng hợp theo service', () => {
+    const trade = serviceSummaries([
+      item('a', { services: ['trade'], status: 'DONE' }),
+      item('b', { services: ['trade', 'platform'], status: 'IN_PROGRESS' }),
+    ]).find((s) => s.name === 'trade')!;
+    expect([trade.done, trade.total, trade.active.map((i) => i.code)]).toEqual([1, 2, ['b']]);
+  });
+
+  it('lọc theo trạng thái, service và từ khóa', () => {
+    const a = item('M1.1', { services: ['trade'] });
+    expect(matches(a, 'TODO', 'trade', 'm1')).toBe(true);
+    expect(matches(a, null, 'finance', '')).toBe(false);
+    expect(matches(a, 'DONE', null, '')).toBe(false);
+  });
+
+  it('prompt chỉ liệt kê việc chưa xong', () => {
+    const prompt = batchPrompt({
+      no: 1,
+      name: 'B',
+      items: [item('a', { status: 'DONE' }), item('b')],
+    });
+    expect(prompt).toContain('Việc chưa xong: b.');
   });
 });

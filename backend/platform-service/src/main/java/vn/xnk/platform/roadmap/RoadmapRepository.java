@@ -13,7 +13,12 @@ public class RoadmapRepository {
             rs.getString("code"), rs.getInt("phase_no"), rs.getString("phase_name"), rs.getInt("batch_no"),
             rs.getString("batch_name"), rs.getString("title"), rs.getInt("position"),
             RoadmapStatus.valueOf(rs.getString("status")), rs.getString("agent"), rs.getString("note"),
-            rs.getTimestamp("updated_at").toInstant());
+            rs.getTimestamp("updated_at").toInstant(), split(rs.getString("services")), rs.getString("criteria"),
+            rs.getString("files"));
+
+    private static List<String> split(String value) {
+        return value == null || value.isEmpty() ? List.of() : List.of(value.split(","));
+    }
 
     private final JdbcTemplate jdbc;
 
@@ -43,22 +48,25 @@ public class RoadmapRepository {
     public void upsertPlan(RoadmapController.PlanItem item, int position) {
         jdbc.update("""
                 INSERT INTO platform.roadmap_item
-                    (code, phase_no, phase_name, batch_no, batch_name, title, position)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                    (code, phase_no, phase_name, batch_no, batch_name, title, position,
+                     services, criteria)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (code) DO UPDATE SET phase_no = EXCLUDED.phase_no, phase_name = EXCLUDED.phase_name,
                     batch_no = EXCLUDED.batch_no, batch_name = EXCLUDED.batch_name, title = EXCLUDED.title,
-                    position = EXCLUDED.position
+                    position = EXCLUDED.position, services = EXCLUDED.services, criteria = EXCLUDED.criteria
                 """, item.code(), item.phaseNo(), item.phaseName(), item.batchNo(), item.batchName(),
-                item.title(), position);
+                item.title(), position, item.services() == null ? "" : String.join(",", item.services()),
+                item.criteria());
     }
 
     public void delete(String code) {
         jdbc.update("DELETE FROM platform.roadmap_item WHERE code = ?", code);
     }
 
-    public void updateStatus(String code, RoadmapStatus status, String agent, String note) {
+    public void updateStatus(String code, RoadmapStatus status, String agent, String note,
+            String files) {
         jdbc.update("""
-                UPDATE platform.roadmap_item SET status = ?, agent = ?, note = ?, updated_at = now() WHERE code = ?
-                """, status.name(), agent, note, code);
+                UPDATE platform.roadmap_item SET status = ?, agent = ?, note = ?, files = COALESCE(?, files), updated_at = now() WHERE code = ?
+                """, status.name(), agent, note, files, code);
     }
 }

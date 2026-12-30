@@ -54,3 +54,10 @@ Chi tiết: `README.md`, `specs/` (đặc tả theo user story), `docs/`.
 - Tắt hoặc skip test/lint để qua CI.
 - Commit, push, force push khi chưa được yêu cầu.
 - Thêm dependency mới mà không nêu lý do.
+
+## Roadmap (màn hình Quản trị > Tiến độ dự án)
+- Kế hoạch ở `docs/roadmap.json`; sửa xong chạy `node scripts/roadmap.mjs push`.
+- Trước khi làm: `node scripts/roadmap.mjs list`, chỉ làm việc thuộc đợt đang mở. Việc bị trả lại thì đọc lý do trong ngoặc.
+- Bắt đầu: `set <mã> IN_PROGRESS --agent=<tên>`. Kẹt hoặc test lỗi 3 lần: `set <mã> BLOCKED "lý do"`.
+- Xong: chạy build + test rồi `set <mã> REVIEW "lệnh đã chạy và kết quả"`. Sau đó dừng, chờ người duyệt.
+- Không tự gọi API duyệt (`/review`).

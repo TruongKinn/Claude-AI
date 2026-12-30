@@ -166,6 +166,13 @@ export const NAV_ITEMS: readonly (NavItem & { permissions?: readonly PermissionC
     permissions: ['user:manage'],
   },
   {
+    label: 'Tiến độ dự án',
+    route: '/roadmap',
+    group: 'Quản trị',
+    icon: 'chart',
+    permissions: ['user:manage'],
+  },
+  {
     label: 'Tài liệu hệ thống',
     route: '/help',
     group: 'Quản trị',

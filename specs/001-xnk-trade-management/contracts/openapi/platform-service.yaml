@@ -367,6 +367,63 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/DocumentCheckStatus' }
 
+  /roadmap:
+    get:
+      tags: [roadmap]
+      operationId: getRoadmap
+      summary: Danh sách việc trong roadmap
+      x-required-permission: user:manage
+      responses:
+        '200': { description: OK }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+    put:
+      tags: [roadmap]
+      operationId: replaceRoadmapPlan
+      summary: Nạp kế hoạch, giữ trạng thái việc đã có
+      x-required-permission: user:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [items], properties: { items: { type: array, items: { type: object } } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+
+  /roadmap/items/{id}/status:
+    put:
+      tags: [roadmap]
+      operationId: updateRoadmapItemStatus
+      summary: Agent cập nhật tiến độ (không đặt được DONE)
+      x-required-permission: user:manage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [status], properties: { status: { type: string, enum: [TODO, IN_PROGRESS, REVIEW, BLOCKED] }, agent: { type: string }, note: { type: string } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+
+  /roadmap/items/{id}/review:
+    post:
+      tags: [roadmap]
+      operationId: reviewRoadmapItem
+      summary: Duyệt hoặc trả lại việc đang chờ duyệt
+      x-required-permission: user:manage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [approve], properties: { approve: { type: boolean }, comment: { type: string } } }
+      responses:
+        '200': { description: OK }
+        '403': { $ref: 'common.yaml#/components/responses/Forbidden' }
+
 components:
   securitySchemes:
     bearerAuth:
